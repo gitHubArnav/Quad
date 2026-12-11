@@ -1,104 +1,45 @@
+import sourceClubs from "@/data/clubs.json";
+
 export type Club = {
   id: string;
+  organizationId: string | null;
   name: string;
-  category: string;
-  logoUrl?: string;
-  majors: string[];
+  groups: string[];
+  categoryTags: string[];
+  membershipType: "application" | "open" | null;
+  applicationStatus: "open" | "opening_soon" | "rolling" | "closed" | null;
+  applicationOpensAt: string | null;
+  applicationDeadline: string | null;
+  applicationType: string;
+  applyUrl: string;
+  firstYearFriendly: boolean | null;
+  experienceRequired: boolean | null;
+  lastVerifiedAt: string | null;
   description: string;
-  commitment: number;
-  selectivity: string;
-  application: string;
-  recruitingWindow?: string;
+  logoUrl: string;
   website: string;
+  majors: string[];
+  commitment: number | null;
+  selectivity: string | null;
+  recruitingWindow: string;
+  application: string;
   events: { date: string; time: string; title: string }[];
 };
 
-// Temporary records until the user's club database is connected.
-export const clubs: Club[] = [
-  {
-    id: "uig",
-    name: "Undergraduate Investment Group",
-    category: "Finance",
-    majors: ["Economics", "Business Economics", "Mathematics"],
-    description: "",
-    commitment: 4,
-    selectivity: "Application",
-    application: "Applications open",
-    website: "",
-    events: [],
-  },
-  {
-    id: "acm",
-    name: "UCLA ACM",
-    category: "STEM",
-    majors: ["Computer Science", "Engineering", "Mathematics"],
-    description: "",
-    commitment: 3,
-    selectivity: "Open membership",
-    application: "Open to join",
-    website: "",
-    events: [],
-  },
-  {
-    id: "consulting",
-    name: "Bruin Consulting",
-    category: "Consulting",
-    majors: ["Economics", "Business Economics", "Political Science"],
-    description: "",
-    commitment: 6,
-    selectivity: "Application",
-    application: "Applications open",
-    website: "",
-    events: [],
-  },
-  {
-    id: "ewb",
-    name: "Engineers Without Borders at UCLA",
-    category: "STEM",
-    majors: ["Engineering", "Environmental Science", "Computer Science"],
-    description: "",
-    commitment: 5,
-    selectivity: "Open membership",
-    application: "Open to join",
-    website: "",
-    events: [],
-  },
-  {
-    id: "design",
-    name: "Design at UCLA",
-    category: "Design",
-    majors: ["Design Media Arts", "Computer Science", "Psychology"],
-    description: "",
-    commitment: 4,
-    selectivity: "Application",
-    application: "Info session Dec 1",
-    website: "",
-    events: [],
-  },
-  {
-    id: "uba",
-    name: "Undergraduate Business Association",
-    category: "Finance",
-    majors: ["Business Economics", "Economics", "Psychology"],
-    description: "",
-    commitment: 2,
-    selectivity: "Open membership",
-    application: "Open to join",
-    website: "",
-    events: [],
-  },
-];
+// Source records supplied by the user: UCLA organizations in Finance & Business and STEM.
+// Missing values are kept empty; no dates or club details are invented.
+export const clubs = sourceClubs.map((club) => ({
+  ...club,
+  applicationStatus: null,
+  applicationOpensAt: null,
+  applicationDeadline: null,
+  applicationType: "",
+  applyUrl: "",
+  firstYearFriendly: null,
+  experienceRequired: null,
+  lastVerifiedAt: null,
+})) as Club[];
 
-export const categories = ["All clubs", "Finance", "STEM", "Consulting", "Design"];
+export const categories = ["All clubs", "Business & Finance", "STEM"];
 
-export const majors = [
-  "All majors",
-  "Business Economics",
-  "Computer Science",
-  "Economics",
-  "Engineering",
-  "Environmental Science",
-  "Mathematics",
-  "Political Science",
-  "Psychology",
-];
+export const membershipTypes = ["Application", "Open membership"] as const;
