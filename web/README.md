@@ -1,46 +1,36 @@
-# Quad — UCLA clubs
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-Quad helps UCLA students explore student organizations, save clubs, and prepare and track applications. It uses Next.js for the website and Supabase for accounts, Postgres data, and private application files. Club entries come from the supplied directory files; missing descriptions, requirements, and dates are left blank until clubs provide them.
+## Getting Started
 
-## Run locally
+First, run the development server:
 
 ```bash
-cd web
-cp .env.example .env.local
-npm install
 npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
 ```
 
-Open http://localhost:3000. You can browse the imported directory without credentials. Account-specific features need the Supabase setup below.
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-## Connect Supabase
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-1. Create a Supabase project and copy its project URL and publishable/anon key into `.env.local` as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-2. In Supabase **SQL Editor**, run these files in order:
-   - `supabase/migrations/202611250001_quad.sql`
-   - `supabase/seed.sql`
-   - `supabase/migrations/202611250002_google_auth_applications.sql`
-   - `supabase/migrations/202611280001_campus_ledger_core.sql`
-3. Restart the dev server after changing `.env.local`.
-4. In Supabase Auth, enable email OTP and Google as providers. Set the site URL and allowed redirects to include `http://localhost:3000` and your deployed site’s `/auth/callback` route. The SQL migration includes an optional Before User Created hook; install it in Supabase Auth Hooks to block non-UCLA accounts at signup. Google OAuth callback also checks the email domain on every login.
-5. Allowed accounts are `@g.ucla.edu` and `@ucla.edu`. For email codes, make sure your Supabase email template includes `{{ .Token }}`.
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-Keep secrets in `.env.local`, never in source control. `SUPABASE_SERVICE_ROLE_KEY` is server-only and must not be prefixed with `NEXT_PUBLIC_`.
+## Learn More
 
-## Current routes
+To learn more about Next.js, take a look at the following resources:
 
-- `/` — public landing page
-- `/explore` — club directory, filters, details, saved clubs, and the legacy page sections
-- `/clubs/[slug]` — club information
-- `/login` — UCLA email code or Google sign-in
-- `/onboarding` — student profile setup
-- `/for-you` — recommendations based on the profile and club fields
-- `/saved` — saved club hub
-- `/tracker` — application status and notes
-- `/applications/[clubId]` — club-specific application workspace
-- `/calendar` — saved-club dates in agenda or month view, with `.ics` download
-- `/profile`, `/settings`, `/privacy`
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-## Data and integration notes
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-The current imported directory has 101 records. The PDF appendix says 102; the source files should be reconciled before another club is added. Application deadlines, club descriptions, prompts, and event dates should only be populated from club-provided or otherwise verified sources. The calendar export works for dates present in the database; live Google Calendar two-way sync and email reminders still require their OAuth/worker configuration. See `docs/redesign-notes.md` for the migration reconciliation notes.
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

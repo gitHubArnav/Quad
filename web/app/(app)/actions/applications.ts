@@ -1,0 +1,135 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { revalidatePath } from "next/cache";
+import { fail, ok, requireUser } from "@/lib/actions";
+import type { ActionResult } from "@/lib/types";
+
+const MAX_RESUME_BYTES = 10 * 1024 * 1024;
+
+/** Save a student's draft or submit it, including an optional PDF resume. */
+export async function saveClubApplication(_previousState: ActionResult<{ status: "draft" | "submitted" }>, formData: FormData): Promise<ActionResult<{ status: "draft" | "submitted" }>> {
+  const session = await requireUser();
+  if ("error" in session) return fail(session.error);
+  const { supabase, user } = session;
+  const clubId = String(formData.get("clubId") ?? "").trim();
+  const slug = String(formData.get("slug") ?? "").trim();
+  const intent = formData.get("intent") === "submit" ? "submitted" : "draft";
+  if (!clubId || !slug || clubId.length > 120) return fail("This club could not be identified.");
+
+  const { data: club } = await supabase.from("clubs").select("id").eq("id", clubId).maybeSingle();
+  if (!club) return fail("This club is not available for applications yet.");
+
+  const { data: prompts, error: promptsError } = await supabase
+    .from("club_application_prompts")
+    .select("id, prompt, required, max_words")
+    .eq("club_id", clubId)
+    .order("sort_order");
+  if (promptsError || !prompts?.length) return fail("This club's application questions are not set up yet.");
+
+  const answers = prompts.map((prompt) => ({
+    prompt,
+    answer: String(formData.get(`answer:${prompt.id}`) ?? "").trim(),
+  }));
+  for (const { prompt, answer } of answers) {
+    const count = answer ? answer.split(/\s+/).length : 0;
+    if (intent === "submitted" && prompt.required && !answer) return fail(`Please answer: ${prompt.prompt}`);
+    if (prompt.max_words && count > prompt.max_words) return fail(`Keep each answer within ${prompt.max_words} words.`);
+  }
+
+  const uploaded = formData.get("resume");
+  const resume = uploaded instanceof File && uploaded.size > 0 ? uploaded : null;
+  if (resume) {
+    if (resume.size > MAX_RESUME_BYTES) return fail("Your PDF must be 10 MB or smaller.");
+    if (resume.type && resume.type !== "application/pdf") return fail("Upload your resume as a PDF.");
+    if (!resume.name.toLowerCase().endsWith(".pdf") || (await resume.slice(0, 5).text()) !== "%PDF-") {
+      return fail("That file does not look like a PDF. Please choose a PDF resume.");
+    }
+  }
+
+  const { data: existing, error: findError } = await supabase
+    .from("club_applications")
+    .select("id, status")
+    .eq("user_id", user.id)
+    .eq("club_id", clubId)
+    .maybeSingle();
+  if (findError) return fail(findError.message);
+  if (existing?.status === "submitted") return fail("This application has already been submitted.");
+
+  let applicationId = existing?.id as string | undefined;
+  if (!applicationId) {
+    const { data: created, error } = await supabase
+      .from("club_applications")
+      .insert({ user_id: user.id, club_id: clubId, status: "draft", note: "" })
+      .select("id")
+      .single();
+    if (error || !created) return fail(error?.message ?? "Couldn't start this application.");
+    applicationId = created.id as string;
+  }
+
+  const { error: clearAnswersError } = await supabase
+    .from("club_application_answers")
+    .delete()
+    .eq("application_id", applicationId);
+  if (clearAnswersError) return fail(clearAnswersError.message);
+  const answerRows = answers.filter(({ answer }) => answer).map(({ prompt, answer }) => ({
+    application_id: applicationId,
+    prompt_id: prompt.id,
+    answer,
+  }));
+  if (answerRows.length) {
+    const { error } = await supabase.from("club_application_answers").insert(answerRows);
+    if (error) return fail(error.message);
+  }
+
+  if (resume) {
+    const storagePath = `${user.id}/${applicationId}/resume.pdf`;
+    const { error: uploadError } = await supabase.storage
+      .from("application-resumes")
+      .upload(storagePath, resume, { contentType: "application/pdf", upsert: true });
+    if (uploadError) return fail(uploadError.message);
+    await supabase.from("club_application_files").delete().eq("application_id", applicationId);
+    const { error: fileError } = await supabase.from("club_application_files").insert({
+      application_id: applicationId,
+      storage_path: storagePath,
+      file_name: resume.name,
+      content_type: "application/pdf",
+      size_bytes: resume.size,
+    });
+    if (fileError) return fail(fileError.message);
+  }
+
+  const status = intent;
+  const { error: updateError } = await supabase
+    .from("club_applications")
+    .update({ status })
+    .eq("id", applicationId)
+    .eq("user_id", user.id);
+  if (updateError) return fail(updateError.message);
+
+  revalidatePath(`/clubs/${slug}/apply`);
+  revalidatePath("/applications");
+  refresh();
+  return ok({ status });
+}
+
+/** Add a club-specific prompt. Existing prompt IDs stay stable so saved answers remain attached. */
+export async function addClubApplicationPrompt(_previousState: ActionResult<null>, formData: FormData): Promise<ActionResult<null>> {
+  const session = await requireUser();
+  if ("error" in session) return fail(session.error);
+  const clubId = String(formData.get("clubId") ?? "").trim();
+  const prompt = String(formData.get("prompt") ?? "").trim();
+  const maxWordsRaw = String(formData.get("maxWords") ?? "").trim();
+  const maxWords = maxWordsRaw ? Number(maxWordsRaw) : null;
+  const required = formData.get("required") === "on";
+  if (!clubId || prompt.length < 8 || prompt.length > 500) return fail("Write a question between 8 and 500 characters.");
+  if (maxWords !== null && (!Number.isInteger(maxWords) || maxWords < 1 || maxWords > 2000)) return fail("Word limit must be between 1 and 2,000.");
+  const { data: assignment } = await session.supabase.from("club_admins").select("club_id").eq("club_id", clubId).eq("user_id", session.user.id).maybeSingle();
+  const { data: profile } = await session.supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+  if (!assignment && profile?.role !== "admin") return fail("You are not assigned to manage this club.");
+  const { data: current } = await session.supabase.from("club_application_prompts").select("sort_order").eq("club_id", clubId).order("sort_order", { ascending: false }).limit(1);
+  const sortOrder = Number(current?.[0]?.sort_order ?? 0) + 1;
+  const { error } = await session.supabase.from("club_application_prompts").insert({ club_id: clubId, prompt, required, max_words: maxWords, sort_order: sortOrder });
+  if (error) return fail(error.message);
+  return ok(null);
+}

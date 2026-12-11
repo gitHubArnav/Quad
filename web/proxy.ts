@@ -1,34 +1,50 @@
+// Session refresh + route protection (Next 16 "proxy" convention, formerly middleware).
+// Kept lightweight: no database queries.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const protectedPaths = ["/for-you", "/saved", "/tracker", "/calendar", "/profile", "/settings", "/admin", "/onboarding", "/applications", "/club-dashboard"];
+const PROTECTED = ["/for-you", "/saved", "/tracker", "/calendar", "/profile", "/settings", "/admin", "/onboarding"];
 
 export async function proxy(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return NextResponse.next({ request });
-
   let response = NextResponse.next({ request });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const path = request.nextUrl.pathname;
+  const isProtected = PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
+
+  if (!url || !key) {
+    // Not configured: signed-in pages cannot work, so send people to the login page,
+    // which explains that sign-in is not configured.
+    if (isProtected) return redirectToLogin(request);
+    return response;
+  }
+
   const supabase = createServerClient(url, key, {
     cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll: (values) => {
-        values.forEach(({ name, value }) => request.cookies.set(name, value));
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
         response = NextResponse.next({ request });
-        values.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        for (const { name, value, options } of cookiesToSet) response.cookies.set(name, value, options);
       },
     },
   });
-  const { data: { user } } = await supabase.auth.getUser();
-  const pathname = request.nextUrl.pathname;
-  if (!user && protectedPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
-    const login = new URL("/login", request.url);
-    login.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
-    return NextResponse.redirect(login);
-  }
+
+  const { data } = await supabase.auth.getUser();
+  if (!data.user && isProtected) return redirectToLogin(request);
   return response;
 }
 
+function redirectToLogin(request: NextRequest) {
+  const login = request.nextUrl.clone();
+  login.pathname = "/login";
+  login.search = "";
+  login.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+  return NextResponse.redirect(login);
+}
+
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|opengraph-image|brand/|api/calendar/feed|api/cron).*)"],
 };
