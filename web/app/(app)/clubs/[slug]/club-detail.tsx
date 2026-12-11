@@ -585,6 +585,7 @@ export function ClubDetail({
         <div className="hidden shrink-0 flex-col items-end gap-3 md:flex">
           <div className="flex items-center gap-2">
             {primaryAction}
+            {signedIn && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "md")}>Apply on Quad</Link>}
             <SaveButton club={summary} />
             <Button variant="ghost" size="md" icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={share}>
               Share
@@ -641,6 +642,7 @@ export function ClubDetail({
       {/* Mobile sticky action bar above the tab bar */}
       <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 border-t border-rule bg-surface px-4 py-2 md:hidden">
         <SaveButton club={summary} />
+        {signedIn && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "sm")}>Apply</Link>}
         <div className="flex-1 [&>*]:w-full [&_a]:w-full [&_button]:w-full">{primaryAction}</div>
         <Button variant="ghost" size="md" aria-label="Share" onClick={share} icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} />
       </div>

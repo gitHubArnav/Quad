@@ -134,8 +134,8 @@ export function RecruitmentStatusBadge({ selectivity, cycles, className }: { sel
 
 export function SectionHeader({ title, count, action, id, as: As = "h2" }: { title: string; count?: number; action?: ReactNode; id?: string; as?: "h2" | "h3" }) {
   return (
-    <div className="mb-3 flex items-baseline justify-between gap-4">
-      <As id={id} className="h2 text-ink">
+    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <As id={id} className="h2 min-w-0 text-ink">
         {title}
         {count !== undefined && <span className="meta ml-2 font-normal text-ink-3">{count}</span>}
       </As>
