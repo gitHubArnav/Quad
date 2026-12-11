@@ -1,0 +1,164 @@
+"use client";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { cn } from "@/lib/cn";
+import { useNow } from "@/components/ui/useNow";
+import { Badge } from "@/components/ui/Status";
+import { getRecruitmentStatus, type RecruitmentStatusKind } from "@/lib/recruitment";
+import { TIER_LABEL } from "@/lib/recommendations";
+import type { CycleSummary, Selectivity } from "@/lib/types";
+
+const CATEGORY_COLORS: Record<string, [string, string]> = {
+  Finance: ["#E4EDF7", "#1E4E82"],
+  Consulting: ["#ECE8F4", "#4B4280"],
+  Business: ["#EFEBE2", "#5A4E36"],
+  Entrepreneurship: ["#FAEFD0", "#7D5800"],
+  Technology: ["#E2EFF0", "#235F68"],
+  Engineering: ["#E6ECE8", "#3D5C4E"],
+  "Science & Math": ["#EDE9E6", "#5B4B43"],
+};
+
+const STOP = new Set(["at", "ucla", "of", "the", "and", "@", "for", "in", "group", "&"]);
+
+/** Up to two initials from significant words (Part 5.8). */
+export function clubInitials(name: string): string {
+  const words = name
+    .replace(/[()]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  const significant = words.filter((w) => !STOP.has(w.toLowerCase()));
+  const use = significant.length ? significant : words;
+  const tok = (w: string) => (/^\d/.test(w) ? w.replace(/\D.*$/, "").slice(0, 2) : w[0]);
+  if (use.length === 1) {
+    const w = use[0];
+    return (/^\d/.test(w) ? w.slice(0, 2) : w.slice(0, 2)).toUpperCase();
+  }
+  const first = tok(use[0]);
+  if (first.length >= 2) return first.slice(0, 2).toUpperCase();
+  return (first + tok(use[1])[0]).toUpperCase();
+}
+
+/** Deterministic category-coloured tile with initials, or the admin-uploaded logo. */
+export function ClubAvatar({ name, category, logoUrl, size = 40, className }: { name: string; category: string; logoUrl?: string | null; size?: 24 | 32 | 40 | 48 | 64 | 96; className?: string }) {
+  if (logoUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={logoUrl}
+        alt=""
+        width={size}
+        height={size}
+        className={cn("shrink-0 rounded-md border border-rule bg-white object-contain", className)}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  const [bg, fg] = CATEGORY_COLORS[category] ?? ["#ECE9E1", "#3E4657"];
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-md font-bold", className)}
+      style={{ width: size, height: size, backgroundColor: bg, color: fg, fontSize: Math.round(size * 0.4), letterSpacing: "-0.02em" }}
+    >
+      {clubInitials(name)}
+    </span>
+  );
+}
+
+/** Four squares echoing the Quad grid. No percentages (Part 7.2). */
+export function MatchMeter({ tier, animate = false, className }: { tier: number; animate?: boolean; className?: string }) {
+  const label = TIER_LABEL[tier] ?? "";
+  return (
+    <span className={cn("inline-flex items-center gap-2", className)} aria-label={`${label}: ${tier} of 4`} role="img">
+      <span className="inline-flex gap-[3px]" aria-hidden="true">
+        {[1, 2, 3, 4].map((i) => (
+          <span
+            key={i}
+            className={cn("size-2 rounded-[2px]", i <= tier ? "bg-blue-600" : "border border-rule-strong bg-surface")}
+            style={animate && i <= tier ? { animation: `quad-fill var(--dur-base) var(--ease) both`, animationDelay: `${(i - 1) * 60}ms` } : undefined}
+          />
+        ))}
+      </span>
+      <span className="label text-ink-2" aria-hidden="true">
+        {label}
+      </span>
+    </span>
+  );
+}
+
+/** One line of real reasons; keywords emphasised. */
+export function WhyLine({ reasons, className }: { reasons: string[]; className?: string }) {
+  if (!reasons.length) return null;
+  return (
+    <p className={cn("truncate text-[14px] leading-5 text-ink-2", className)}>
+      {reasons.slice(0, 2).map((r, i) => (
+        <span key={r}>
+          {i > 0 && " · "}
+          {emphasise(r)}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function emphasise(reason: string): ReactNode {
+  const m = /^(Matches|For|Fits|Popular with|Fits your) (.+?)( majors| hrs\/week)?$/.exec(reason);
+  if (!m) return reason;
+  return (
+    <>
+      {m[1]} <span className="font-medium text-ink">{m[2]}</span>
+      {m[3] ?? ""}
+    </>
+  );
+}
+
+const STATUS_TONE: Record<RecruitmentStatusKind, "gold" | "blue" | "neutral" | "success"> = {
+  open_now: "gold",
+  opens_soon: "blue",
+  closed: "neutral",
+  join_anytime: "success",
+  not_listed: "neutral",
+};
+
+/** Derived recruitment status badge (Part 7.2). Computed on the client so "now" is fresh. */
+export function RecruitmentStatusBadge({ selectivity, cycles, className }: { selectivity: Selectivity; cycles: CycleSummary[]; className?: string }) {
+  const now = useNow();
+  if (!now) return <span className={cn("inline-block h-[22px] w-24 rounded-xs bg-surface-sunken", className)} aria-hidden="true" />;
+  const status = getRecruitmentStatus({ selectivity }, cycles, now);
+  return (
+    <Badge tone={STATUS_TONE[status.kind]} dashed={status.kind === "not_listed"} className={className}>
+      {status.label}
+    </Badge>
+  );
+}
+
+export function SectionHeader({ title, count, action, id, as: As = "h2" }: { title: string; count?: number; action?: ReactNode; id?: string; as?: "h2" | "h3" }) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between gap-4">
+      <As id={id} className="h2 text-ink">
+        {title}
+        {count !== undefined && <span className="meta ml-2 font-normal text-ink-3">{count}</span>}
+      </As>
+      {action}
+    </div>
+  );
+}
+
+export function SectionLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="text-[13px] font-medium text-blue-700 underline-offset-[3px] hover:underline">
+      {children}
+    </Link>
+  );
+}
+
+export function commitmentLabel(min: number | null, max: number | null): string | null {
+  if (min === null && max === null) return null;
+  if (min !== null && max !== null) return min === max ? `${min} hrs/wk` : `${min}–${max} hrs/wk`;
+  return `${min ?? max} hrs/wk`;
+}
+
+export function commitmentMidpoint(min: number | null, max: number | null): number | null {
+  if (min === null && max === null) return null;
+  return ((min ?? max!) + (max ?? min!)) / 2;
+}
