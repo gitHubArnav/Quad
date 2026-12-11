@@ -1,13 +1,53 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/server";
+import { deriveTags } from "@/lib/taxonomy";
+import { uniqueSlug } from "@/lib/slug";
 import type { Club, ClubEvent, ClubSummary, CycleSummary, RecruitmentCycle } from "@/lib/types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
 
-const SUMMARY_FIELDS =
-  "id, slug, name, category, tags, majors, member_type, selectivity, commitment_min_hours, commitment_max_hours, meeting_days, short_description, logo_url";
+// The connected Supabase project predates the Quad schema. Its clubs table is
+// the UCLA organization import (id/name/organization_categories/category_tags),
+// so use those columns for the directory until the full schema is migrated.
+const LEGACY_DIRECTORY_FIELDS = "id, name, organization_categories, category_tags, membership_type";
+
+function legacyCategory(name: string, organizationCategories: string[], categoryTags: string[]): string {
+  const hints = [...categoryTags, ...organizationCategories, name].join(" ").toLowerCase();
+  if (hints.includes("consult")) return "Consulting";
+  if (hints.includes("finance")) return "Finance";
+  if (hints.includes("entrepreneur")) return "Entrepreneurship";
+  if (hints.includes("engineering")) return "Engineering";
+  if (hints.includes("technology") || hints.includes("computer") || hints.includes("software")) return "Technology";
+  if (hints.includes("science") || hints.includes("math") || hints.includes("stem")) return "Science & Math";
+  if (hints.includes("business")) return "Business";
+  return "Business";
+}
+
+function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
+  const names = new Set<string>();
+  return rows.map((r) => {
+    const name = String(r.name ?? "");
+    const organizationCategories = (r.organization_categories ?? []) as string[];
+    const categoryTags = (r.category_tags ?? []) as string[];
+    const category = legacyCategory(name, organizationCategories, categoryTags);
+    const rawMemberType = String(r.membership_type ?? "").toLowerCase();
+    const memberType = rawMemberType.includes("graduate") && rawMemberType.includes("undergraduate")
+      ? "both"
+      : rawMemberType.includes("graduate") ? "graduate" : "undergraduate";
+    const slug = uniqueSlug(name, names);
+    names.add(slug);
+    return {
+      id: String(r.id), slug, name, category,
+      tags: [...new Set([...deriveTags({ name, category, sole1: categoryTags[0], sole2: categoryTags[1] }), ...categoryTags])],
+      majors: [], memberType,
+      selectivity: "unknown", commitmentMin: null, commitmentMax: null,
+      meetingDays: [], shortDescription: null, logoUrl: null, saveCount: 0,
+      cycles: [], nextEventAt: null,
+    };
+  });
+}
 
 export function mapCycleSummary(r: Row): CycleSummary {
   return { id: r.id, term: r.term, year: r.year, opensAt: r.opens_at, deadlineAt: r.deadline_at, decisionsAt: r.decisions_at };
@@ -41,7 +81,7 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const supabase = createPublicClient();
   if (!supabase) return { ok: false, reason: "not_configured" };
   const [clubsRes, cyclesRes, countsRes, eventsRes] = await Promise.all([
-    supabase.from("clubs").select(SUMMARY_FIELDS).order("name"),
+    supabase.from("clubs").select(LEGACY_DIRECTORY_FIELDS).order("name"),
     supabase.from("recruitment_cycles").select("id, club_id, term, year, opens_at, deadline_at, decisions_at"),
     supabase.from("club_save_counts").select("club_id, count"),
     supabase.from("club_events").select("club_id, starts_at").gte("starts_at", new Date(Date.now() - 86_400_000).toISOString()).order("starts_at"),
@@ -59,11 +99,11 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const counts = new Map<string, number>((countsRes.data ?? []).map((r: Row) => [r.club_id, r.count]));
   const nextEvent = new Map<string, string>();
   for (const e of eventsRes.data ?? []) if (!nextEvent.has(e.club_id)) nextEvent.set(e.club_id, e.starts_at);
-  const clubs: ClubSummary[] = (clubsRes.data ?? []).map((r: Row) => ({
-    ...mapClubBase(r),
-    saveCount: counts.get(r.id) ?? 0,
-    cycles: cyclesByClub.get(r.id) ?? [],
-    nextEventAt: nextEvent.get(r.id) ?? null,
+  const clubs: ClubSummary[] = mapLegacyDirectory((clubsRes.data ?? []) as Row[]).map((club) => ({
+    ...club,
+    saveCount: counts.get(club.id) ?? 0,
+    cycles: cyclesByClub.get(club.id) ?? [],
+    nextEventAt: nextEvent.get(club.id) ?? null,
   }));
   return { ok: true, clubs };
 }

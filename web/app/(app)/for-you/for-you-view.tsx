@@ -337,13 +337,13 @@ export function ForYouView({
           </Link>
         }
       />
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,760px)_320px] xl:gap-8">
+      <div className="grid min-w-0 gap-10 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:gap-8">
         <div className="grid min-w-0 gap-10">
           {nextUpSection}
-          <div className="xl:hidden">{rail}</div>
+          <div className="2xl:hidden">{rail}</div>
           {feedSection}
         </div>
-        <div className="hidden xl:block">{rail}</div>
+        <div className="hidden min-w-0 2xl:block">{rail}</div>
       </div>
     </>
   );
@@ -354,7 +354,7 @@ export function ForYouSkeleton() {
     <div aria-busy="true">
       <Skeleton className="h-9 w-72" />
       <Skeleton className="mt-2 h-4 w-56" />
-      <div className="mt-8 grid gap-10 xl:grid-cols-[minmax(0,760px)_320px] xl:gap-8">
+      <div className="mt-8 grid min-w-0 gap-10 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:gap-8">
         <div className="grid gap-10">
           <div>
             <Skeleton className="h-6 w-24" />
@@ -379,7 +379,7 @@ export function ForYouSkeleton() {
             </div>
           </div>
         </div>
-        <div className="hidden xl:block">
+        <div className="hidden min-w-0 2xl:block">
           <Skeleton className="h-6 w-28" />
           <Skeleton className="mt-3 h-2 w-full" />
           <Skeleton className="mt-4 h-24 w-full" />

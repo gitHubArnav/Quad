@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 export const uuid = z.uuid();
+// The connected UCLA directory uses text slugs/IDs for clubs; user-owned rows
+// store those IDs as text too. Tracker entry IDs themselves remain UUIDs.
+const clubRef = z.string().trim().min(1).max(120).regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/, "Invalid club.");
 const isoDate = z.iso.datetime({ offset: true });
 const httpsUrl = z
   .url()
@@ -15,9 +18,9 @@ export const emailSchema = z
 
 export const otpSchema = z.object({ email: emailSchema, token: z.string().regex(/^\d{6}$/, "That code didn't work. Check it or resend.") });
 
-export const clubIdSchema = z.object({ clubId: uuid });
+export const clubIdSchema = z.object({ clubId: clubRef });
 
-export const trackSchema = z.object({ clubId: uuid, pipeline: z.enum(["application", "open"]).optional(), status: z.string().optional() });
+export const trackSchema = z.object({ clubId: clubRef, pipeline: z.enum(["application", "open"]).optional(), status: z.string().optional() });
 
 export const trackerStatusSchema = z.enum(["interested", "applied", "coffee_chat", "interview", "result", "attended", "member"]);
 export const outcomeSchema = z.enum(["accepted", "waitlisted", "rejected", "withdrawn"]);

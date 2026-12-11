@@ -1,5 +1,6 @@
 "use server";
 import { createClient } from "@/lib/supabase/server";
+import { env } from "@/lib/env";
 import { emailSchema, firstError, otpSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
 
@@ -9,7 +10,13 @@ export async function sendCode(email: string): Promise<ActionResult> {
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const supabase = await createClient();
   if (!supabase) return { ok: false, error: "Sign-in isn't configured on this server." };
-  const { error } = await supabase.auth.signInWithOtp({ email: parsed.data, options: { shouldCreateUser: true } });
+  const { error } = await supabase.auth.signInWithOtp({
+    email: parsed.data,
+    options: {
+      shouldCreateUser: true,
+      emailRedirectTo: `${env.siteUrl}/auth/confirm`,
+    },
+  });
   if (error) {
     if (error.status === 429) return { ok: false, error: "Too many attempts. Wait a minute and try again." };
     return { ok: false, error: "Couldn't send the code. Try again." };

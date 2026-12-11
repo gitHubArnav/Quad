@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { computeUserCalendar } from "@/lib/data/calendar";
 import type {
   CalendarItem,
   PersonalEvent,
@@ -165,7 +166,12 @@ export async function getCalendar(from: Date, to: Date): Promise<CalendarItem[]>
   const supabase = await createClient();
   if (!supabase) return [];
   const { data, error } = await supabase.rpc("get_user_calendar", { p_from: from.toISOString(), p_to: to.toISOString() });
-  if (error) throw new Error(error.message);
+  // Older connected projects may not have the calendar RPC yet. Compute the
+  // same result from the user's RLS-protected tables until migrations are applied.
+  if (error) {
+    const userId = (await supabase.auth.getUser()).data.user?.id;
+    return userId ? computeUserCalendar(supabase, userId, from, to) : [];
+  }
   const rows = (data ?? []) as Row[];
   const clubIds = [...new Set(rows.map((r) => r.club_id).filter(Boolean))];
   const clubs = new Map<string, { name: string; slug: string }>();
