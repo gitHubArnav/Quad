@@ -1,0 +1,32 @@
+"use server";
+import { createClient } from "@/lib/supabase/server";
+import { emailSchema, firstError, otpSchema } from "@/lib/validation";
+import type { ActionResult } from "@/lib/types";
+
+/** Validate the email on the server before calling Supabase. */
+export async function sendCode(email: string): Promise<ActionResult> {
+  const parsed = emailSchema.safeParse(email);
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "Sign-in isn't configured on this server." };
+  const { error } = await supabase.auth.signInWithOtp({ email: parsed.data, options: { shouldCreateUser: true } });
+  if (error) {
+    if (error.status === 429) return { ok: false, error: "Too many attempts. Wait a minute and try again." };
+    return { ok: false, error: "Couldn't send the code. Try again." };
+  }
+  return { ok: true, data: null };
+}
+
+export async function verifyCode(email: string, token: string): Promise<ActionResult<{ onboarded: boolean }>> {
+  const parsed = otpSchema.safeParse({ email, token });
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const supabase = await createClient();
+  if (!supabase) return { ok: false, error: "Sign-in isn't configured on this server." };
+  const { data, error } = await supabase.auth.verifyOtp({ email: parsed.data.email, token: parsed.data.token, type: "email" });
+  if (error || !data.user) {
+    if (error?.status === 429) return { ok: false, error: "Too many attempts. Wait a minute and try again." };
+    return { ok: false, error: "That code didn't work. Check it or resend." };
+  }
+  const { data: profile } = await supabase.from("profiles").select("onboarding_completed_at").eq("id", data.user.id).maybeSingle();
+  return { ok: true, data: { onboarded: Boolean(profile?.onboarding_completed_at) } };
+}
