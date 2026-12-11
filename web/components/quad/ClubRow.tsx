@@ -53,8 +53,11 @@ export function ClubRow({
       </div>
     );
   }
+  const rowGrid = leading
+    ? "md:grid md:grid-cols-[16px_32px_minmax(0,1fr)_200px_96px_96px_136px] md:items-center md:gap-4"
+    : CLUB_ROW_GRID;
   return (
-    <div data-club-id={club.id} className={cn("group relative px-4 py-3 hover:bg-surface-hover md:h-16 md:py-0", CLUB_ROW_GRID)}>
+    <div data-club-id={club.id} className={cn("group relative min-w-0 px-4 py-3 hover:bg-surface-hover md:h-16 md:py-0", rowGrid)}>
       <div className="flex items-start gap-3 md:contents">
         {leading}
         <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={32} />
