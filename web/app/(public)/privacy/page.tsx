@@ -30,7 +30,7 @@ export default function PrivacyPage() {
         </section>
         <section>
           <h2 className="h2 mb-2 text-ink">Email</h2>
-          <p>We use your email to sign you in with a one-time code and, only if you turn them on, to send reminders.</p>
+          <p>We use your email to sign you in with a one-time link or code and, only if you turn them on, to send reminders.</p>
         </section>
         <section>
           <h2 className="h2 mb-2 text-ink">No selling, no ads</h2>

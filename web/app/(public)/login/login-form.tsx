@@ -121,7 +121,7 @@ export function LoginForm({ configured }: { configured: boolean }) {
             )}
           </Field>
           <Button type="submit" variant="primary" size="lg" className="mt-5 w-full" loading={busy}>
-            Send code
+            Send sign-in email
           </Button>
           <p className="mt-6 flex items-center gap-1.5 border-t border-rule pt-4 text-[14px] text-ink-3">
             Built for <UclaMark height={14} /> students
@@ -140,7 +140,7 @@ export function LoginForm({ configured }: { configured: boolean }) {
             Check your email
           </h1>
           <p className="mt-2 text-[14px] leading-5 text-ink-2">
-            We sent a 6-digit code to {email.trim()}.{" "}
+            We sent a sign-in email to {email.trim()}. Click its link to sign in. If your email contains a 6-digit code instead, enter it below. {" "}
             <button
               type="button"
               className="font-medium text-blue-700 hover:underline"
@@ -189,7 +189,7 @@ export function LoginForm({ configured }: { configured: boolean }) {
               <span className="meta">Resend in 0:{String(resendIn).padStart(2, "0")}</span>
             ) : (
               <button type="button" className="font-medium text-blue-700 hover:underline" onClick={() => void submitEmail()}>
-                Resend code
+                Resend email
               </button>
             )}
           </p>
