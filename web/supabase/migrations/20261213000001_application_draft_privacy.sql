@@ -2,6 +2,15 @@
 -- Officers can read/review submitted applications only; administrators retain
 -- platform-wide access for support and moderation.
 
+-- Some existing Supabase projects were provisioned before the base auth/RLS
+-- migration ran. Define the role check here as well so this focused migration
+-- can be applied independently and without policy recursion.
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
+$$;
+grant execute on function public.is_admin() to anon, authenticated;
+
 drop policy if exists "club officers read applicants profiles" on public.profiles;
 create policy "club officers read applicants profiles" on public.profiles
   for select to authenticated using (
