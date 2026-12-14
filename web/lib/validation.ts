@@ -16,7 +16,7 @@ export const emailSchema = z
   .toLowerCase()
   .email("Enter a valid email address.");
 
-export const otpSchema = z.object({ email: emailSchema, token: z.string().regex(/^\d{6}$/, "That code didn't work. Check it or resend.") });
+export const otpSchema = z.object({ email: emailSchema, token: z.string().regex(/^\d{8}$/, "That code didn't work. Check it or resend.") });
 
 export const clubIdSchema = z.object({ clubId: clubRef });
 

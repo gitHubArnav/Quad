@@ -20,7 +20,7 @@ export function LoginForm({ configured }: { configured: boolean }) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
+  const [digits, setDigits] = useState<string[]>(Array(8).fill(""));
   const [resendIn, setResendIn] = useState(30);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -46,12 +46,12 @@ export function LoginForm({ configured }: { configured: boolean }) {
     }
     setStage("code");
     setResendIn(30);
-    setDigits(Array(6).fill(""));
+    setDigits(Array(8).fill(""));
     setTimeout(() => inputs.current[0]?.focus(), 50);
   };
 
   const verify = async (code = digits.join("")) => {
-    if (code.length !== 6) {
+    if (code.length !== 8) {
       setError("That code didn't work. Check it or resend.");
       return;
     }
@@ -71,18 +71,18 @@ export function LoginForm({ configured }: { configured: boolean }) {
     const clean = v.replace(/\D/g, "");
     if (clean.length > 1) {
       // Paste-to-fill
-      const filled = clean.slice(0, 6).split("");
-      const nextDigits = Array(6).fill("").map((_, j) => filled[j] ?? "");
+      const filled = clean.slice(0, 8).split("");
+      const nextDigits = Array(8).fill("").map((_, j) => filled[j] ?? "");
       setDigits(nextDigits);
-      inputs.current[Math.min(filled.length, 5)]?.focus();
-      if (filled.length === 6) void verify(nextDigits.join(""));
+      inputs.current[Math.min(filled.length, 7)]?.focus();
+      if (filled.length === 8) void verify(nextDigits.join(""));
       return;
     }
     const nextDigits = [...digits];
     nextDigits[i] = clean;
     setDigits(nextDigits);
-    if (clean && i < 5) inputs.current[i + 1]?.focus();
-    if (clean && i === 5 && nextDigits.every(Boolean)) void verify(nextDigits.join(""));
+    if (clean && i < 7) inputs.current[i + 1]?.focus();
+    if (clean && i === 7 && nextDigits.every(Boolean)) void verify(nextDigits.join(""));
   };
 
   if (!configured) {
@@ -140,20 +140,10 @@ export function LoginForm({ configured }: { configured: boolean }) {
             Check your email
           </h1>
           <p className="mt-2 text-[14px] leading-5 text-ink-2">
-            We sent a sign-in email to {email.trim()}. Click its link to sign in. If your email contains a 6-digit code instead, enter it below. {" "}
-            <button
-              type="button"
-              className="font-medium text-blue-700 hover:underline"
-              onClick={() => {
-                setStage("email");
-                setError(null);
-              }}
-            >
-              Change
-            </button>
+            We sent a sign-in email to {email.trim()}. Enter the 8-digit code below, or use the sign-in link in the email.
           </p>
           <fieldset className="mt-6">
-            <legend className="sr-only">6-digit code</legend>
+            <legend className="sr-only">8-digit code</legend>
             <div className="flex justify-between gap-2">
               {digits.map((d, i) => (
                 <input
@@ -161,16 +151,16 @@ export function LoginForm({ configured }: { configured: boolean }) {
                   ref={(el) => {
                     inputs.current[i] = el;
                   }}
-                  aria-label={`Digit ${i + 1}`}
+                  aria-label={`Digit ${i + 1} of 8`}
                   inputMode="numeric"
                   autoComplete={i === 0 ? "one-time-code" : "off"}
-                  maxLength={i === 0 ? 6 : 1}
+                  maxLength={i === 0 ? 8 : 1}
                   value={d}
                   onChange={(e) => setDigit(i, e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Backspace" && !digits[i] && i > 0) inputs.current[i - 1]?.focus();
                     if (e.key === "ArrowLeft" && i > 0) inputs.current[i - 1]?.focus();
-                    if (e.key === "ArrowRight" && i < 5) inputs.current[i + 1]?.focus();
+                    if (e.key === "ArrowRight" && i < 7) inputs.current[i + 1]?.focus();
                   }}
                   className={cn(
                     "h-[52px] w-11 rounded-sm border bg-surface text-center font-mono text-[22px] text-ink focus:border-blue-600",
@@ -192,6 +182,19 @@ export function LoginForm({ configured }: { configured: boolean }) {
                 Resend email
               </button>
             )}
+          </p>
+          <p className="mt-3 text-center text-[14px] text-ink-3">
+            Need a different email?{" "}
+            <button
+              type="button"
+              className="font-medium text-blue-700 hover:underline"
+              onClick={() => {
+                setStage("email");
+                setError(null);
+              }}
+            >
+              Change email
+            </button>
           </p>
         </form>
       )}
