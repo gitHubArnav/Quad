@@ -61,7 +61,6 @@ export function LivePreview({ clubs }: { clubs: ClubSummary[] | null }) {
           </p>
         )}
       </div>
-      {clubs && <p className="meta mt-3 text-ink-3">Showing real clubs from the UCLA student organization directory.</p>}
     </div>
   );
 }
