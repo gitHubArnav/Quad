@@ -24,6 +24,7 @@ export async function sendCode(email: string): Promise<ActionResult> {
       status: error.status,
       code: error.code,
       name: error.name,
+      message: error.message.replace(/https?:\/\/[^\s?]+(?:\?[^\s]*)?/g, "[url]").slice(0, 240),
     });
     if (error.status === 429) return { ok: false, error: "Too many attempts. Wait a minute and try again." };
     return { ok: false, error: "Couldn't send the code. Try again." };
