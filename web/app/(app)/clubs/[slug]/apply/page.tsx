@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getClubIndex } from "@/lib/data/clubs";
 import { getViewer } from "@/lib/data/user";
@@ -16,14 +17,15 @@ export default async function ClubApplyPage({ params }: PageProps<"/clubs/[slug]
 
   const [{ data: promptRows }, { data: applicationRows }] = await Promise.all([
     supabase.from("club_application_prompts").select("id, prompt, required, max_words").eq("club_id", club.id).order("sort_order"),
-    supabase.from("club_applications").select("id, status").eq("club_id", club.id).eq("user_id", viewer.userId).limit(1),
+    supabase.from("club_applications").select("id, status, review_status").eq("club_id", club.id).eq("user_id", viewer.userId).limit(1),
   ]);
   const application = applicationRows?.[0] ?? null;
   if (!promptRows?.length) {
     return <div className="mx-auto max-w-2xl py-12"><h1 className="h1">Applications aren’t open here yet</h1><p className="mt-3 text-ink-3">{club.name} hasn’t added application questions.</p></div>;
   }
   if (application?.status === "submitted") {
-    return <div className="mx-auto max-w-2xl py-12"><p className="eyebrow">{club.name}</p><h1 className="h1 mt-2">Application submitted</h1><p className="mt-3 text-ink-3">Your application is with the club. You can check its status in your tracker.</p></div>;
+    const statusLabel = ({ applied: "Application received", coffee_chat: "Coffee chat", interview: "Interview", accepted: "Accepted", waitlisted: "Waitlisted", rejected: "Not selected" } as Record<string, string>)[String(application.review_status)] ?? "Application received";
+    return <div className="mx-auto max-w-2xl py-12"><p className="eyebrow">{club.name}</p><h1 className="h1 mt-2">Application submitted</h1><p className="mt-3 text-ink-3">The club’s latest update is <strong className="text-ink">{statusLabel}</strong>. Your tracker shows the same status.</p><Link href="/tracker" className="mt-5 inline-flex h-10 items-center rounded-sm bg-blue-700 px-4 text-[14px] font-semibold text-white hover:bg-blue-800">Open tracker</Link></div>;
   }
   const [{ data: answerRows }, { data: fileRows }] = application ? await Promise.all([
     supabase.from("club_application_answers").select("prompt_id, answer").eq("application_id", application.id),

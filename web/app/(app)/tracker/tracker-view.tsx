@@ -11,7 +11,7 @@ import {
   type DragEndEvent,
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
-import { ArrowDown, ArrowUp, KanbanSquare, Plus, Rows3, Rows4 } from "lucide-react";
+import { ArrowDown, ArrowUp, BellRing, KanbanSquare, Plus, Rows3, Rows4 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import { setStatus } from "@/app/(app)/actions/tracker";
@@ -74,15 +74,16 @@ const columnCoordinates: KeyboardCoordinateGetter = (event, { context }) => {
 };
 
 function DraggableCard({ row, lane, children }: { row: Row; lane: string; children: (p: { dragging: boolean; attrs: Record<string, unknown> }) => React.ReactNode }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: row.entry.id, data: { lane } });
+  const clubDecidesStage = row.entry.pipeline === "application";
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: row.entry.id, data: { lane }, disabled: clubDecidesStage });
   return (
     <div
       ref={setNodeRef}
       style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 30, position: "relative" } : undefined}
       {...listeners}
       {...attributes}
-      aria-roledescription="Draggable card"
-      aria-label={`${row.club.name}, ${STAGE_LABELS[row.entry.status]}. Press Space to pick up.`}
+      aria-roledescription={clubDecidesStage ? undefined : "Draggable card"}
+      aria-label={`${row.club.name}, ${STAGE_LABELS[row.entry.status]}${clubDecidesStage ? ". Stage is updated by the club." : ". Press Space to pick up."}`}
       className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
     >
       {children({ dragging: isDragging, attrs: {} })}
@@ -97,6 +98,7 @@ function Column({
   rows,
   hint,
   onAdd,
+  showAdd = true,
   renderCard,
   footer,
   empty,
@@ -107,6 +109,7 @@ function Column({
   rows: Row[];
   hint?: boolean;
   onAdd: () => void;
+  showAdd?: boolean;
   renderCard: (r: Row) => React.ReactNode;
   footer?: React.ReactNode;
   empty?: boolean;
@@ -119,9 +122,7 @@ function Column({
         <span aria-hidden="true" className="size-1.5 rounded-[999px]" style={{ backgroundColor: stage === "result" ? "var(--ink-3)" : color }} />
         <h3 className="h3">{STAGE_LABELS[stage]}</h3>
         <span className="meta text-ink-3">{rows.length}</span>
-        <IconButton label={`Track a club into ${STAGE_LABELS[stage]}`} size="sm" className="ml-auto" onClick={onAdd}>
-          <Plus size={16} strokeWidth={1.75} />
-        </IconButton>
+        {showAdd && <IconButton label={`Track a club into ${STAGE_LABELS[stage]}`} size="sm" className="ml-auto" onClick={onAdd}><Plus size={16} strokeWidth={1.75} /></IconButton>}
       </div>
       <div
         ref={setNodeRef}
@@ -144,7 +145,6 @@ export function TrackerView({
   clubs,
   reminders,
   history,
-  channels,
   loadError,
 }: {
   entries: TrackerEntry[];
@@ -152,7 +152,6 @@ export function TrackerView({
   reminders: Reminder[];
   history: StatusHistory[];
   savedClubIds: string[];
-  channels: { google: boolean; email: boolean };
   loadError: boolean;
 }) {
   const router = useRouter();
@@ -168,6 +167,8 @@ export function TrackerView({
     state.map((e) => (e.id === m.entryId ? { ...e, status: m.status, resultOutcome: m.outcome } : e)),
   );
   const rows: Row[] = optimistic.map((entry) => ({ entry, club: clubById.get(entry.clubId)! })).filter((r) => r.club);
+  const rowByEntryId = new Map(rows.map((row) => [row.entry.id, row]));
+  const latestUpdates = [...history].reverse().filter((item) => item.source === "club" || item.source === "application").filter((item) => rowByEntryId.has(item.entryId)).slice(0, 5);
 
   // View: URL ?view=; default board on desktop, table on mobile.
   const urlView = params.get("view");
@@ -213,6 +214,7 @@ export function TrackerView({
   const commitMove = useCallback(
     (m: Move) => {
       const row = rows.find((r) => r.entry.id === m.entryId);
+      if (row?.entry.pipeline === "application") return;
       startTransition(async () => {
         applyMove(m);
         const res = await setStatus({ entryId: m.entryId, status: m.status, outcome: m.outcome });
@@ -225,12 +227,13 @@ export function TrackerView({
   const requestMove = (entryIdArg: string, status: TrackerStatus, outcome: ResultOutcome | null = null) => {
     const row = rows.find((r) => r.entry.id === entryIdArg);
     if (!row) return;
+    if (row.entry.pipeline === "application") return;
     if (status === "result" && !outcome) {
       setResultPick({ entryId: entryIdArg });
       return;
     }
     if (row.entry.status === status && row.entry.resultOutcome === outcome) return;
-    const list = row.entry.pipeline === "application" ? APP_STAGES : OPEN_STAGES;
+    const list = OPEN_STAGES;
     const backwards = list.indexOf(status) < list.indexOf(row.entry.status) && !(status === "result");
     if (backwards) {
       setBackConfirm({ entryId: entryIdArg, status, outcome });
@@ -261,7 +264,15 @@ export function TrackerView({
   }, [reminders]);
 
   const menuFor = (r: Row): MenuItem[] => {
-    const stages = r.entry.pipeline === "application" ? APP_STAGES.filter((s) => s !== "result") : OPEN_STAGES;
+    if (r.entry.pipeline === "application") {
+      return [
+        { label: "Open", onSelect: () => openEntry(r.entry.id) },
+        { label: "Open application portal", onSelect: () => router.push("/applications") },
+        { type: "divider" },
+        { label: "Open club page", onSelect: () => router.push(`/clubs/${r.club.slug}?from=Tracker`) },
+      ];
+    }
+    const stages = OPEN_STAGES;
     return [
       { label: "Open", onSelect: () => openEntry(r.entry.id) },
       {
@@ -269,7 +280,6 @@ export function TrackerView({
         label: "Move to",
         items: [
           ...stages.map((s) => ({ label: STAGE_LABELS[s], current: r.entry.status === s, onSelect: () => requestMove(r.entry.id, s) })),
-          ...(r.entry.pipeline === "application" ? OUTCOMES.map((o) => ({ label: `Result: ${STAGE_LABELS[o]}`, current: r.entry.resultOutcome === o, onSelect: () => requestMove(r.entry.id, "result", o) })) : []),
         ],
       },
       { label: "Withdraw", onSelect: () => commitMove({ entryId: r.entry.id, status: "result", outcome: "withdrawn" }) },
@@ -288,7 +298,7 @@ export function TrackerView({
           href={entryHref(r.entry.id)}
           dragging={dragging}
           menuItems={menuFor(r)}
-          onDeadlineHint={(choice) => (choice === "applied" ? requestMove(r.entry.id, "applied") : commitMove({ entryId: r.entry.id, status: "result", outcome: "withdrawn" }))}
+          onDeadlineHint={r.entry.pipeline === "application" ? undefined : (choice) => (choice === "applied" ? requestMove(r.entry.id, "applied") : commitMove({ entryId: r.entry.id, status: "result", outcome: "withdrawn" }))}
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) {
               e.preventDefault();
@@ -301,11 +311,12 @@ export function TrackerView({
   );
 
   const trackInto = (stage: TrackerStatus, pipeline: "application" | "open") => {
+    const initialStage = pipeline === "application" ? "interested" : stage;
     shell.openPalette("track", async (c) => {
       const id = await user.track({ id: c.id, name: c.name, selectivity: c.selectivity }, pipeline);
-      if (id && stage !== "interested") {
-        if (stage === "result") setResultPick({ entryId: id });
-        else await setStatus({ entryId: id, status: stage });
+      if (id && initialStage !== "interested") {
+        if (initialStage === "result") setResultPick({ entryId: id });
+        else await setStatus({ entryId: id, status: initialStage });
       }
       router.refresh();
     });
@@ -375,6 +386,19 @@ export function TrackerView({
         </div>
       </div>
 
+      {latestUpdates.length > 0 && (
+        <section aria-label="Application updates" className="mb-6 rounded-md border border-blue-200 bg-blue-50/70 p-4 md:p-5">
+          <div className="flex items-center gap-2"><BellRing size={17} className="text-blue-700" aria-hidden="true" /><h2 className="text-[15px] font-semibold text-ink">Application updates</h2></div>
+          <ul className="mt-3 grid gap-2">
+            {latestUpdates.map((item) => {
+              const row = rowByEntryId.get(item.entryId)!;
+              const decision = item.outcome ? STAGE_LABELS[item.outcome] : STAGE_LABELS[item.toStatus];
+              return <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-blue-100 pt-2 text-[13px] text-ink-2"><span><strong>{row.club.name}</strong> · {item.source === "club" ? `The club updated your application to ${decision}.` : "Your submission was added to the tracker."}</span><span className="meta text-ink-3">{now ? relativeTime(item.changedAt, now) : formatDate(item.changedAt)}</span></li>;
+            })}
+          </ul>
+        </section>
+      )}
+
       {view === "board" ? (
         <>
           {rows.length === 0 && (
@@ -414,8 +438,9 @@ export function TrackerView({
                     stage={s}
                     rows={visible}
                     empty={rows.length === 0}
-                    hint={nextStageHint(APP_STAGES, appRows) === s && appRows[0]?.entry.status !== s}
-                    onAdd={() => trackInto(s, "application")}
+                    hint={false}
+                    onAdd={() => trackInto("interested", "application")}
+                    showAdd={s === "interested"}
                     renderCard={(r) => card(r, "app")}
                     footer={
                       archived.length > 0 ? (
@@ -488,8 +513,6 @@ export function TrackerView({
           key={selected.entry.id}
           row={selected}
           history={history.filter((h) => h.entryId === selected.entry.id)}
-          reminders={remindersByEntry.get(selected.entry.id) ?? []}
-          channels={channels}
           onClose={closeEntry}
           onStage={(s, o) => requestMove(selected.entry.id, s, o ?? null)}
         />
@@ -553,14 +576,16 @@ function TrackerTable({
   );
 
   const stageMenu = (r: Row) => {
-    const list = r.entry.pipeline === "application" ? APP_STAGES.filter((s) => s !== "result") : OPEN_STAGES;
+    if (r.entry.pipeline === "application") {
+      return <span title="The club updates application stages" aria-label={`Stage: ${STAGE_LABELS[keyOf(r)]}. Updated by the club`}><StatusPill stage={keyOf(r)} /></span>;
+    }
+    const list = OPEN_STAGES;
     return (
       <Menu
         label="Change stage"
         align="start"
         items={[
           ...list.map((s) => ({ label: STAGE_LABELS[s], onSelect: () => onStage(r.entry.id, s) })),
-          ...(r.entry.pipeline === "application" ? [{ type: "divider" as const }, ...OUTCOMES.map((o) => ({ label: STAGE_LABELS[o], onSelect: () => onStage(r.entry.id, "result", o) }))] : []),
         ]}
         trigger={(p) => (
           <button {...p} type="button" aria-label={`Stage: ${STAGE_LABELS[keyOf(r)]}. Change`} className="rounded-xs">

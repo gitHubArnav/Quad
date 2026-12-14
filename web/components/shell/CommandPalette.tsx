@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, CalendarDays, Compass, Download, KanbanSquare, Plus, RefreshCw, Search, Settings, Sparkle, Bookmark, User, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardList, Compass, Download, KanbanSquare, Plus, RefreshCw, Search, Settings, Sparkle, User, SlidersHorizontal } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "@/components/ui/Dialog";
@@ -69,7 +69,7 @@ export function CommandPalette({
     const pages: Row[] = [
       { key: "p-fy", group: "Pages", label: "For You", icon: <Sparkle size={16} strokeWidth={1.75} />, run: () => go("/for-you") },
       { key: "p-ex", group: "Pages", label: "Explore", icon: <Compass size={16} strokeWidth={1.75} />, run: () => go("/explore") },
-      { key: "p-sv", group: "Pages", label: "Saved", icon: <Bookmark size={16} strokeWidth={1.75} />, run: () => go("/saved") },
+      { key: "p-ap", group: "Pages", label: "Applicant Portal", icon: <ClipboardList size={16} strokeWidth={1.75} />, run: () => go("/applications") },
       { key: "p-tr", group: "Pages", label: "Tracker", icon: <KanbanSquare size={16} strokeWidth={1.75} />, run: () => go("/tracker") },
       { key: "p-ca", group: "Pages", label: "Calendar", icon: <CalendarDays size={16} strokeWidth={1.75} />, run: () => go("/calendar") },
       { key: "p-pr", group: "Pages", label: "Profile", icon: <User size={16} strokeWidth={1.75} />, run: () => go("/profile") },
@@ -92,7 +92,7 @@ export function CommandPalette({
       },
       { key: "a-int", group: "Actions", label: "Edit interests", icon: <SlidersHorizontal size={16} strokeWidth={1.75} />, run: () => go("/profile#interests") },
     ].filter((a) => matchRank(query, [a.label]) >= 0);
-    return [...clubRows, ...pages.slice(0, 6), ...actions.slice(0, 6)];
+    return [...clubRows, ...pages.slice(0, 8), ...actions.slice(0, 6)];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clubs, query, mode, googleConnected, googleConfigured]);
 

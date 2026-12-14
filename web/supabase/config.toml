@@ -12,10 +12,6 @@ major_version = 15
 [studio]
 port = 54323
 
-[inbucket]
-# Local email testing: read OTP codes at http://localhost:54324
-port = 54324
-
 [auth]
 site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3000/auth/confirm"]

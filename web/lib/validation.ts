@@ -30,7 +30,6 @@ export const setStatusSchema = z
   .refine((v) => (v.status === "result") === Boolean(v.outcome), "Pick a result.");
 
 export const reorderSchema = z.object({ entryId: uuid, position: z.number().finite() });
-export const notesSchema = z.object({ entryId: uuid, notes: z.string().max(10_000) });
 export const keyDateSchema = z.object({
   entryId: uuid,
   field: z.enum(["coffee_chat_at", "interview_at"]),

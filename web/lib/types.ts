@@ -127,7 +127,6 @@ export type TrackerEntry = {
   pipeline: Pipeline;
   status: TrackerStatus;
   resultOutcome: ResultOutcome | null;
-  notes: string;
   coffeeChatAt: string | null;
   interviewAt: string | null;
   position: number;
@@ -142,6 +141,7 @@ export type StatusHistory = {
   toStatus: TrackerStatus;
   outcome: ResultOutcome | null;
   changedAt: string;
+  source: "student" | "application" | "club";
 };
 
 export type Reminder = {

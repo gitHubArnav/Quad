@@ -1,23 +1,20 @@
 "use client";
-import { Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { createReminder, deleteReminder, toggleReminderDone } from "@/app/(app)/actions/reminders";
 import { setKeyDate, untrackClub } from "@/app/(app)/actions/tracker";
 import { ClubAvatar } from "@/components/quad/ClubBits";
-import { NotesField } from "@/components/quad/NotesField";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Select } from "@/components/ui/Field";
-import { IconButton } from "@/components/ui/IconButton";
 import { STAGE_COLORS, STAGE_LABELS } from "@/components/ui/Status";
 import { useToast } from "@/components/ui/Toast";
 import { useNow } from "@/components/ui/useNow";
 import { cn } from "@/lib/cn";
-import { addDays, dayKey, formatDate, formatDeadline, formatShortDate, formatTime, fromZonedInputValue, parseDayKey, toZonedInputValue, zonedTimeToUtc } from "@/lib/dates";
+import { formatDeadline, formatShortDate, fromZonedInputValue, toZonedInputValue } from "@/lib/dates";
 import { nextDeadline } from "@/lib/recruitment";
-import type { Reminder, ResultOutcome, StatusHistory, TrackerStatus } from "@/lib/types";
+import type { ResultOutcome, StatusHistory, TrackerStatus } from "@/lib/types";
 import type { Row } from "./tracker-view";
 
 const APP_STAGES: TrackerStatus[] = ["interested", "applied", "coffee_chat", "interview", "result"];
@@ -45,15 +42,11 @@ function DateTimeField({ label, value, onSave }: { label: string; value: string 
 export function EntryDrawer({
   row,
   history,
-  reminders,
-  channels,
   onClose,
   onStage,
 }: {
   row: Row;
   history: StatusHistory[];
-  reminders: Reminder[];
-  channels: { google: boolean; email: boolean };
   onClose: () => void;
   onStage: (s: TrackerStatus, o?: ResultOutcome | null) => void;
 }) {
@@ -63,44 +56,12 @@ export function EntryDrawer({
   const now = useNow();
   const [, startTransition] = useTransition();
   const [confirmStop, setConfirmStop] = useState(false);
-  const [custom, setCustom] = useState(false);
-  const [customAt, setCustomAt] = useState("");
-  const [customText, setCustomText] = useState("");
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
   const stages = entry.pipeline === "application" ? APP_STAGES : OPEN_STAGES;
+  const clubDecidesStage = entry.pipeline === "application";
   const currentIdx = stages.indexOf(entry.status);
   const deadline = now ? nextDeadline(club.cycles, now) : null;
   const deadlineCycle = club.cycles.find((c) => c.deadlineAt === deadline);
   const historyAt = (s: TrackerStatus) => [...history].reverse().find((h) => h.toStatus === s)?.changedAt;
-
-  const addReminder = (text: string, remindAt: string, relative?: boolean) => {
-    startTransition(async () => {
-      const res = await createReminder({ entryId: entry.id, text, remindAt, relativeTo: relative ? "deadline" : null, offsetMinutes: relative ? -1440 : null });
-      if (!res.ok) toast({ message: `Couldn't save the reminder for ${club.name}. Try again.`, tone: "error" });
-      else toast({ message: "Reminder added" });
-    });
-  };
-
-  const removeReminder = (r: Reminder) => {
-    setHidden((h) => new Set([...h, r.id]));
-    // Delayed commit so Undo works (Part 9.2).
-    toast({
-      message: "Reminder deleted",
-      action: { label: "Undo", onClick: () => setHidden((h) => new Set([...h].filter((x) => x !== r.id))) },
-      onExpire: () => {
-        startTransition(async () => {
-          const res = await deleteReminder(r.id);
-          if (!res.ok) toast({ message: "Couldn't delete the reminder. Try again.", tone: "error" });
-        });
-      },
-    });
-  };
-
-  const channelNote = ["In Quad", channels.google && "Google Calendar", channels.email && "Email"].filter(Boolean).join(" + ");
-  const tomorrow9 = () => {
-    const { year, month, day } = parseDayKey(addDays(dayKey(new Date()), 1));
-    return zonedTimeToUtc(year, month, day, 9, 0).toISOString();
-  };
 
   return (
     <>
@@ -127,6 +88,7 @@ export function EntryDrawer({
             <h3 id="d-status" className="h2 mb-3">
               Status
             </h3>
+            {clubDecidesStage && <p className="mb-3 rounded-sm bg-blue-50 p-3 text-[13px] leading-5 text-blue-900">After you submit, the club updates your application stage. New decisions appear here automatically.</p>}
             <ol className="grid gap-1">
               {stages.map((s, i) => {
                 const current = s === entry.status;
@@ -135,8 +97,8 @@ export function EntryDrawer({
                   <li key={s}>
                     <button
                       type="button"
-                      onClick={() => s !== "result" && onStage(s)}
-                      disabled={s === "result"}
+                      onClick={() => !clubDecidesStage && s !== "result" && onStage(s)}
+                      disabled={clubDecidesStage || s === "result"}
                       aria-current={current ? "step" : undefined}
                       className={cn(
                         "flex h-10 w-full items-center gap-3 rounded-sm px-2 text-left text-[14px] disabled:cursor-default",
@@ -159,7 +121,8 @@ export function EntryDrawer({
                         <Select
                           id="result-select"
                           value={entry.resultOutcome ?? ""}
-                          onChange={(e) => e.target.value && onStage("result", e.target.value as ResultOutcome)}
+                          onChange={(e) => !clubDecidesStage && e.target.value && onStage("result", e.target.value as ResultOutcome)}
+                          disabled={clubDecidesStage}
                           className="max-w-[220px]"
                         >
                           <option value="">Pick a result</option>
@@ -218,108 +181,6 @@ export function EntryDrawer({
             )}
           </section>
 
-          <section aria-labelledby="d-rem">
-            <h3 id="d-rem" className="h2 mb-3">
-              Reminders
-            </h3>
-            {reminders.filter((r) => !hidden.has(r.id)).length > 0 && (
-              <ul className="ledger mb-3">
-                {reminders
-                  .filter((r) => !hidden.has(r.id))
-                  .map((r) => (
-                    <li key={r.id} className="flex items-center gap-3 px-3 py-2">
-                      <input
-                        type="checkbox"
-                        aria-label={`Mark ${r.text} done`}
-                        checked={r.done}
-                        onChange={(e) => startTransition(async () => void (await toggleReminderDone(r.id, e.target.checked)))}
-                        className="size-4 accent-[var(--blue-600)]"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className={cn("truncate text-[14px]", r.done ? "text-ink-4 line-through" : "text-ink")}>{r.text}</p>
-                        <p className="meta text-ink-3">
-                          {formatDate(r.remindAt)}, {formatTime(r.remindAt)} · {channelNote}
-                        </p>
-                      </div>
-                      <IconButton label="Delete reminder" size="sm" onClick={() => removeReminder(r)}>
-                        <X size={14} strokeWidth={1.75} />
-                      </IconButton>
-                    </li>
-                  ))}
-              </ul>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {deadline && (
-                <Button size="sm" variant="secondary" onClick={() => addReminder(`${club.name} deadline tomorrow`, new Date(new Date(deadline).getTime() - 86_400_000).toISOString(), true)}>
-                  1 day before deadline
-                </Button>
-              )}
-              <Button size="sm" variant="secondary" onClick={() => addReminder(`Follow up on ${club.name}`, tomorrow9())}>
-                Tomorrow 9 AM
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setCustom(true)}>
-                Custom…
-              </Button>
-            </div>
-          </section>
-
-          <section aria-labelledby="d-notes">
-            <h3 id="d-notes" className="sr-only">
-              Notes
-            </h3>
-            <NotesField entryId={entry.id} initial={entry.notes} clubName={club.name} label="Notes" />
-          </section>
-
-          <section aria-labelledby="d-activity">
-            <h3 id="d-activity" className="h2 mb-3">
-              Activity
-            </h3>
-            {history.length === 0 ? (
-              <p className="meta text-ink-3">No changes yet.</p>
-            ) : (
-              <ul className="grid gap-1.5">
-                {history.map((h) => (
-                  <li key={h.id} className="meta text-ink-3">
-                    {h.fromStatus === null ? "Started tracking" : `Moved to ${STAGE_LABELS[h.toStatus === "result" ? (h.outcome ?? "result") : h.toStatus]}`} · {formatShortDate(h.changedAt)},{" "}
-                    {formatTime(h.changedAt)}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      </Dialog>
-
-      <Dialog
-        open={custom}
-        onClose={() => setCustom(false)}
-        title="Add reminder"
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => setCustom(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                const iso = fromZonedInputValue(customAt);
-                if (!iso || !customText.trim()) return;
-                addReminder(customText.trim(), iso);
-                setCustom(false);
-                setCustomAt("");
-                setCustomText("");
-              }}
-            >
-              Save reminder
-            </Button>
-          </>
-        }
-      >
-        <div className="grid gap-4 pb-2">
-          <Field label="Remind me">
-            {({ id }) => <Input id={id} value={customText} maxLength={200} onChange={(e) => setCustomText(e.target.value)} placeholder="Send thank-you note" />}
-          </Field>
-          <Field label="When">{({ id }) => <Input id={id} type="datetime-local" value={customAt} onChange={(e) => setCustomAt(e.target.value)} />}</Field>
         </div>
       </Dialog>
 
@@ -327,7 +188,7 @@ export function EntryDrawer({
         open={confirmStop}
         onClose={() => setConfirmStop(false)}
         title={`Stop tracking ${club.name}?`}
-        body="Notes and reminders for this club will be deleted."
+        body="This club will be removed from your tracker."
         confirmLabel="Stop tracking"
         danger
         onConfirm={() => {

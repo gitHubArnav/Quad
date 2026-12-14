@@ -1,7 +1,6 @@
 "use client";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -26,7 +25,6 @@ const SHORTCUTS: [string[], string][] = [
 /** Help & feedback (Part 8.15). */
 export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const toast = useToast();
-  const router = useRouter();
   const [type, setType] = useState<"bug" | "idea" | "question">("bug");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -73,18 +71,6 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
           How Quad works
           <ArrowRight size={16} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />
         </Link>
-        <button
-          type="button"
-          onClick={() => {
-            onClose();
-            router.push("/explore");
-            toast({ message: "Open the club, then use Suggest details." });
-          }}
-          className="flex h-11 w-full items-center justify-between px-4 text-left text-[14px] font-medium text-ink hover:bg-surface-hover"
-        >
-          Report a club data issue
-          <ArrowRight size={16} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />
-        </button>
       </div>
 
       <div className="mt-6 grid gap-4">

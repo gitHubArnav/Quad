@@ -112,9 +112,9 @@
   --color-scrim: var(--scrim);
   --color-white: #ffffff;
 
-  --font-ui: var(--font-google-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-newsreader), Georgia, serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-ui: Arial, Helvetica, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-sans: var(--font-ui);
 
   --radius-xs: var(--radius-xs);

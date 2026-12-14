@@ -1,18 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Google_Sans, Newsreader } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
 import { env } from "@/lib/env";
 import "./globals.css";
-
-const googleSans = Google_Sans({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-google-sans", display: "swap" });
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
-const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl),
@@ -30,7 +19,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${googleSans.variable} ${newsreader.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className="h-full antialiased">
       <body className="min-h-full bg-paper font-ui text-ink">
         <ToastProvider>{children}</ToastProvider>
       </body>

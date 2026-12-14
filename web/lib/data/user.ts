@@ -49,7 +49,6 @@ export function mapEntry(r: Row): TrackerEntry {
     pipeline: r.pipeline,
     status: r.status,
     resultOutcome: r.result_outcome ?? null,
-    notes: r.notes ?? "",
     coffeeChatAt: r.coffee_chat_at ?? null,
     interviewAt: r.interview_at ?? null,
     position: r.position ?? 0,
@@ -124,6 +123,7 @@ export async function getStatusHistory(entryId: string): Promise<StatusHistory[]
     toStatus: r.to_status,
     outcome: r.outcome,
     changedAt: r.changed_at,
+    source: r.source ?? "student",
   }));
 }
 

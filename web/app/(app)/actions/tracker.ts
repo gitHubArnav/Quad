@@ -2,7 +2,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { fail, ok, requireUser, scheduleCalendarSync } from "@/lib/actions";
-import { firstError, keyDateSchema, notesSchema, reorderSchema, setStatusSchema, trackSchema, uuid } from "@/lib/validation";
+import { firstError, keyDateSchema, reorderSchema, setStatusSchema, trackSchema, uuid } from "@/lib/validation";
 import type { ActionResult, Pipeline, TrackerStatus } from "@/lib/types";
 
 /** Track a club: creates the entry (Interested) and saves the club (Part 10.1). */
@@ -17,14 +17,21 @@ export async function trackClub(input: { clubId: string; pipeline?: Pipeline; st
     const { data: club } = await s.supabase.from("clubs").select("selectivity").eq("id", clubId).maybeSingle();
     pipeline = club?.selectivity === "open" ? "open" : "application";
   }
-  const status = (parsed.data.status as TrackerStatus | undefined) ?? "interested";
-  const { data: entry, error } = await s.supabase
-    .from("tracker_entries")
-    .upsert({ user_id: s.user.id, club_id: clubId, pipeline, status, result_outcome: null }, { onConflict: "user_id,club_id", ignoreDuplicates: false })
-    .select("id")
-    .single();
-  if (error || !entry) return fail(error?.message ?? "Couldn't track this club.");
-  await s.supabase.from("tracker_status_history").insert({ entry_id: entry.id, from_status: null, to_status: status });
+  // Application entries always begin at Interested. Submission and club
+  // decisions advance them from the application workflow, never from the client.
+  const status = pipeline === "application" ? "interested" : ((parsed.data.status as TrackerStatus | undefined) ?? "interested");
+  const { data: existing } = await s.supabase.from("tracker_entries").select("id").eq("user_id", s.user.id).eq("club_id", clubId).maybeSingle();
+  let entry = existing;
+  if (!entry) {
+    const { data: created, error } = await s.supabase
+      .from("tracker_entries")
+      .insert({ user_id: s.user.id, club_id: clubId, pipeline, status, result_outcome: null })
+      .select("id")
+      .single();
+    if (error || !created) return fail(error?.message ?? "Couldn't track this club.");
+    entry = created;
+    await s.supabase.from("tracker_status_history").insert({ entry_id: entry.id, from_status: null, to_status: status });
+  }
   await s.supabase
     .from("user_clubs")
     .upsert({ user_id: s.user.id, club_id: clubId, saved: true, saved_at: new Date().toISOString() }, { onConflict: "user_id,club_id" });
@@ -51,8 +58,9 @@ export async function setStatus(input: z.input<typeof setStatusSchema>): Promise
   const s = await requireUser();
   if ("error" in s) return fail(s.error);
   const { entryId, status, outcome } = parsed.data;
-  const { data: current } = await s.supabase.from("tracker_entries").select("status, pipeline").eq("id", entryId).maybeSingle();
+  const { data: current } = await s.supabase.from("tracker_entries").select("status, pipeline").eq("id", entryId).eq("user_id", s.user.id).maybeSingle();
   if (!current) return fail("This entry no longer exists.");
+  if (current.pipeline === "application") return fail("Application stages are updated by the club after you submit.");
   const validForPipeline =
     current.pipeline === "application"
       ? ["interested", "applied", "coffee_chat", "interview", "result"].includes(status)
@@ -76,16 +84,6 @@ export async function reorderEntry(input: { entryId: string; position: number })
   const s = await requireUser();
   if ("error" in s) return fail(s.error);
   const { error } = await s.supabase.from("tracker_entries").update({ position: parsed.data.position }).eq("id", parsed.data.entryId);
-  if (error) return fail(error.message);
-  return ok(null);
-}
-
-export async function updateNotes(input: { entryId: string; notes: string }): Promise<ActionResult> {
-  const parsed = notesSchema.safeParse(input);
-  if (!parsed.success) return fail(firstError(parsed.error));
-  const s = await requireUser();
-  if ("error" in s) return fail(s.error);
-  const { error } = await s.supabase.from("tracker_entries").update({ notes: parsed.data.notes }).eq("id", parsed.data.entryId);
   if (error) return fail(error.message);
   return ok(null);
 }

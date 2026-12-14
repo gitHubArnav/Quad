@@ -26,8 +26,6 @@ import { ClubAvatar, RecruitmentStatusBadge, SectionHeader, commitmentLabel, com
 import { SaveButton, TrackButton } from "@/components/quad/ClubActions";
 import { ClubRow } from "@/components/quad/ClubRow";
 import { EventRow } from "@/components/quad/EventRow";
-import { NotesField } from "@/components/quad/NotesField";
-import { SuggestDialog } from "@/components/quad/SuggestDialog";
 import { Timeline, type TimelineStage } from "@/components/quad/Timeline";
 import { useUserState } from "@/components/quad/UserState";
 import { Button, buttonClass } from "@/components/ui/Button";
@@ -143,7 +141,6 @@ export function ClubDetail({
   const toast = useToast();
   const state = useUserState();
   const now = useNow();
-  const [suggestOpen, setSuggestOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<"recruitment" | "about" | "events">("recruitment");
   const [showPast, setShowPast] = useState(false);
   const [incl, setIncl] = useState(() => new Set(included));
@@ -230,19 +227,6 @@ export function ClubDetail({
     }
   };
 
-  const markApplied = () => {
-    const doMark = async (entryId: string) => {
-      const res = await setStatus({ entryId, status: "applied" });
-      if (!res.ok) toast({ message: `Couldn't update ${club.name}. Try again.`, tone: "error" });
-      else router.refresh();
-    };
-    if (tracked && tracked.entryId !== "pending") void doMark(tracked.entryId);
-    else
-      void state.track(summary, "application").then((id) => {
-        if (id) void doMark(id);
-      });
-  };
-
   const facts: string[] = [];
   const commitment = commitmentLabel(club.commitmentMin, club.commitmentMax);
   if (commitment) facts.push(commitment);
@@ -267,7 +251,6 @@ export function ClubDetail({
           target="_blank"
           rel="noreferrer"
           className={buttonClass("primary", "md")}
-          onClick={() => toast({ message: "Mark as applied?", action: { label: "Mark applied", onClick: markApplied } })}
         >
           Apply
           <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -275,11 +258,10 @@ export function ClubDetail({
       );
     }
     if (tracked) {
-      const stageOptions =
-        tracked.pipeline === "application" ? (["interested", "applied", "coffee_chat", "interview"] as const) : (["interested", "attended", "member"] as const);
+      const stageOptions = tracked.pipeline === "application" ? [] : (["interested", "attended", "member"] as const);
       return (
         <Menu
-          label="Change stage"
+          label={tracked.pipeline === "application" ? "Application status" : "Change stage"}
           align="end"
           items={[
             ...stageOptions.map((s) => ({
@@ -289,13 +271,13 @@ export function ClubDetail({
                 if (!res.ok) toast({ message: `Couldn't update ${club.name}. Try again.`, tone: "error" });
               },
             })),
-            { type: "divider" as const },
+            ...(stageOptions.length ? [{ type: "divider" as const }] : []),
             { label: "Open in Tracker", onSelect: () => router.push(`/tracker?entry=${tracked.entryId}`) },
           ]}
           trigger={(p) => (
             <button {...p} type="button" className={buttonClass("secondary", "md")}>
-              Tracking · {STAGE_LABELS[tracked.status === "result" ? (tracked.resultOutcome ?? "result") : tracked.status]}
-              <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+              {tracked.pipeline === "application" ? "Application · " : "Tracking · "}{STAGE_LABELS[tracked.status === "result" ? (tracked.resultOutcome ?? "result") : tracked.status]}
+              {tracked.pipeline !== "application" && <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />}
             </button>
           )}
         />
@@ -344,11 +326,8 @@ export function ClubDetail({
       ) : (
         <div className="rounded-md border border-dashed border-rule-strong p-5">
           <h3 className="h3">Recruitment not listed yet</h3>
-          <p className="mt-1 text-[14px] leading-5 text-ink-3">Know the dates? Send them and we&apos;ll add them.</p>
+          <p className="mt-1 text-[14px] leading-5 text-ink-3">Recruitment dates have not been posted here yet.</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Button variant="secondary" size="sm" onClick={() => (signedIn ? setSuggestOpen(true) : router.push(`/login?next=/clubs/${club.slug}`))}>
-              Suggest details
-            </Button>
             {!state.saved.has(club.id) && (
               <span className="flex items-center gap-1 text-[14px] text-ink-3">
                 Save this club to see dates when they&apos;re added.
@@ -533,11 +512,6 @@ export function ClubDetail({
           </span>
         </Fact>
       </dl>
-      {signedIn && entry && (
-        <div className="mt-6">
-          <NotesField entryId={entry.id} initial={entry.notes} clubName={club.name} />
-        </div>
-      )}
       {isAdmin && (
         <div className="mt-6 flex items-center justify-between gap-3">
           <Link href={`/admin/clubs/${club.id}`} className={buttonClass("secondary", "sm")}>
@@ -647,7 +621,6 @@ export function ClubDetail({
         <Button variant="ghost" size="md" aria-label="Share" onClick={share} icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} />
       </div>
 
-      <SuggestDialog open={suggestOpen} onClose={() => setSuggestOpen(false)} clubId={club.id} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { BellRing, MoreHorizontal, StickyNote } from "lucide-react";
+import { BellRing, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
@@ -89,11 +89,6 @@ export const TrackerCard = forwardRef<HTMLDivElement, Props>(function TrackerCar
       <div className="mt-2 flex items-center gap-2">
         {entry.status === "result" && entry.resultOutcome ? <StatusPill stage={entry.resultOutcome} /> : null}
         {countdownAt && <CountdownChip date={countdownAt} />}
-        {entry.notes && (
-          <span className="text-ink-3" title="Has notes">
-            <StickyNote size={14} strokeWidth={1.75} aria-label="Has notes" />
-          </span>
-        )}
         {hasReminder && (
           <span className="text-ink-3" title="Has a reminder">
             <BellRing size={14} strokeWidth={1.75} aria-label="Has a reminder" />

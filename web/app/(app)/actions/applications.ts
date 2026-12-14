@@ -8,7 +8,7 @@ import type { ActionResult } from "@/lib/types";
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
 
 /** Save a student's draft or submit it, including an optional PDF resume. */
-export async function saveClubApplication(_previousState: ActionResult<{ status: "draft" | "submitted" }>, formData: FormData): Promise<ActionResult<{ status: "draft" | "submitted" }>> {
+export async function saveClubApplication(_previousState: ActionResult<{ status: "draft" | "submitted"; saved: boolean }>, formData: FormData): Promise<ActionResult<{ status: "draft" | "submitted"; saved: boolean }>> {
   const session = await requireUser();
   if ("error" in session) return fail(session.error);
   const { supabase, user } = session;
@@ -109,8 +109,9 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
 
   revalidatePath(`/clubs/${slug}/apply`);
   revalidatePath("/applications");
+  revalidatePath("/tracker");
   refresh();
-  return ok({ status });
+  return ok({ status, saved: true });
 }
 
 /** Add a club-specific prompt. Existing prompt IDs stay stable so saved answers remain attached. */
@@ -132,4 +133,35 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
   const { error } = await session.supabase.from("club_application_prompts").insert({ club_id: clubId, prompt, required, max_words: maxWords, sort_order: sortOrder });
   if (error) return fail(error.message);
   return ok(null);
+}
+
+/** Only the assigned club team (or a platform admin) may update a submitted applicant's decision. */
+export async function setClubApplicationDecision(_previousState: ActionResult<{ saved: boolean }>, formData: FormData): Promise<ActionResult<{ saved: boolean }>> {
+  const session = await requireUser();
+  if ("error" in session) return fail(session.error);
+  const applicationId = String(formData.get("applicationId") ?? "").trim();
+  const reviewStatus = String(formData.get("reviewStatus") ?? "").trim();
+  const allowed = ["applied", "coffee_chat", "interview", "accepted", "waitlisted", "rejected"] as const;
+  if (!applicationId || !allowed.includes(reviewStatus as (typeof allowed)[number])) return fail("Choose a valid application decision.");
+
+  const { data: application } = await session.supabase
+    .from("club_applications")
+    .select("id, club_id, status")
+    .eq("id", applicationId)
+    .eq("status", "submitted")
+    .maybeSingle();
+  if (!application) return fail("This submitted application could not be found.");
+  const [{ data: assignment }, { data: profile }] = await Promise.all([
+    session.supabase.from("club_admins").select("club_id").eq("club_id", application.club_id).eq("user_id", session.user.id).maybeSingle(),
+    session.supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle(),
+  ]);
+  if (!assignment && profile?.role !== "admin") return fail("You are not assigned to review this club's applications.");
+
+  const { error } = await session.supabase.from("club_applications").update({ review_status: reviewStatus }).eq("id", applicationId).eq("status", "submitted");
+  if (error) return fail("Couldn't update this application. Try again.");
+  revalidatePath("/club/applications");
+  revalidatePath("/applications");
+  revalidatePath("/tracker");
+  refresh();
+  return ok({ saved: true });
 }

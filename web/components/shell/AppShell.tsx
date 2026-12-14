@@ -1,8 +1,8 @@
 "use client";
 import {
   AlertCircle,
-  Bookmark,
   CalendarDays,
+  ClipboardList,
   ChevronUp,
   Compass,
   KanbanSquare,
@@ -36,10 +36,10 @@ type ShellApi = { inShell: boolean; openPalette: (mode?: "default" | "track", on
 const ShellCtx = createContext<ShellApi>({ inShell: false, openPalette: () => undefined, openHelp: () => undefined });
 export const useShell = () => useContext(ShellCtx);
 
-const NAV: { href: string; label: string; icon: LucideIcon; key: keyof ShellCounts | null }[] = [
+const NAV: { href: string; label: string; shortLabel?: string; icon: LucideIcon; key: keyof ShellCounts | null }[] = [
   { href: "/for-you", label: "For You", icon: Sparkle, key: null },
   { href: "/explore", label: "Explore", icon: Compass, key: null },
-  { href: "/saved", label: "Saved", icon: Bookmark, key: "saved" },
+  { href: "/applications", label: "Applicant Portal", shortLabel: "Apply", icon: ClipboardList, key: null },
   { href: "/tracker", label: "Tracker", icon: KanbanSquare, key: "tracker" },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, key: "upcoming48h" },
 ];
@@ -339,6 +339,7 @@ function Sidebar({
 const PAGE_TITLES: Record<string, string> = {
   "/for-you": "For You",
   "/explore": "Explore",
+  "/applications": "Applicant Portal",
   "/saved": "Saved",
   "/tracker": "Tracker",
   "/calendar": "Calendar",
@@ -452,7 +453,7 @@ function TabBar({ counts }: { counts: ShellCounts }) {
               <n.icon size={20} strokeWidth={1.75} aria-hidden="true" />
               {v > 0 && <span aria-hidden="true" className={cn("absolute -right-1 -top-0.5 size-1.5 rounded-[999px]", n.key === "upcoming48h" ? "bg-gold-500" : "bg-blue-600")} />}
             </span>
-            {n.label}
+            {n.shortLabel ?? n.label}
           </Link>
         );
       })}
