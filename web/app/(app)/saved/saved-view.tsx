@@ -3,7 +3,7 @@ import { Bookmark, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { addClubEventToCalendar } from "@/app/(app)/actions/calendar";
-import { commitmentMidpoint, SectionHeader } from "@/components/quad/ClubBits";
+import { commitmentMidpoint } from "@/components/quad/ClubBits";
 import { SaveButton } from "@/components/quad/ClubActions";
 import { ClubRow } from "@/components/quad/ClubRow";
 import { PageHeader } from "@/components/quad/PageHeader";
@@ -115,19 +115,6 @@ export function SavedView({ clubs, savedAt, loadError }: { clubs: ClubSummary[];
   const unknown = mids.length - known.length;
   const hours = Math.round(known.reduce((a, b) => a + b, 0));
 
-  const similar = useMemo(() => {
-    if (!saved.length) return [];
-    const savedCats = new Set(saved.map((c) => c.category));
-    const savedTags = new Set(saved.flatMap((c) => c.tags));
-    return clubs
-      .filter((c) => !state.saved.has(c.id) && !state.dismissed.has(c.id))
-      .map((c) => ({ c, tagOverlap: c.tags.filter((t) => savedTags.has(t)).length, cat: savedCats.has(c.category) }))
-      .filter((x) => x.cat || x.tagOverlap >= 2)
-      .sort((a, b) => Number(b.cat) * 2 + b.tagOverlap - (Number(a.cat) * 2 + a.tagOverlap) || a.c.name.localeCompare(b.c.name))
-      .slice(0, 4)
-      .map((x) => x.c);
-  }, [clubs, saved, state.saved, state.dismissed]);
-
   const toggleSel = (id: string) => setSelected((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set([...s, id])));
 
   const addAllEvents = (club: ClubSummary) => {
@@ -223,17 +210,6 @@ export function SavedView({ clubs, savedAt, loadError }: { clubs: ClubSummary[];
             />
           ))}
         </div>
-      )}
-
-      {similar.length > 0 && (
-        <section aria-labelledby="similar" className="mt-10">
-          <SectionHeader id="similar" title="Similar to your saved clubs" />
-          <div className="ledger">
-            {similar.map((c) => (
-              <ClubRow key={c.id} club={c} compact from="Saved" extra={<SaveButton club={c} size="sm" />} />
-            ))}
-          </div>
-        </section>
       )}
 
       {selected.size > 0 && (

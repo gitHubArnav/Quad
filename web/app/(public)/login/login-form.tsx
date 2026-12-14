@@ -144,7 +144,7 @@ export function LoginForm({ configured }: { configured: boolean }) {
           </p>
           <fieldset className="mt-6">
             <legend className="sr-only">8-digit code</legend>
-            <div className="flex justify-between gap-2">
+            <div className="grid w-full grid-cols-8 gap-1.5 sm:gap-2">
               {digits.map((d, i) => (
                 <input
                   key={i}
@@ -163,7 +163,7 @@ export function LoginForm({ configured }: { configured: boolean }) {
                     if (e.key === "ArrowRight" && i < 7) inputs.current[i + 1]?.focus();
                   }}
                   className={cn(
-                    "h-[52px] w-11 rounded-sm border bg-surface text-center font-mono text-[22px] text-ink focus:border-blue-600",
+                    "h-[52px] min-w-0 w-full rounded-sm border bg-surface text-center font-mono text-[22px] text-ink focus:border-blue-600",
                     error ? "border-danger-700" : "border-rule-strong",
                   )}
                 />

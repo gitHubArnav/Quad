@@ -376,8 +376,30 @@ export function TrackerView({
       </div>
 
       {view === "board" ? (
-        <DndContext sensors={sensors} onDragEnd={onDragEnd} accessibility={{ announcements }}>
-          <div className="relative">
+        <>
+          {rows.length === 0 && (
+            <div className="mb-4 rounded-md border border-rule bg-surface p-4 md:p-5">
+              <EmptyState
+                icon={KanbanSquare}
+                title="Nothing tracked yet"
+                line="Track clubs you're applying to and move them along as you hear back."
+                actions={
+                  <>
+                    <ButtonLink href="/for-you" variant="primary">Find clubs</ButtonLink>
+                    {savedNotTracked.length > 0 && (
+                      <Menu
+                        label="Saved clubs"
+                        align="start"
+                        items={savedNotTracked.slice(0, 12).map((c) => ({ label: c.name, onSelect: () => void user.track(c) }))}
+                        trigger={(p) => <Button {...p} variant="ghost">Track a saved club</Button>}
+                      />
+                    )}
+                  </>
+                }
+              />
+            </div>
+          )}
+          <DndContext sensors={sensors} onDragEnd={onDragEnd} accessibility={{ announcements }}>
             <div className="flex snap-x gap-3 overflow-x-auto pb-2">
               {APP_STAGES.map((s) => {
                 let lane = appRows.filter((r) => r.entry.status === s);
@@ -406,37 +428,7 @@ export function TrackerView({
                 );
               })}
             </div>
-            {rows.length === 0 && (
-              <div className="pointer-events-none absolute inset-y-10 left-0 flex w-full max-w-[540px] items-center justify-center">
-                <div className="pointer-events-auto rounded-md bg-paper/95">
-                  <EmptyState
-                    icon={KanbanSquare}
-                    title="Nothing tracked yet"
-                    line="Track clubs you're applying to and move them along as you hear back."
-                    actions={
-                      <>
-                        <ButtonLink href="/for-you" variant="primary">
-                          Find clubs
-                        </ButtonLink>
-                        {savedNotTracked.length > 0 && (
-                          <Menu
-                            label="Saved clubs"
-                            align="start"
-                            items={savedNotTracked.slice(0, 12).map((c) => ({ label: c.name, onSelect: () => void user.track(c) }))}
-                            trigger={(p) => (
-                              <Button {...p} variant="ghost">
-                                Track a saved club
-                              </Button>
-                            )}
-                          />
-                        )}
-                      </>
-                    }
-                  />
-                </div>
-              </div>
-            )}
-          </div>
+          </DndContext>
           {openRows.length > 0 && (
             <section aria-labelledby="open-lane" className="mt-8">
               <h2 id="open-lane" className="h2 mb-3">
@@ -458,7 +450,7 @@ export function TrackerView({
               </div>
             </section>
           )}
-        </DndContext>
+        </>
       ) : (
         <TrackerTable rows={rows} reminders={remindersByEntry} onOpen={openEntry} onStage={requestMove} initialStage={params.get("stage")} isArchived={isArchived} />
       )}

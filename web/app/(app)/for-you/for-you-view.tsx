@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { setPreference } from "@/app/(app)/actions/profile";
 import { LegacyHashRedirect } from "@/app/(public)/legacy-hash-redirect";
-import { ClubAvatar, SectionHeader, SectionLink } from "@/components/quad/ClubBits";
+import { SectionHeader, SectionLink } from "@/components/quad/ClubBits";
 import { FeedItem } from "@/components/quad/ClubRow";
 import { EventRow } from "@/components/quad/EventRow";
 import { PageHeader } from "@/components/quad/PageHeader";
@@ -61,7 +61,6 @@ export function ForYouView({
   nextUp,
   applications,
   reminders,
-  recent,
   google,
   counts,
 }: {
@@ -71,7 +70,6 @@ export function ForYouView({
   nextUp: CalendarItem[] | null;
   applications: { entry: TrackerEntry; club: ClubSummary }[];
   reminders: Reminder[];
-  recent: ClubSummary[];
   google: { connected: boolean; lastSyncedAt: string | null; showCta: boolean };
   counts: { deadlinesThisWeek: number; interviewsSoon: number; active: number };
 }) {
@@ -218,10 +216,7 @@ export function ForYouView({
     <section aria-labelledby="apps">
       <SectionHeader id="apps" title="Applications" action={<SectionLink href="/tracker">Open tracker</SectionLink>} />
       {totalApps === 0 ? (
-        <div className="ledger px-4 py-4">
-          <p className="text-[14px] text-ink-2">You&apos;re not tracking any clubs yet.</p>
-          <p className="text-[14px] text-ink-3">Track a club from For You or Explore.</p>
-        </div>
+        <div className="ledger px-4 py-4 text-[14px] text-ink-2">You&apos;re not tracking any clubs yet.</div>
       ) : (
         <>
           <div className="flex h-2 overflow-hidden rounded-[999px] bg-surface-sunken" role="img" aria-label={`Pipeline: ${[...stageCounts].map(([k, v]) => `${STAGE_LABELS[k]} ${v}`).join(", ")}`}>
@@ -263,21 +258,6 @@ export function ForYouView({
               <li key={m.label}>
                 <Link href={m.href} className="text-[14px] font-medium text-blue-700 hover:underline">
                   {m.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {recent.length > 0 && (
-        <section aria-labelledby="recent">
-          <SectionHeader id="recent" title="Recently viewed" />
-          <ul className="ledger">
-            {recent.map((c) => (
-              <li key={c.id} className="relative flex h-10 items-center gap-2.5 px-3 hover:bg-surface-hover">
-                <ClubAvatar name={c.name} category={c.category} logoUrl={c.logoUrl} size={24} />
-                <Link href={`/clubs/${c.slug}?from=For%20You`} className="truncate text-[14px] font-medium text-ink after:absolute after:inset-0">
-                  {c.name}
                 </Link>
               </li>
             ))}

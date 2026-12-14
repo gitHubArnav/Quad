@@ -93,7 +93,7 @@ export function WhyLine({ reasons, className }: { reasons: string[]; className?:
     <p className={cn("truncate text-[14px] leading-5 text-ink-2", className)}>
       {reasons.slice(0, 2).map((r, i) => (
         <span key={r}>
-          {i > 0 && " · "}
+          {i > 0 && <span aria-hidden="true" className="px-2 text-ink-3">·</span>}
           {emphasise(r)}
         </span>
       ))}
@@ -105,10 +105,10 @@ function emphasise(reason: string): ReactNode {
   const m = /^(Matches|For|Fits|Popular with|Fits your) (.+?)( majors| hrs\/week)?$/.exec(reason);
   if (!m) return reason;
   return (
-    <>
-      {m[1]} <span className="font-medium text-ink">{m[2]}</span>
+    <span className="inline-flex whitespace-nowrap">
+      <span>{m[1]}</span><span className="ml-1.5 font-medium text-ink">{m[2]}</span>
       {m[3] ?? ""}
-    </>
+    </span>
   );
 }
 
