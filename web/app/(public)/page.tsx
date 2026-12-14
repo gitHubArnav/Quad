@@ -32,7 +32,7 @@ async function ComingUp() {
   const events = await getUpcomingPublicEvents(6);
   if (events.length < 3) return null;
   return (
-    <section aria-labelledby="coming-up" className="border-t border-rule pt-12">
+    <section aria-labelledby="coming-up" className="border-t border-rule pt-8">
       <h2 id="coming-up" className="h2 mb-3">
         Coming up at UCLA
       </h2>
@@ -64,7 +64,7 @@ export default function LandingPage() {
       <Suspense fallback={null}>
         <SessionRedirect />
       </Suspense>
-      <section className="grid gap-10 pb-16 pt-10 md:pt-20 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pt-24">
+      <section className="grid gap-8 pb-10 pt-8 md:pt-14 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pt-16">
         <div className="lg:col-span-7">
           <p className="eyebrow flex items-center gap-1.5 text-ink-3">
             FOR {env.uclaMarkEnabled ? <UclaMark height={14} /> : "UCLA"} STUDENTS
@@ -98,7 +98,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section aria-labelledby="how" className="border-t border-rule pb-16 pt-12">
+      <section aria-labelledby="how" className="border-t border-rule pb-10 pt-8">
         <h2 id="how" className="sr-only">
           How Quad works
         </h2>
@@ -118,19 +118,10 @@ export default function LandingPage() {
       </section>
 
       <Suspense fallback={null}>
-        <div className="pb-16">
+        <div className="pb-10">
           <ComingUp />
         </div>
       </Suspense>
-
-      <section className="border-t border-rule pb-24 pt-12">
-        <h2 className="display-m text-ink">Recruiting season moves fast.</h2>
-        <div className="mt-6">
-          <ButtonLink href="/login" variant="primary" size="lg">
-            Sign in
-          </ButtonLink>
-        </div>
-      </section>
     </div>
   );
 }
