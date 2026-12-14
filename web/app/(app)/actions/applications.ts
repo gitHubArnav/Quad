@@ -105,6 +105,9 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
     .update({ status })
     .eq("id", applicationId)
     .eq("user_id", user.id);
+  if (updateError?.code === "23514" && updateError.message.includes("club_applications_status_check")) {
+    return fail("Quad’s application settings need a database update before submissions can be accepted. Please try again shortly.");
+  }
   if (updateError) return fail(updateError.message);
 
   revalidatePath(`/clubs/${slug}/apply`);
