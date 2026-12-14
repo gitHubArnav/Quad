@@ -270,7 +270,6 @@ export function SettingsView({
       </SettingsSection>
 
       <p className="meta border-t border-rule pt-6 text-ink-3">
-        Independent student project. Not affiliated with or endorsed by UCLA.{" "}
         <Link href="/privacy" className="underline underline-offset-[3px] hover:text-ink">
           Privacy
         </Link>

@@ -45,7 +45,6 @@ export function PublicFooter({ contactEmail }: { contactEmail?: string }) {
     <footer className="border-t border-rule">
       <div className="meta mx-auto flex max-w-[1200px] flex-col gap-2 px-4 py-6 text-ink-3 md:flex-row md:items-center md:justify-between md:px-6 lg:px-8">
         <span>© 2026 Quad</span>
-        <span>Independent student project. Not affiliated with or endorsed by UCLA.</span>
         <span className="flex gap-2">
           <Link href="/privacy" className="hover:text-ink">
             Privacy
