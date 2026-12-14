@@ -7,6 +7,13 @@ import type { ActionResult } from "@/lib/types";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
 
+function applicationWriteError(error: { code?: string; message: string } | null) {
+  if (error?.code === "23514" && error.message.includes("club_applications_status_check")) {
+    return "Quad’s application database needs an update before it can save or submit applications. Please try again after the database update is applied.";
+  }
+  return error?.message ?? "Couldn't save this application.";
+}
+
 /** Save a student's draft or submit it, including an optional PDF resume. */
 export async function saveClubApplication(_previousState: ActionResult<{ status: "draft" | "submitted"; saved: boolean }>, formData: FormData): Promise<ActionResult<{ status: "draft" | "submitted"; saved: boolean }>> {
   const session = await requireUser();
@@ -63,7 +70,7 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
       .insert({ user_id: user.id, club_id: clubId, status: "draft", note: "" })
       .select("id")
       .single();
-    if (error || !created) return fail(error?.message ?? "Couldn't start this application.");
+    if (error || !created) return fail(applicationWriteError(error));
     applicationId = created.id as string;
   }
 
@@ -105,10 +112,7 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
     .update({ status })
     .eq("id", applicationId)
     .eq("user_id", user.id);
-  if (updateError?.code === "23514" && updateError.message.includes("club_applications_status_check")) {
-    return fail("Quad’s application settings need a database update before submissions can be accepted. Please try again shortly.");
-  }
-  if (updateError) return fail(updateError.message);
+  if (updateError) return fail(applicationWriteError(updateError));
 
   revalidatePath(`/clubs/${slug}/apply`);
   revalidatePath("/applications");
