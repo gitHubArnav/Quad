@@ -93,44 +93,60 @@ export function EntryDrawer({
               {stages.map((s, i) => {
                 const current = s === entry.status;
                 const at = historyAt(s);
+                const rowContent = (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={cn("size-2.5 rounded-[999px] border", i <= currentIdx ? "border-transparent" : "border-rule-strong bg-surface")}
+                      style={i <= currentIdx ? { backgroundColor: STAGE_COLORS[s === "result" ? (entry.resultOutcome ?? "accepted") : s] } : undefined}
+                    />
+                    <span className="flex-1">{STAGE_LABELS[s]}</span>
+                    {at && <span className="meta font-normal text-ink-3">{formatShortDate(at)}</span>}
+                  </>
+                );
+                const rowClass = cn(
+                  "flex h-10 w-full items-center gap-3 rounded-sm px-2 text-left text-[14px]",
+                  current ? "bg-blue-50 font-bold text-ink" : "text-ink-2",
+                  !clubDecidesStage && "hover:bg-hover-tint",
+                );
                 return (
                   <li key={s}>
-                    <button
-                      type="button"
-                      onClick={() => !clubDecidesStage && s !== "result" && onStage(s)}
-                      disabled={clubDecidesStage || s === "result"}
-                      aria-current={current ? "step" : undefined}
-                      className={cn(
-                        "flex h-10 w-full items-center gap-3 rounded-sm px-2 text-left text-[14px] disabled:cursor-default",
-                        current ? "bg-blue-50 font-bold text-ink" : "text-ink-2 hover:bg-hover-tint",
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={cn("size-2.5 rounded-[999px] border", i <= currentIdx ? "border-transparent" : "border-rule-strong bg-surface")}
-                        style={i <= currentIdx ? { backgroundColor: STAGE_COLORS[s === "result" ? (entry.resultOutcome ?? "accepted") : s] } : undefined}
-                      />
-                      <span className="flex-1">{STAGE_LABELS[s]}</span>
-                      {at && <span className="meta font-normal text-ink-3">{formatShortDate(at)}</span>}
-                    </button>
+                    {clubDecidesStage ? (
+                      <div aria-current={current ? "step" : undefined} className={rowClass}>{rowContent}</div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => s !== "result" && onStage(s)}
+                        disabled={s === "result"}
+                        aria-current={current ? "step" : undefined}
+                        className={cn(rowClass, s === "result" && "cursor-default")}
+                      >
+                        {rowContent}
+                      </button>
+                    )}
                     {s === "result" && (
                       <div className="ml-7 mt-1">
-                        <label className="sr-only" htmlFor="result-select">
-                          Result
-                        </label>
-                        <Select
-                          id="result-select"
-                          value={entry.resultOutcome ?? ""}
-                          onChange={(e) => !clubDecidesStage && e.target.value && onStage("result", e.target.value as ResultOutcome)}
-                          disabled={clubDecidesStage}
-                          className="max-w-[220px]"
-                        >
-                          <option value="">Pick a result</option>
-                          <option value="accepted">Accepted</option>
-                          <option value="waitlisted">Waitlisted</option>
-                          <option value="rejected">Rejected</option>
-                          <option value="withdrawn">Withdrawn</option>
-                        </Select>
+                        {clubDecidesStage ? (
+                          <p className="max-w-[220px] rounded-sm border border-rule bg-surface-sunken px-3 py-2 text-[14px] text-ink-3">
+                            {entry.resultOutcome ? ({ accepted: "Accepted", waitlisted: "Waitlisted", rejected: "Rejected", withdrawn: "Withdrawn" } as Record<string, string>)[entry.resultOutcome] : "Waiting for club update"}
+                          </p>
+                        ) : (
+                          <>
+                            <label className="sr-only" htmlFor="result-select">Result</label>
+                            <Select
+                              id="result-select"
+                              value={entry.resultOutcome ?? ""}
+                              onChange={(e) => e.target.value && onStage("result", e.target.value as ResultOutcome)}
+                              className="max-w-[220px]"
+                            >
+                              <option value="">Pick a result</option>
+                              <option value="accepted">Accepted</option>
+                              <option value="waitlisted">Waitlisted</option>
+                              <option value="rejected">Rejected</option>
+                              <option value="withdrawn">Withdrawn</option>
+                            </Select>
+                          </>
+                        )}
                       </div>
                     )}
                   </li>
