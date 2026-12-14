@@ -18,6 +18,13 @@ export async function sendCode(email: string): Promise<ActionResult> {
     },
   });
   if (error) {
+    // Keep provider details in server logs so SMTP/redirect failures can be
+    // diagnosed without exposing email addresses or provider responses to users.
+    console.error("Supabase sign-in email request failed", {
+      status: error.status,
+      code: error.code,
+      name: error.name,
+    });
     if (error.status === 429) return { ok: false, error: "Too many attempts. Wait a minute and try again." };
     return { ok: false, error: "Couldn't send the code. Try again." };
   }
