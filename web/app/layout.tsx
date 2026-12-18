@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
+import Script from "next/script";
 import { DM_Sans, Geist, Geist_Mono, IBM_Plex_Sans } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
-import { LogoIntro } from "@/components/brand/LogoIntro";
 import { APPEARANCE_COOKIE, parseAppearance } from "@/lib/appearance";
 import { env } from "@/lib/env";
 import "./globals.css";
@@ -47,7 +47,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`h-full antialiased ${geist.variable} ${geistMono.variable} ${dmSans.variable} ${ibmPlexSans.variable}`} data-theme={pref.theme} data-font={pref.font} data-font-size={pref.size}>
       <body className="min-h-full bg-paper font-ui text-ink" style={{ colorScheme: pref.theme === "system" ? "light dark" : pref.theme }}>
-        <LogoIntro />
+        <Script
+          src="/quad-intro.js"
+          strategy="beforeInteractive"
+          data-theme={pref.theme === "system" ? "auto" : pref.theme}
+        />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

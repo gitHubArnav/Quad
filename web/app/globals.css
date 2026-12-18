@@ -532,69 +532,6 @@
   :root[data-theme="system"] .quad-mark-dark { display: block; }
 }
 
-/* The brand reveal runs once on each fresh page load. */
-.quad-intro {
-  position: fixed;
-  z-index: 100;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: var(--paper);
-  pointer-events: none;
-  animation: quad-intro-exit 420ms ease 1.75s both;
-}
-.quad-intro-lockup { display: grid; justify-items: center; gap: 8px; }
-.quad-intro-mark {
-  position: relative;
-  width: min(240px, 58vw);
-  aspect-ratio: 1;
-  animation: quad-mark-arrive 720ms cubic-bezier(.18,.78,.25,1) both;
-}
-.quad-intro-mark picture, .quad-intro-mark img { width: 100% !important; height: 100% !important; }
-.quad-intro-mask, .quad-intro-eye {
-  position: absolute;
-  left: 32.8%;
-  top: 32.8%;
-  width: 16%;
-  aspect-ratio: 1;
-  border-radius: 15%;
-}
-.quad-intro-mask { background: var(--paper); }
-.quad-intro-eye {
-  background: var(--gold-500);
-  animation: quad-eye-scan 980ms cubic-bezier(.45,0,.2,1) 520ms both;
-}
-.quad-intro-word {
-  color: var(--ink);
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -.055em;
-  opacity: 0;
-  animation: quad-word-arrive 360ms ease 980ms both;
-}
-@keyframes quad-mark-arrive {
-  from { opacity: 0; transform: translateY(22px) scale(.66); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes quad-eye-scan {
-  0% { transform: translate(62px, 38px) scale(.35); }
-  34% { transform: translate(-5px, -7px) scale(1.15); }
-  68% { transform: translate(18px, 2px) scale(.9); }
-  100% { transform: translate(0, 0) scale(1); }
-}
-@keyframes quad-word-arrive {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes quad-intro-exit {
-  to { opacity: 0; visibility: hidden; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .quad-intro { display: none; animation: none; }
-}
-
 /* Keep the action fills dark enough for their white button labels. */
 :root[data-theme="dark"] .bg-blue-600 { background-color: #285f92; }
 :root[data-theme="dark"] .bg-blue-700 { background-color: #1e4e82; }

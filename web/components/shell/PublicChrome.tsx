@@ -23,7 +23,7 @@ export function PublicHeader() {
       <div ref={sentinel} className="h-px" aria-hidden="true" />
       <header className={cn("sticky top-0 z-20 bg-paper", scrolled && "border-b border-rule")}>
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 md:px-6 lg:px-8">
-          <Link href="/" aria-label="Quad home" className={path === "/" ? "logo-reveal" : undefined}>
+          <Link href="/" aria-label="Quad home">
             <QuadLockup mark={24} />
           </Link>
           <nav aria-label="Public" className="ml-auto flex items-center gap-4">
