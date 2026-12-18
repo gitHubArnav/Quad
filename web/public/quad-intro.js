@@ -16,8 +16,8 @@ html.qi-lock{overflow:hidden}
 #quad-intro.qi-dark{--qi-bg:#141b2c;--qi-fg:#f2f0ea}
 #quad-intro.qi-light{--qi-bg:#f2f0ea;--qi-fg:#141b2c}
 #quad-intro.qi-out{opacity:0;visibility:hidden;pointer-events:none}
-#quad-intro .qi-lockup{--s:min(50vmin,340px);--d:calc(var(--s) / 110);position:relative;width:var(--s);height:var(--s)}
-#quad-intro .qi-view{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);perspective:1400px;transform:translate(-50%,-50%);animation:qi-bump .45s ease-out 1.3s both,qi-shake .3s linear 1.35s both,qi-logo-shift .65s cubic-bezier(.2,.8,.2,1) 3.8s both}
+#quad-intro .qi-lockup{--s:min(50vmin,340px);--d:calc(var(--s) / 110);display:flex;flex-direction:column;align-items:center;gap:clamp(18px,4vmin,32px)}
+#quad-intro .qi-view{position:relative;width:var(--s);height:var(--s);perspective:1400px;animation:qi-bump .45s ease-out 1.3s both,qi-shake .3s linear 1.35s both}
 #quad-intro .qi-tilt,#quad-intro .qi-rig,#quad-intro .qi-tailgrp,#quad-intro .qi-eyegrp{position:absolute;inset:0;transform-style:preserve-3d}
 #quad-intro .qi-tilt{transform:rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg));transition:transform .25s ease-out}
 #quad-intro .qi-rig{animation:qi-rig 3.8s cubic-bezier(.45,0,.25,1) both}
@@ -30,14 +30,15 @@ html.qi-lock{overflow:hidden}
 #quad-intro .qi-blink{transform-box:fill-box;transform-origin:center;animation:qi-blink 2.1s linear 1.5s both}
 #quad-intro .qi-pupil{opacity:0;animation:qi-pupil 2.1s ease-in-out 1.5s both}
 #quad-intro .qi-eyeshadow{opacity:0;filter:blur(calc(var(--s) * .018));animation:qi-sh 2.1s ease-in-out 1.5s both}
-#quad-intro .qi-word{position:absolute;left:51.6%;top:50%;display:flex;gap:0;transform:translateY(-50%);perspective:700px;color:var(--qi-fg);font:700 clamp(22px,5.2vmin,42px)/1 var(--ui-font,Arial,Helvetica,sans-serif);letter-spacing:-.045em;text-transform:lowercase;white-space:nowrap}
+#quad-intro .qi-word{display:flex;gap:0;perspective:700px;color:var(--qi-fg);font:700 clamp(28px,6vmin,48px)/1 Helvetica,Arial,sans-serif;letter-spacing:-.055em;text-transform:lowercase;white-space:nowrap}
 #quad-intro .qi-word span{display:inline-block;transform-origin:50% 100%;animation:qi-letter .8s cubic-bezier(.2,.8,.2,1) both}
 #quad-intro .qi-word span:nth-child(1){animation-delay:4s}
-#quad-intro .qi-word span:nth-child(2){animation-delay:4.1s}
-#quad-intro .qi-word span:nth-child(3){animation-delay:4.2s}
+#quad-intro .qi-word span:nth-child(2){animation-delay:4.08s}
+#quad-intro .qi-word span:nth-child(3){animation-delay:4.16s}
+#quad-intro .qi-word span:nth-child(4){animation-delay:4.24s}
 #quad-intro .qi-skip{position:absolute;bottom:max(24px,4vmin);font:500 12px/1 system-ui,sans-serif;letter-spacing:.14em;opacity:0;animation:qi-hint .6s ease 1.2s both}
 #quad-intro.qi-reduced *{animation:none!important}
-#quad-intro.qi-reduced .qi-view{transform:translate(-65.6%,-50%) scale(.28)}
+#quad-intro.qi-reduced .qi-view{transform:none;scale:1}
 @keyframes qi-rig{
  0%{transform:rotateX(58deg) rotateY(-42deg) rotateZ(8deg) scale(.55)}
  26%{transform:rotateX(16deg) rotateY(-24deg) rotateZ(0deg) scale(1)}
@@ -49,7 +50,6 @@ html.qi-lock{overflow:hidden}
 @keyframes qi-fly{from{transform:translate3d(110vmax,110vmax,800px)}to{transform:translate3d(0,0,.5px)}}
 @keyframes qi-bump{0%,100%{scale:1}40%{scale:1.04}}
 @keyframes qi-shake{0%,100%{translate:0 0}25%{translate:-3px 2px}50%{translate:3px -2px}75%{translate:-2px -1px}}
-@keyframes qi-logo-shift{to{transform:translate(-65.6%,-50%) scale(.28)}}
 @keyframes qi-eye{
  0%{transform:translate(0,0) scale(0)}
  12%{transform:translate(0,0) scale(1.6)}
@@ -96,7 +96,7 @@ html.qi-lock{overflow:hidden}
     return '<div class="qi-lockup"><div class="qi-view"><div class="qi-tilt"><div class="qi-rig">' +
       layer(-0.25, '<g transform="translate(16 20)">' + eye(false, "#000") + "</g>", "", "qi-eyeshadow") +
       fr + '<div class="qi-tailgrp">' + tl + '</div><div class="qi-eyegrp">' + ey + "</div></div></div></div>" +
-      '<div class="qi-word" aria-hidden="true"><span>u</span><span>a</span><span>d</span></div></div>' +
+      '<div class="qi-word" aria-hidden="true"><span>q</span><span>u</span><span>a</span><span>d</span></div></div>' +
       '<div class="qi-skip" aria-hidden="true">CLICK TO SKIP</div>';
   }
 

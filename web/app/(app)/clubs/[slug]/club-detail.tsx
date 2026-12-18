@@ -64,7 +64,7 @@ function hostOf(url: string) {
 function RichText({ text }: { text: string }) {
   const blocks = text.split(/\n{2,}/);
   return (
-    <div className="prose-quad space-y-3 text-[15px] leading-[23px] text-ink-2">
+    <div className="prose-quad space-y-4 text-[17px] leading-[27px] text-ink-2">
       {blocks.map((b, i) => {
         const lines = b.split("\n");
         if (lines.every((l) => /^\s*-\s+/.test(l))) {
@@ -90,7 +90,7 @@ function Fact({ icon, label, children, unknown, adminEdit }: { icon: ReactNode; 
       </span>
       <div className="min-w-0">
         <dt className="label text-ink-3">{label}</dt>
-        <dd className="mt-0.5 text-[15px] leading-[23px] text-ink">
+        <dd className="mt-1 text-[17px] leading-[26px] text-ink">
           {unknown ? (
             <span className="italic text-ink-4">
               Not listed yet
@@ -355,7 +355,7 @@ export function ClubDetail({
       {requirements.length > 0 && (
         <ul className="mb-4 grid gap-1.5">
           {requirements.map((r) => (
-            <li key={r} className="flex items-center gap-2 text-[15px] text-ink-2">
+            <li key={r} className="flex items-center gap-2 text-[17px] leading-7 text-ink-2">
               <Check size={16} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />
               {REQ_LABELS[r] ?? r}
             </li>
@@ -368,7 +368,7 @@ export function ClubDetail({
             <li key={p.id} className="grid grid-cols-[24px_minmax(0,1fr)] gap-2">
               <span className="meta pt-1 text-ink-3">{String(i + 1).padStart(2, "0")}</span>
               <div>
-                <p className="prose-quad text-[15px] leading-[23px] text-ink">{p.prompt}</p>
+                <p className="prose-quad text-[17px] leading-[27px] text-ink">{p.prompt}</p>
                 {p.wordLimit && <p className="meta mt-1 text-ink-3">{p.wordLimit} words</p>}
               </div>
             </li>
@@ -385,7 +385,7 @@ export function ClubDetail({
       {club.activities.length > 0 && (
         <>
           <h3 className="h3 mt-5">Activities</h3>
-          <ul className="prose-quad mt-2 list-disc space-y-1 pl-5 text-[15px] leading-[23px] text-ink-2">
+          <ul className="prose-quad mt-3 list-disc space-y-2 pl-5 text-[17px] leading-[27px] text-ink-2">
             {club.activities.map((a) => (
               <li key={a}>{a}</li>
             ))}
@@ -515,21 +515,21 @@ export function ClubDetail({
   );
 
   return (
-    <div data-club-page className="mx-auto w-full max-w-[1040px] px-4 pb-28 pt-10 md:px-6 md:pb-16 lg:px-8">
+    <div data-club-page className="mx-auto w-full max-w-[1200px] px-4 pb-28 pt-10 md:px-6 md:pb-16 lg:px-8">
       <BreadcrumbLabel label={club.name} />
       <header className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
         <div className="flex min-w-0 gap-4">
-          <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={64} />
+          <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={96} />
           <div className="min-w-0">
             <p className="eyebrow text-ink-3">
               {club.category}
               {club.memberType === "graduate" && " · GRADUATE"}
             </p>
-            <h1 tabIndex={-1} className="display-l mt-1 line-clamp-2 text-ink outline-none md:line-clamp-none">
+            <h1 tabIndex={-1} className="display-xl mt-1 line-clamp-2 text-ink outline-none md:line-clamp-none">
               {club.name}
             </h1>
             {club.shortDescription && (
-              <p className="mt-2 line-clamp-2 max-w-[60ch] text-[15px] leading-[23px] text-ink-2">
+              <p className="mt-3 line-clamp-3 max-w-[62ch] text-[17px] leading-[27px] text-ink-2">
                 {club.shortDescription}{" "}
                 {club.about && (
                   <a href="#about" className="font-medium text-blue-700 hover:underline">
@@ -538,7 +538,7 @@ export function ClubDetail({
                 )}
               </p>
             )}
-            <p className="meta mt-3 text-ink-3">{facts.length ? facts.join(" · ") : "Details not listed yet"}</p>
+            <p className="mt-4 text-[14px] leading-5 text-ink-3">{facts.length ? facts.join(" · ") : "Details not listed yet"}</p>
           </div>
         </div>
         <div className="hidden shrink-0 flex-col items-end gap-3 md:flex">
@@ -587,7 +587,7 @@ export function ClubDetail({
         <div className="mt-10">{similarSection}</div>
       </div>
 
-      <div className="mt-10 hidden gap-10 md:grid lg:grid-cols-12">
+      <div className="mt-12 hidden gap-12 md:grid lg:grid-cols-12">
         <div className="space-y-10 lg:col-span-8">
           {recruitmentSection}
           {applicationSection}

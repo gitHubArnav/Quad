@@ -9,6 +9,7 @@ import { FeedItem } from "@/components/quad/ClubRow";
 import { EventRow } from "@/components/quad/EventRow";
 import { PageHeader } from "@/components/quad/PageHeader";
 import { QuadLockup } from "@/components/brand/QuadMark";
+import { LoadingScreen } from "@/components/quad/LoadingScreen";
 import { TrackerCard, nextAction } from "@/components/quad/TrackerCard";
 import { useUserState } from "@/components/quad/UserState";
 import { Button, ButtonLink, buttonClass, Spinner } from "@/components/ui/Button";
@@ -328,13 +329,5 @@ export function ForYouView({
 }
 
 export function ForYouSkeleton() {
-  return (
-    <div role="status" aria-live="polite" aria-busy="true" className="flex min-h-[55vh] flex-col items-center justify-center text-center">
-      <QuadLockup mark={40} className="text-ink" />
-      <div className="mt-6 flex items-center gap-2 text-ink-3">
-        <Spinner className="text-ink-3" />
-        <span className="text-[14px]">Loading your recommendations…</span>
-      </div>
-    </div>
-  );
+  return <LoadingScreen label="Loading your recommendations…" />;
 }
