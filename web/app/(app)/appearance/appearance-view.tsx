@@ -13,6 +13,17 @@ const fonts: { value: AppearanceFont; label: string; sample: string }[] = [
   { value: "geist-mono", label: "Geist Mono", sample: "Monospaced" },
 ];
 
+function readAppearanceCookie(): Appearance {
+  const prefix = `${APPEARANCE_COOKIE}=`;
+  const item = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
+  if (!item) return parseAppearance();
+  try {
+    return parseAppearance(decodeURIComponent(item.slice(prefix.length)));
+  } catch {
+    return parseAppearance();
+  }
+}
+
 function applyAppearance(value: Appearance) {
   document.documentElement.dataset.theme = value.theme;
   document.documentElement.dataset.font = value.font;
@@ -43,6 +54,7 @@ export function AppearanceView({ initial }: { initial: Appearance }) {
   const [value, setValue] = useState(initial);
 
   useEffect(() => {
+    setValue(readAppearanceCookie());
     const onStorage = (event: StorageEvent) => {
       if (event.key !== APPEARANCE_COOKIE || !event.newValue) return;
       const next = parseAppearance(event.newValue);

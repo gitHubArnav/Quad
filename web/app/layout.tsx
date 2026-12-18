@@ -1,9 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
 import Script from "next/script";
 import { DM_Sans, Geist, Geist_Mono, IBM_Plex_Sans } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
-import { APPEARANCE_COOKIE, parseAppearance } from "@/lib/appearance";
 import { env } from "@/lib/env";
 import "./globals.css";
 
@@ -26,31 +24,46 @@ export const metadata: Metadata = {
   },
 };
 
-export async function generateViewport(): Promise<Viewport> {
-  const pref = parseAppearance((await cookies()).get(APPEARANCE_COOKIE)?.value);
-  const dark = pref.theme === "dark";
-  return {
-    themeColor: pref.theme === "system"
-      ? [
-          { media: "(prefers-color-scheme: light)", color: "#F4F2EC" },
-          { media: "(prefers-color-scheme: dark)", color: "#111827" },
-        ]
-      : dark ? "#111827" : "#F4F2EC",
-    width: "device-width",
-    initialScale: 1,
-    viewportFit: "cover",
-  };
-}
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F4F2EC" },
+    { media: "(prefers-color-scheme: dark)", color: "#111827" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const pref = parseAppearance((await cookies()).get(APPEARANCE_COOKIE)?.value);
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`h-full antialiased ${geist.variable} ${geistMono.variable} ${dmSans.variable} ${ibmPlexSans.variable}`} data-theme={pref.theme} data-font={pref.font} data-font-size={pref.size}>
-      <body className="min-h-full bg-paper font-ui text-ink" style={{ colorScheme: pref.theme === "system" ? "light dark" : pref.theme }}>
+    <html lang="en" className={`h-full antialiased ${geist.variable} ${geistMono.variable} ${dmSans.variable} ${ibmPlexSans.variable}`} data-theme="system" data-font="quad" data-font-size="standard">
+      <body className="min-h-full bg-paper font-ui text-ink">
+        <Script id="quad-appearance-bootstrap" strategy="beforeInteractive">{`(function(){
+  var key = "quad-appearance=";
+  var cookie = document.cookie.split(";").map(function(part){ return part.trim(); }).find(function(part){ return part.indexOf(key) === 0; });
+  var parts = [];
+  try { parts = cookie ? decodeURIComponent(cookie.slice(key.length)).split("|") : []; } catch (e) {}
+  var theme = ["system", "light", "dark"].indexOf(parts[0]) >= 0 ? parts[0] : "system";
+  var font = ["quad", "geist", "dm-sans", "ibm-plex", "geist-mono"].indexOf(parts[1]) >= 0 ? parts[1] : "quad";
+  var size = ["small", "standard", "large"].indexOf(parts[2]) >= 0 ? parts[2] : "standard";
+  var root = document.documentElement;
+  root.dataset.theme = theme;
+  root.dataset.font = font;
+  root.dataset.fontSize = size;
+  root.style.colorScheme = theme === "system" ? "light dark" : theme;
+  var intro = document.querySelector('script[src="/quad-intro.js"]');
+  if (intro) intro.dataset.theme = theme === "system" ? "auto" : theme;
+  var dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) { meta = document.createElement("meta"); meta.name = "theme-color"; document.head.appendChild(meta); }
+  meta.content = dark ? "#111827" : "#F4F2EC";
+  meta.removeAttribute("media");
+  document.querySelectorAll('meta[name="theme-color"]').forEach(function(item){ if (item !== meta) item.remove(); });
+})();`}</Script>
         <Script
           src="/quad-intro.js"
           strategy="beforeInteractive"
-          data-theme={pref.theme === "system" ? "auto" : pref.theme}
+          data-theme="auto"
         />
         <ToastProvider>{children}</ToastProvider>
       </body>
