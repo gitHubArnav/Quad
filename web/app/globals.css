@@ -28,6 +28,9 @@
   --gold-700: #7d5800;
   --gold-100: #faefd0;
 
+  /* Shared Quad accent: matches the yellow square in the logo. */
+  --accent: #ffd100;
+
   /* Semantic */
   --success-700: #2c6e48;
   --success-100: #e1f0e6;
@@ -226,6 +229,7 @@
   --color-gold-500: var(--gold-500);
   --color-gold-700: var(--gold-700);
   --color-gold-100: var(--gold-100);
+  --color-accent: var(--accent);
   --color-success-700: var(--success-700);
   --color-success-100: var(--success-100);
   --color-danger-700: var(--danger-700);
@@ -564,6 +568,46 @@
     min-height: 44px;
     min-width: 44px;
   }
+}
+
+.landing-primary-cta {
+  background-color: var(--accent);
+  color: #141b2c;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.landing-primary-cta:hover { filter: brightness(0.94); }
+.landing-primary-cta:focus-visible,
+.landing-secondary-cta:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.landing-secondary-cta {
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ink);
+}
+.landing-secondary-cta:hover { background: var(--surface-hover); }
+.landing-step-icon {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--ink);
+}
+.landing-deadline {
+  align-items: center;
+  border-radius: 999px;
+  background: var(--accent);
+  padding: 3px 8px;
+  color: #141b2c;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
 }
 
 

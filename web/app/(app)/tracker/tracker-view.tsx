@@ -540,7 +540,12 @@ function TrackerTable({
 }) {
   const now = useNow();
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "status", dir: 1 });
-  const [stages, setStages] = useState<string[]>(initialStage ? [initialStage] : []);
+  const [stages, setStages] = useState<string[]>(() => {
+    const requested = initialStage?.trim().toLowerCase();
+    if (!requested) return [];
+    const exists = rows.some((r) => (r.entry.status === "result" ? (r.entry.resultOutcome ?? "result") : r.entry.status) === requested);
+    return exists ? [requested] : [];
+  });
   const [archived, setArchived] = useState(false);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -639,7 +644,7 @@ function TrackerTable({
           {/* Desktop table */}
           <div className="ledger hidden overflow-hidden md:block">
             <table className="w-full border-collapse text-[14px]">
-              <thead className="sticky top-14 bg-surface-sunken">
+              <thead className="bg-surface-sunken">
                 <tr className="h-10">
                   {th("club", "Club")}
                   {th("status", "Status")}

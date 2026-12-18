@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { Compass, Heart, ListChecks } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Bits";
 import { getClubIndex, getUpcomingPublicEvents } from "@/lib/data/clubs";
@@ -13,12 +14,6 @@ async function SessionRedirect() {
   const viewer = await getViewer();
   if (viewer) redirect(viewer.profile?.onboardingCompletedAt ? "/for-you" : "/onboarding");
   return <LegacyHashRedirect signedIn={false} />;
-}
-
-async function ClubCount() {
-  const res = await getClubIndex();
-  if (!res.ok || res.clubs.length === 0) return null;
-  return <p className="meta mt-4 text-ink-3">{res.clubs.length} clubs listed</p>;
 }
 
 async function Preview() {
@@ -65,22 +60,19 @@ export default function LandingPage() {
       <section className="grid gap-8 pb-10 pt-8 md:pt-14 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pt-16">
         <div className="lg:col-span-7">
           <h1 className="display-xl mt-4 max-w-[12ch] text-ink">
-            Find your people.
+            Your next club is already recruiting.
           </h1>
           <p className="mt-5 max-w-[52ch] text-[15px] leading-[23px] text-ink-2">
-            Every UCLA club in one place, with recruitment dates, your applications and a calendar that keeps itself up to date.
+            Every UCLA club in one place, with recruitment dates, your applications, and a calendar that keeps itself up to date.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/login" variant="primary" size="lg">
+            <ButtonLink href="/login" variant="primary" size="lg" className="landing-primary-cta">
               Sign in
             </ButtonLink>
-            <ButtonLink href="/explore" variant="ghost" size="lg">
+            <ButtonLink href="/explore" variant="ghost" size="lg" className="landing-secondary-cta">
               Browse clubs
             </ButtonLink>
           </div>
-          <Suspense fallback={<p className="meta mt-4 h-4" aria-hidden="true" />}>
-            <ClubCount />
-          </Suspense>
         </div>
         <div className="lg:col-span-5">
           <Suspense fallback={<PreviewSkeleton />}>
@@ -93,15 +85,16 @@ export default function LandingPage() {
         <h2 id="how" className="sr-only">
           How Quad works
         </h2>
-        <ol className="grid md:grid-cols-3 md:divide-x md:divide-rule">
+        <ol className="grid gap-3 md:grid-cols-3">
           {[
-            ["01", "Choose your interests", "Major, interests and how much time you have. About a minute."],
-            ["02", "Find your place", "Find the clubs of your interest"],
-            ["03", "Track every application", "Deadlines, coffee chats and interviews in one tracker, synced to Google Calendar."],
-          ].map(([n, title, line], i) => (
-            <li key={n} className={i > 0 ? "border-t border-rule py-6 md:border-t-0 md:px-8 md:py-0" : "pb-6 md:pb-0 md:pr-8"}>
-              <span className="meta text-ink-3">{n}</span>
-              <h3 className="h2 mt-2 text-ink">{title}</h3>
+            { n: "01", title: "Choose your interests", line: "Major, interests, and how much time you have. About a minute.", Icon: Heart },
+            { n: "02", title: "Get matched", line: "See clubs that fit your major, interests, and weekly time commitment.", Icon: Compass },
+            { n: "03", title: "Track every application", line: "Deadlines, coffee chats, and interviews in one tracker, synced to Google Calendar.", Icon: ListChecks },
+          ].map(({ n, title, line, Icon }) => (
+            <li key={n} className="rounded-md border border-rule bg-surface p-5">
+              <span className="landing-step-icon" aria-hidden="true"><Icon size={18} strokeWidth={1.8} /></span>
+              <span className="meta mt-4 block text-ink-3">{n}</span>
+              <h3 className="h2 mt-1 text-ink">{title}</h3>
               <p className="mt-1 text-[14px] leading-5 text-ink-2">{line}</p>
             </li>
           ))}
