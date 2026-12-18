@@ -7,11 +7,14 @@ import {
   Compass,
   KanbanSquare,
   LifeBuoy,
+  LogOut,
   RefreshCw,
   Search,
+  Settings,
   Shield,
   Sparkle,
   SunMoon,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -308,12 +311,13 @@ function Sidebar({
           side="top"
           align="start"
           items={[
-            { label: "Profile", onSelect: () => router.push("/profile") },
+            { label: "Profile", onSelect: () => router.push("/profile"), icon: <UserRound size={16} strokeWidth={1.75} /> },
             { label: "Appearance", onSelect: () => router.push("/appearance"), icon: <SunMoon size={16} strokeWidth={1.75} /> },
-            { label: "Settings", onSelect: () => router.push("/settings") },
+            { label: "Settings", onSelect: () => router.push("/settings"), icon: <Settings size={16} strokeWidth={1.75} /> },
             { type: "divider" },
             {
               label: "Sign out",
+              icon: <LogOut size={16} strokeWidth={1.75} />,
               onSelect: async () => {
                 await signOut();
                 window.location.assign("/");
@@ -413,13 +417,14 @@ function TopBar({ scrolled, sync, onSearch, user }: { scrolled: boolean; sync: S
         <Menu
           label="Account"
           items={[
-            { label: "Profile", onSelect: () => router.push("/profile") },
+            { label: "Profile", onSelect: () => router.push("/profile"), icon: <UserRound size={16} strokeWidth={1.75} /> },
             { label: "Appearance", onSelect: () => router.push("/appearance"), icon: <SunMoon size={16} strokeWidth={1.75} /> },
-            { label: "Settings", onSelect: () => router.push("/settings") },
+            { label: "Settings", onSelect: () => router.push("/settings"), icon: <Settings size={16} strokeWidth={1.75} /> },
             ...(user.isAdmin ? [{ label: "Admin", onSelect: () => router.push("/admin") }] : []),
             { type: "divider" as const },
             {
               label: "Sign out",
+              icon: <LogOut size={16} strokeWidth={1.75} />,
               onSelect: async () => {
                 await signOut();
                 window.location.assign("/");

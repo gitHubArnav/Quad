@@ -85,7 +85,6 @@ export function AppearanceView({ initial }: { initial: Appearance }) {
             { value: "dark", label: "Dark" },
           ]}
         />
-        <p className="mt-3 text-[14px] leading-5 text-ink-3">System follows your device. Light and dark stay selected even if your device setting changes.</p>
       </SettingsSection>
 
       <SettingsSection id="font" title="Font">
@@ -107,7 +106,6 @@ export function AppearanceView({ initial }: { initial: Appearance }) {
             );
           })}
         </div>
-        <p className="mt-3 text-[14px] leading-5 text-ink-3">Geist, DM Sans, IBM Plex Sans, and Geist Mono are bundled with Quad, so they don’t require a third-party font request.</p>
       </SettingsSection>
 
       <SettingsSection id="font-size" title="Font size">
@@ -122,7 +120,6 @@ export function AppearanceView({ initial }: { initial: Appearance }) {
             { value: "large", label: "Large" },
           ]}
         />
-        <p className="mt-3 text-[14px] leading-5 text-ink-3">This changes text sizing throughout Quad. Your choices save automatically in this browser.</p>
       </SettingsSection>
       <p className="sr-only" role="status" aria-live="polite">Appearance saved.</p>
     </>
