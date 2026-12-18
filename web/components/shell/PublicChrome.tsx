@@ -23,7 +23,7 @@ export function PublicHeader() {
       <div ref={sentinel} className="h-px" aria-hidden="true" />
       <header className={cn("sticky top-0 z-20 bg-paper", scrolled && "border-b border-rule")}>
         <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 md:px-6 lg:px-8">
-          <Link href="/" aria-label="Quad home">
+          <Link href="/" aria-label="Quad home" className={path === "/" ? "logo-reveal" : undefined}>
             <QuadLockup mark={24} />
           </Link>
           <nav aria-label="Public" className="ml-auto flex items-center gap-4">
@@ -44,7 +44,7 @@ export function PublicFooter({ contactEmail }: { contactEmail?: string }) {
   return (
     <footer className="border-t border-rule">
       <div className="meta mx-auto flex max-w-[1200px] flex-col gap-2 px-4 py-6 text-ink-3 md:flex-row md:items-center md:justify-between md:px-6 lg:px-8">
-        <span>© 2026 Quad</span>
+        <span className="flex items-center gap-2"><QuadLockup mark={20} /> <span>© 2026 Quad</span></span>
         <span className="flex gap-2">
           <Link href="/privacy" className="hover:text-ink">
             Privacy

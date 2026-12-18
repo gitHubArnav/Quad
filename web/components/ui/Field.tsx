@@ -124,7 +124,7 @@ export function Toggle({
       <span
         aria-hidden="true"
         className={cn(
-          "inline-block size-3.5 rounded-[999px] bg-white shadow-[0_1px_2px_rgba(19,27,44,.2)] transition-transform duration-[var(--dur-base)]",
+          "inline-block size-3.5 rounded-[999px] bg-surface shadow-[0_1px_2px_rgba(19,27,44,.2)] transition-transform duration-[var(--dur-base)]",
           checked ? "translate-x-[18px]" : "translate-x-[2px]",
         )}
       />

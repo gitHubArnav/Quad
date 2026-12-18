@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
-/* Quad design tokens: "Campus Ledger" (spec Part 5). Light theme only for v1;
-   tokens are CSS variables so a dark theme can be added later. */
+/* Quad design tokens: "Campus Ledger". The OS color scheme selects the theme before paint. */
 :root {
   /* Neutrals */
   --paper: #f4f2ec;
@@ -75,6 +74,62 @@
 
   --hover-tint: rgba(19, 27, 44, 0.05);
   --scrim: rgba(19, 27, 44, 0.24);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111827;
+    --surface: #192233;
+    --surface-sunken: #202b3d;
+    --surface-hover: #222e41;
+    --rule: #354154;
+    --rule-strong: #526075;
+    --ink: #f4f2ec;
+    --ink-2: #d0d4dc;
+    --ink-3: #a7afbd;
+    --ink-4: #858fa0;
+
+    --blue-900: #d3e5f8;
+    --blue-700: #9fc5ed;
+    --blue-600: #78aee2;
+    --blue-500: #5f9bd7;
+    --blue-200: #2a4665;
+    --blue-100: #20364f;
+    --blue-50: #1b2d43;
+
+    --gold-500: #e5ae2b;
+    --gold-700: #f1cb70;
+    --gold-100: #453718;
+    --success-700: #8ed0a6;
+    --success-100: #203b2d;
+    --danger-700: #ef9c8c;
+    --danger-100: #472c2a;
+
+    --stage-interested: #a7afbd;
+    --stage-applied: #78aee2;
+    --stage-coffee-chat: #b6a8f0;
+    --stage-interview: #e5ae2b;
+    --stage-accepted: #8ed0a6;
+    --stage-waitlisted: #e4ad72;
+    --stage-rejected: #ef9c8c;
+    --stage-withdrawn: #858fa0;
+    --stage-attended: #78aee2;
+    --stage-member: #8ed0a6;
+
+    --event-info-session: #78aee2;
+    --event-general-meeting: #8ab9a1;
+    --event-coffee-chat: #b6a8f0;
+    --event-interview: #e5ae2b;
+    --event-deadline: #ef9c8c;
+    --event-recruitment: #6eb8c3;
+    --event-personal: #c0c7d2;
+
+    --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.24), 0 8px 24px rgba(0, 0, 0, 0.3);
+    --shadow-drawer: 0 0 0 1px rgba(255, 255, 255, 0.06), -16px 0 40px rgba(0, 0, 0, 0.3);
+    --shadow-primary: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.35);
+    --hover-tint: rgba(255, 255, 255, 0.07);
+    --scrim: rgba(0, 0, 0, 0.5);
+  }
 }
 
 @theme inline {
@@ -400,4 +455,29 @@
     min-height: 44px;
     min-width: 44px;
   }
+}
+
+
+/* The supplied mark is animated only in the public landing header. */
+.logo-reveal {
+  transform-origin: 30% 70%;
+  animation: quad-logo-reveal 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes quad-logo-reveal {
+  from { opacity: 0; transform: translateY(5px) scale(0.94); clip-path: inset(0 100% 0 0 round 4px); }
+  to { opacity: 1; transform: translateY(0) scale(1); clip-path: inset(0 0 0 0 round 4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-reveal { animation: none; }
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Keep the action fills dark enough for their white button labels. */
+  .bg-blue-600 { background-color: #285f92; }
+  .bg-blue-700 { background-color: #1e4e82; }
+  .bg-blue-900 { background-color: #102a47; }
+  .hover\:bg-blue-700:hover { background-color: #163b63; }
+  .active\:bg-blue-900:active { background-color: #102a47; }
 }

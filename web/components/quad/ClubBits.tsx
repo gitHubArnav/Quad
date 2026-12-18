@@ -48,7 +48,7 @@ export function ClubAvatar({ name, category, logoUrl, size = 40, className }: { 
         alt=""
         width={size}
         height={size}
-        className={cn("shrink-0 rounded-md border border-rule bg-white object-contain", className)}
+        className={cn("shrink-0 rounded-md border border-rule bg-surface object-contain", className)}
         style={{ width: size, height: size }}
       />
     );

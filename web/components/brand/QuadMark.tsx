@@ -2,27 +2,24 @@ import Image from "next/image";
 import { env } from "@/lib/env";
 import { cn } from "@/lib/cn";
 
-/**
- * The Quad mark (spec Part 5.9): a square plot with one filled quadrant and a diagonal
- * walkway that doubles as the tail of a Q. currentColor-driven; `twoTone` fills the
- * square in blue-600 (favicon and landing lockup).
- */
+/** Official supplied Quad mark; the browser selects the matching theme before paint. */
 export function QuadMark({ size = 24, twoTone = false, className, title = "Quad" }: { size?: number; twoTone?: boolean; className?: string; title?: string | null }) {
   return (
-    <svg
-      viewBox="0 0 32 32"
-      width={size}
-      height={size}
-      fill="none"
-      role={title ? "img" : undefined}
-      aria-label={title ?? undefined}
-      aria-hidden={title ? undefined : true}
-      className={cn("shrink-0", className)}
-    >
-      <rect x="3.25" y="3.25" width="21.5" height="21.5" rx="5.5" stroke="currentColor" strokeWidth="2.5" />
-      <rect x="7.5" y="7.5" width="7" height="7" rx="1.75" fill={twoTone ? "var(--blue-600)" : "currentColor"} />
-      <path d="M17.5 17.5 L28.5 28.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
+    <picture className={cn("inline-flex shrink-0", className)}>
+      <source media="(prefers-color-scheme: dark)" srcSet="/brand/quad-logo-dark.png" />
+      <Image
+        src={twoTone ? "/brand/quad-logo-transparent.png" : "/brand/quad-logo-light.png"}
+        width={size}
+        height={size}
+        alt={title ?? ""}
+        aria-hidden={title ? undefined : true}
+        className="block shrink-0"
+        style={{ width: size, height: size, objectFit: "contain" }}
+        loading="eager"
+        fetchPriority="high"
+        unoptimized
+      />
+    </picture>
   );
 }
 

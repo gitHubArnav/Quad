@@ -10,7 +10,7 @@ const variants: Record<ButtonVariant, string> = {
   primary: "bg-blue-600 text-white shadow-primary hover:bg-blue-700 active:bg-blue-900",
   secondary: "bg-surface text-ink border border-rule-strong hover:bg-surface-hover hover:border-ink-3",
   ghost: "bg-transparent text-ink-2 hover:bg-hover-tint",
-  danger: "bg-white text-danger-700 border border-danger-700 hover:bg-danger-100",
+  danger: "bg-surface text-danger-700 border border-danger-700 hover:bg-danger-100",
   "danger-ghost": "bg-transparent text-danger-700 hover:bg-danger-100",
   link: "bg-transparent text-blue-700 underline-offset-[3px] hover:underline px-0! h-auto!",
 };
