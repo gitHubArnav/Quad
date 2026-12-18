@@ -77,7 +77,7 @@ export function ClubRow({
       </div>
       <div className="mt-2 flex items-center gap-2 pl-11 md:contents">
         <span className="min-w-0">
-          <RecruitmentStatusBadge selectivity={club.selectivity} cycles={club.cycles} />
+          <RecruitmentStatusBadge cycles={club.cycles} />
         </span>
         <span className={cn("meta hidden md:inline", commitment ? "text-ink-2" : "text-ink-4")}>{commitment ?? "—"}</span>
         <span className="ml-auto md:ml-0">
@@ -134,7 +134,7 @@ export function ClubCard({ club, reasons, tier, from, animateMeter }: { club: Cl
         ) : null}
       </div>
       <div className="mt-auto flex items-center justify-between gap-2">
-        <RecruitmentStatusBadge selectivity={club.selectivity} cycles={club.cycles} />
+        <RecruitmentStatusBadge cycles={club.cycles} />
         {tier ? <MatchMeter tier={tier} animate={animateMeter} /> : commitment ? <span className="meta text-ink-3">{commitment.replace(" hrs/wk", " hrs/wk")}</span> : null}
       </div>
     </div>
@@ -153,12 +153,12 @@ export function FeedItem({ club, reasons, tier, animateMeter, onDismiss }: { clu
         </Link>
         <WhyLine reasons={reasons} />
         <div className="mt-2 flex flex-wrap items-center gap-3 md:hidden">
-          <RecruitmentStatusBadge selectivity={club.selectivity} cycles={club.cycles} />
+          <RecruitmentStatusBadge cycles={club.cycles} />
           <MatchMeter tier={tier} animate={animateMeter} />
         </div>
       </div>
       <div className="hidden shrink-0 flex-col items-end gap-2 md:flex">
-        <RecruitmentStatusBadge selectivity={club.selectivity} cycles={club.cycles} />
+        <RecruitmentStatusBadge cycles={club.cycles} />
         <MatchMeter tier={tier} animate={animateMeter} />
       </div>
       <div className="relative z-10 flex shrink-0 items-start gap-1 md:items-center">

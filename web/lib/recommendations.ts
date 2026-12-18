@@ -16,14 +16,13 @@ export type ScoringProfile = {
   goals: string[];
   hoursBucket: string | null;
   availableDays: number[];
-  clubTypePref: "application" | "open" | "both";
   includeGrad: boolean;
   isGraduate?: boolean;
 };
 
 export type ScoringClub = Pick<
   ClubSummary,
-  "id" | "name" | "category" | "tags" | "majors" | "selectivity" | "commitmentMin" | "commitmentMax" | "meetingDays" | "memberType"
+  "id" | "name" | "category" | "tags" | "majors" | "commitmentMin" | "commitmentMax" | "meetingDays" | "memberType"
 >;
 
 /** majorSaves[clubId][major] = number of users with that major who saved the club. */
@@ -95,7 +94,6 @@ export function scoreClub(profile: ScoringProfile, club: ScoringClub, signals: S
   for (const goal of profile.goals) {
     if (goal === "career" && CAREER_CATEGORIES.has(club.category)) score += 2;
     if (goal === "giving_back" && club.tags.some((t) => t === "service" || t === "social_impact")) score += 2;
-    if ((goal === "friends" || goal === "community") && club.selectivity === "open") score += 1;
     if (goal === "hobbies" && isLifestyle) score += 2;
   }
 
@@ -114,8 +112,6 @@ export function scoreClub(profile: ScoringProfile, club: ScoringClub, signals: S
   }
 
   // Club type preference.
-  if (profile.clubTypePref === "application" && club.selectivity === "open") score -= 3;
-  if (profile.clubTypePref === "open" && club.selectivity === "application") score -= 3;
 
   // Social proof.
   const saves = signals.majorSaves[club.id] ?? {};
@@ -151,7 +147,7 @@ export function rankRecommendations(
     if (opts.dismissed.has(club.id) || opts.tracked.has(club.id)) continue;
     const s = scoreClub(profile, club, signals);
     if (s.excluded || s.tier < minTier) continue;
-    out.push({ club, score: s.score, tier: s.tier, reasons: s.reasons, status: getRecruitmentStatus(club, club.cycles, now) });
+    out.push({ club, score: s.score, tier: s.tier, reasons: s.reasons, status: getRecruitmentStatus(club.cycles, now) });
   }
   return out.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;

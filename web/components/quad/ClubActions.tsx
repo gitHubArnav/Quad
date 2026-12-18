@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import type { ClubSummary } from "@/lib/types";
 import { useUserState } from "./UserState";
 
-type ClubRef = Pick<ClubSummary, "id" | "name" | "selectivity">;
+type ClubRef = Pick<ClubSummary, "id" | "name">;
 
 function SignInPanel({ close }: { close: () => void }) {
   const path = usePathname();
@@ -104,7 +104,7 @@ export function SaveButton({ club, size = "md", className }: { club: ClubRef; si
   );
 }
 
-/** Track / Tracking button. Unknown selectivity asks "Track as" Applying / Joining. */
+/** Track / Tracking button for application-based clubs. */
 export function TrackButton({ club, className, size = "sm", variant = "secondary" }: { club: ClubRef; className?: string; size?: "sm" | "md" | "lg"; variant?: "secondary" | "primary" }) {
   const state = useUserState();
   const tracked = state.tracked.has(club.id);
@@ -141,53 +141,6 @@ export function TrackButton({ club, className, size = "sm", variant = "secondary
         )}
       >
         {(close) => <SignInPanel close={close} />}
-      </Popover>
-    );
-  }
-  if (club.selectivity === "unknown") {
-    return (
-      <Popover
-        label="Track as"
-        align="end"
-        trigger={(p) => (
-          <button
-            {...p}
-            type="button"
-            data-shortcut="track"
-            className={buttonClass(variant, size, className)}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              p.onClick();
-            }}
-          >
-            Track
-          </button>
-        )}
-      >
-        {(close) => (
-          <div className="w-[200px] p-1" onClick={(e) => e.stopPropagation()}>
-            <p className="eyebrow px-2.5 pb-1 pt-2 text-ink-3">Track as</p>
-            {(
-              [
-                ["application", "Applying"],
-                ["open", "Joining"],
-              ] as const
-            ).map(([p, label]) => (
-              <button
-                key={p}
-                type="button"
-                className="flex h-[34px] w-full items-center rounded-sm px-2.5 text-left text-[14px] text-ink-2 hover:bg-hover-tint"
-                onClick={() => {
-                  close();
-                  void state.track(club, p);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
       </Popover>
     );
   }

@@ -28,7 +28,6 @@ export function mapProfile(r: Row): Profile {
     interests: r.interests ?? [],
     goals: r.goals ?? [],
     hoursBucket: r.hours_bucket ?? null,
-    clubTypePref: r.club_type_pref,
     availableDays: r.available_days ?? [],
     includeGradClubs: r.include_grad_clubs,
     autoAddTrackedEvents: r.auto_add_tracked_events,
@@ -46,7 +45,7 @@ export function mapEntry(r: Row): TrackerEntry {
   return {
     id: r.id,
     clubId: r.club_id,
-    pipeline: r.pipeline,
+    pipeline: "application",
     status: r.status,
     resultOutcome: r.result_outcome ?? null,
     coffeeChatAt: r.coffee_chat_at ?? null,

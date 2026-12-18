@@ -87,7 +87,7 @@ export async function saveMembership(input: z.input<typeof adminMembershipSchema
   const { error } = await s.supabase
     .from("clubs")
     .update({
-      selectivity: v.selectivity, commitment_min_hours: v.commitmentMin, commitment_max_hours: v.commitmentMax, meeting_days: v.meetingDays,
+      commitment_min_hours: v.commitmentMin, commitment_max_hours: v.commitmentMax, meeting_days: v.meetingDays,
       meeting_time: v.meetingTime, meeting_format: v.meetingFormat, meeting_location: v.meetingLocation || null, majors: v.majors,
     })
     .eq("id", v.id);

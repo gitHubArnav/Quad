@@ -42,7 +42,7 @@ function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
       id: String(r.id), slug, name, category,
       tags: [...new Set([...deriveTags({ name, category, sole1: categoryTags[0], sole2: categoryTags[1] }), ...categoryTags])],
       majors: [], memberType,
-      selectivity: "unknown", commitmentMin: null, commitmentMax: null,
+      commitmentMin: null, commitmentMax: null,
       meetingDays: [], shortDescription: null, logoUrl: null, saveCount: 0,
       cycles: [], nextEventAt: null,
     };
@@ -62,7 +62,6 @@ export function mapClubBase(r: Row) {
     tags: (r.tags ?? []) as string[],
     majors: (r.majors ?? []) as string[],
     memberType: r.member_type,
-    selectivity: r.selectivity,
     commitmentMin: r.commitment_min_hours ?? null,
     commitmentMax: r.commitment_max_hours ?? null,
     meetingDays: (r.meeting_days ?? []) as number[],
@@ -81,7 +80,7 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const supabase = createPublicClient();
   if (!supabase) return { ok: false, reason: "not_configured" };
   const [clubsRes, cyclesRes, countsRes, eventsRes] = await Promise.all([
-    supabase.from("clubs").select(LEGACY_DIRECTORY_FIELDS).order("name"),
+    supabase.from("clubs").select(LEGACY_DIRECTORY_FIELDS).eq("is_listed", true).order("name"),
     supabase.from("recruitment_cycles").select("id, club_id, term, year, opens_at, deadline_at, decisions_at"),
     supabase.from("club_save_counts").select("club_id, count"),
     supabase.from("club_events").select("club_id, starts_at").gte("starts_at", new Date(Date.now() - 86_400_000).toISOString()).order("starts_at"),
@@ -177,7 +176,7 @@ export async function getClubBySlug(slug: string): Promise<ClubPageData | null> 
   cacheTag("clubs", `club-slug:${slug}`);
   const supabase = createPublicClient();
   if (!supabase) return null;
-  const { data: row } = await supabase.from("clubs").select("*").eq("slug", slug).maybeSingle();
+  const { data: row } = await supabase.from("clubs").select("*").eq("slug", slug).eq("is_listed", true).maybeSingle();
   if (!row) return null;
   cacheTag(`club:${row.id}`);
   const [cycles, events] = await Promise.all([getClubCycles(row.id), getClubEvents(row.id)]);

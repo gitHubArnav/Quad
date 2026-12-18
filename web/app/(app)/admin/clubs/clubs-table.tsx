@@ -11,9 +11,9 @@ import { Input, Select } from "@/components/ui/Field";
 import { useNow } from "@/components/ui/useNow";
 import { relativeTime } from "@/lib/dates";
 import { QUAD_CATEGORIES } from "@/lib/taxonomy";
-import type { CycleSummary, Selectivity } from "@/lib/types";
+import type { CycleSummary } from "@/lib/types";
 
-type Row = { id: string; name: string; slug: string; category: string; selectivity: Selectivity; soleVerified: boolean; completeness: number; cycles: CycleSummary[]; events: number; updatedAt: string };
+type Row = { id: string; name: string; slug: string; category: string; soleVerified: boolean; completeness: number; cycles: CycleSummary[]; events: number; updatedAt: string };
 
 export function AdminClubsTable({ rows }: { rows: Row[] }) {
   const router = useRouter();
@@ -88,7 +88,7 @@ export function AdminClubsTable({ rows }: { rows: Row[] }) {
                   </span>
                 </td>
                 <td className="px-3">
-                  <RecruitmentStatusBadge selectivity={r.selectivity} cycles={r.cycles} />
+                  <RecruitmentStatusBadge cycles={r.cycles} />
                 </td>
                 <td className="meta px-3 text-ink-2">{r.events}</td>
                 <td className="meta px-3 text-ink-3">{now ? relativeTime(r.updatedAt, now) : ""}</td>

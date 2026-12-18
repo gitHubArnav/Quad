@@ -8,7 +8,7 @@ export async function adminClubsOverview() {
   const supabase = await createClient();
   if (!supabase) return null;
   const [clubs, cycles, events, suggestions, users] = await Promise.all([
-    supabase.from("clubs").select("*").order("name"),
+    supabase.from("clubs").select("*").eq("is_listed", true).order("name"),
     supabase.from("recruitment_cycles").select("id, club_id, term, year, opens_at, deadline_at, decisions_at"),
     supabase.from("club_events").select("id, club_id"),
     supabase.from("club_suggestions").select("id, status"),
@@ -32,7 +32,7 @@ export async function adminClubsOverview() {
 }
 
 export function completeness(c: Club, cycles: number, events: number): number {
-  const checks = [c.shortDescription, c.about, c.commitmentMax !== null, c.meetingDays.length > 0, c.selectivity !== "unknown", c.websiteUrl || c.instagramUrl, cycles > 0, events > 0];
+  const checks = [c.shortDescription, c.about, c.commitmentMax !== null, c.meetingDays.length > 0, c.websiteUrl || c.instagramUrl, cycles > 0, events > 0];
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
 
@@ -40,7 +40,7 @@ export async function adminClub(id: string) {
   const supabase = await createClient();
   if (!supabase) return null;
   const [club, cycles, events] = await Promise.all([
-    supabase.from("clubs").select("*").eq("id", id).maybeSingle(),
+    supabase.from("clubs").select("*").eq("id", id).eq("is_listed", true).maybeSingle(),
     supabase.from("recruitment_cycles").select("*, essay_prompts(*)").eq("club_id", id).order("year"),
     supabase.from("club_events").select("*").eq("club_id", id).order("starts_at"),
   ]);

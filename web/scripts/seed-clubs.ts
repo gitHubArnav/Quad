@@ -92,6 +92,7 @@ async function main() {
       sole_id: r.sole_id ? Number(r.sole_id) : null,
       name: r.name,
       slug: r.slug,
+      is_listed: true,
       category: r.quad_category,
       source_list: r.source_list || null,
       sole_category_1: r.sole_category_1 || null,

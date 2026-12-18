@@ -5,7 +5,7 @@ import { parseCsv, mapMemberType } from "@/scripts/seed-clubs";
 
 describe("slug", () => {
   const rows = parseCsv(readFileSync("supabase/seed/clubs_seed.csv", "utf8"));
-  it("seed has 102 clubs", () => expect(rows).toHaveLength(102));
+  it("seed has the 73 application-based clubs", () => expect(rows).toHaveLength(73));
   it("every seed slug is derived from its name", () => {
     for (const r of rows) expect(slugify(r.name)).toBe(r.slug);
   });

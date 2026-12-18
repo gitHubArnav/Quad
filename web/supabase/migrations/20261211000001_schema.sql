@@ -41,6 +41,7 @@ create table if not exists clubs (
   sole_verified boolean not null default true,
   name text not null,
   slug text not null unique,
+  is_listed boolean not null default false,
   category text not null,
   tags text[] not null default '{}',
   sole_category_1 text,

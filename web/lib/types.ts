@@ -1,7 +1,6 @@
 // Domain types mapped from the database schema (supabase/migrations).
 // Regenerate lib/database.types.ts with `npm run db:types` once the Supabase CLI is set up.
 
-export type Selectivity = "application" | "open" | "unknown";
 export type MemberType = "undergraduate" | "graduate" | "both";
 export type MeetingFormat = "in_person" | "hybrid" | "online";
 export type Term = "fall" | "winter" | "spring" | "summer";
@@ -13,7 +12,7 @@ export type ClubEventType =
   | "deadline"
   | "recruitment_event";
 export type PersonalEventType = ClubEventType | "personal";
-export type Pipeline = "application" | "open";
+export type Pipeline = "application";
 export type TrackerStatus = "interested" | "applied" | "coffee_chat" | "interview" | "result" | "attended" | "member";
 export type ResultOutcome = "accepted" | "waitlisted" | "rejected" | "withdrawn";
 
@@ -26,7 +25,6 @@ export type ClubSummary = {
   tags: string[];
   majors: string[];
   memberType: MemberType;
-  selectivity: Selectivity;
   commitmentMin: number | null;
   commitmentMax: number | null;
   meetingDays: number[];
@@ -106,7 +104,6 @@ export type Profile = {
   interests: string[];
   goals: string[];
   hoursBucket: "lt3" | "3to5" | "6to10" | "10plus" | null;
-  clubTypePref: "application" | "open" | "both";
   availableDays: number[];
   includeGradClubs: boolean;
   autoAddTrackedEvents: boolean;

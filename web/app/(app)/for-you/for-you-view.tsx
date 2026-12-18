@@ -24,7 +24,7 @@ import type { CalendarItem, ClubSummary, Profile, Reminder, TrackerEntry } from 
 import { Sparkle } from "lucide-react";
 import { firstNameFrom } from "@/app/onboarding/onboarding-flow";
 
-type Mode = "recruiting" | "anytime" | "all";
+type Mode = "recruiting" | "all";
 const PIPELINE_ORDER = ["interested", "applied", "coffee_chat", "interview", "attended", "member", "accepted", "waitlisted", "rejected", "withdrawn"];
 
 export function profileCompletion(p: Profile): { pct: number; missing: { label: string; href: string }[] } {
@@ -34,7 +34,6 @@ export function profileCompletion(p: Profile): { pct: number; missing: { label: 
     [p.interests.length >= 3, "Pick 3 interests", "/profile#interests"],
     [p.goals.length >= 1, "Pick a goal", "/profile"],
     [Boolean(p.hoursBucket), "Set your weekly hours", "/profile"],
-    [Boolean(p.clubTypePref), "Choose a club type", "/profile"],
     [p.availableDays.length > 0, "Pick meeting days", "/profile"],
     [Boolean(p.displayName), "Add your name", "/profile"],
   ];
@@ -89,7 +88,6 @@ export function ForYouView({
       return live
         .filter((r) => r.status.kind === "open_now" || r.status.kind === "opens_soon")
         .sort((a, b) => b.score - a.score || (a.status.sortDate ?? "").localeCompare(b.status.sortDate ?? ""));
-    if (mode === "anytime") return live.filter((r) => r.club.selectivity === "open" || r.status.kind === "join_anytime");
     return live;
   }, [recs, mode, state.dismissed, state.tracked]);
 
@@ -175,7 +173,6 @@ export function ForYouView({
             }}
             options={[
               { value: "recruiting", label: "Recruiting" },
-              { value: "anytime", label: "Join anytime" },
               { value: "all", label: "All" },
             ]}
           />

@@ -39,7 +39,6 @@ import type { ClubSummary, Reminder, ResultOutcome, StatusHistory, TrackerEntry,
 import { EntryDrawer } from "./entry-drawer";
 
 const APP_STAGES: TrackerStatus[] = ["interested", "applied", "coffee_chat", "interview", "result"];
-const OPEN_STAGES: TrackerStatus[] = ["interested", "attended", "member"];
 const OUTCOMES: ResultOutcome[] = ["accepted", "waitlisted", "rejected", "withdrawn"];
 const OUTCOME_ORDER: Record<string, number> = { accepted: 0, waitlisted: 1, rejected: 2, withdrawn: 3 };
 const DENSITY_KEY = "quad:tracker-density";
@@ -48,8 +47,8 @@ export type Row = { entry: TrackerEntry; club: ClubSummary };
 type Move = { entryId: string; status: TrackerStatus; outcome: ResultOutcome | null };
 
 function stageOrder(e: TrackerEntry) {
-  const list = e.pipeline === "application" ? APP_STAGES : OPEN_STAGES;
-  return list.indexOf(e.status) * 10 + (e.resultOutcome ? OUTCOME_ORDER[e.resultOutcome] : 0);
+  const order = APP_STAGES.indexOf(e.status);
+  return (order < 0 ? APP_STAGES.length - 1 : order) * 10 + (e.resultOutcome ? OUTCOME_ORDER[e.resultOutcome] : 0);
 }
 
 /** Keyboard dragging jumps between columns (droppables) instead of pixel nudges. */
@@ -233,8 +232,7 @@ export function TrackerView({
       return;
     }
     if (row.entry.status === status && row.entry.resultOutcome === outcome) return;
-    const list = OPEN_STAGES;
-    const backwards = list.indexOf(status) < list.indexOf(row.entry.status) && !(status === "result");
+    const backwards = APP_STAGES.indexOf(status) < APP_STAGES.indexOf(row.entry.status) && !(status === "result");
     if (backwards) {
       setBackConfirm({ entryId: entryIdArg, status, outcome });
       return;
@@ -264,26 +262,10 @@ export function TrackerView({
   }, [reminders]);
 
   const menuFor = (r: Row): MenuItem[] => {
-    if (r.entry.pipeline === "application") {
-      return [
-        { label: "Open", onSelect: () => openEntry(r.entry.id) },
-        { label: "Open application portal", onSelect: () => router.push("/applications") },
-        { type: "divider" },
-        { label: "Open club page", onSelect: () => router.push(`/clubs/${r.club.slug}?from=Tracker`) },
-      ];
-    }
-    const stages = OPEN_STAGES;
     return [
       { label: "Open", onSelect: () => openEntry(r.entry.id) },
-      {
-        type: "submenu",
-        label: "Move to",
-        items: [
-          ...stages.map((s) => ({ label: STAGE_LABELS[s], current: r.entry.status === s, onSelect: () => requestMove(r.entry.id, s) })),
-        ],
-      },
-      { label: "Withdraw", onSelect: () => commitMove({ entryId: r.entry.id, status: "result", outcome: "withdrawn" }) },
       { type: "divider" },
+      { label: "Open application portal", onSelect: () => router.push("/applications") },
       { label: "Open club page", onSelect: () => router.push(`/clubs/${r.club.slug}?from=Tracker`) },
     ];
   };
@@ -298,7 +280,7 @@ export function TrackerView({
           href={entryHref(r.entry.id)}
           dragging={dragging}
           menuItems={menuFor(r)}
-          onDeadlineHint={r.entry.pipeline === "application" ? undefined : (choice) => (choice === "applied" ? requestMove(r.entry.id, "applied") : commitMove({ entryId: r.entry.id, status: "result", outcome: "withdrawn" }))}
+          onDeadlineHint={undefined}
           onClick={(e) => {
             if ((e.target as HTMLElement).closest("a")) {
               e.preventDefault();
@@ -310,10 +292,10 @@ export function TrackerView({
     </DraggableCard>
   );
 
-  const trackInto = (stage: TrackerStatus, pipeline: "application" | "open") => {
-    const initialStage = pipeline === "application" ? "interested" : stage;
+  const trackInto = (stage: TrackerStatus) => {
+    const initialStage = stage;
     shell.openPalette("track", async (c) => {
-      const id = await user.track({ id: c.id, name: c.name, selectivity: c.selectivity }, pipeline);
+      const id = await user.track({ id: c.id, name: c.name });
       if (id && initialStage !== "interested") {
         if (initialStage === "result") setResultPick({ entryId: id });
         else await setStatus({ entryId: id, status: initialStage });
@@ -338,7 +320,6 @@ export function TrackerView({
   if (loadError) return <ErrorState thing="your tracker" onRetry={() => router.refresh()} />;
 
   const appRows = rows.filter((r) => r.entry.pipeline === "application");
-  const openRows = rows.filter((r) => r.entry.pipeline === "open");
   const archivedCutoff = now ? now.getTime() - 30 * 86_400_000 : 0;
   const isArchived = (r: Row) => (r.entry.resultOutcome === "rejected" || r.entry.resultOutcome === "withdrawn") && new Date(r.entry.updatedAt).getTime() < archivedCutoff;
   const nextStageHint = (stages: TrackerStatus[], lane: Row[]) =>
@@ -361,7 +342,7 @@ export function TrackerView({
                 { value: "table", label: "Table" },
               ]}
             />
-            <Button variant="primary" size="sm" onClick={() => trackInto("interested", "application")}>
+            <Button variant="primary" size="sm" onClick={() => trackInto("interested")}>
               Track a club
             </Button>
           </>
@@ -426,7 +407,7 @@ export function TrackerView({
           <DndContext sensors={sensors} onDragEnd={onDragEnd} accessibility={{ announcements }}>
             <div className="flex snap-x gap-3 overflow-x-auto pb-2">
               {APP_STAGES.map((s) => {
-                let lane = appRows.filter((r) => r.entry.status === s);
+                let lane = appRows.filter((r) => r.entry.status === s || (s === "result" && (r.entry.status === "attended" || r.entry.status === "member")));
                 if (s === "result") lane = lane.sort((a, b) => (OUTCOME_ORDER[a.entry.resultOutcome ?? ""] ?? 9) - (OUTCOME_ORDER[b.entry.resultOutcome ?? ""] ?? 9));
                 const archived = s === "result" ? lane.filter(isArchived) : [];
                 const visible = s === "result" && !showArchived ? lane.filter((r) => !isArchived(r)) : lane;
@@ -439,7 +420,7 @@ export function TrackerView({
                     rows={visible}
                     empty={rows.length === 0}
                     hint={false}
-                    onAdd={() => trackInto("interested", "application")}
+                    onAdd={() => trackInto("interested")}
                     showAdd={s === "interested"}
                     renderCard={(r) => card(r, "app")}
                     footer={
@@ -454,27 +435,6 @@ export function TrackerView({
               })}
             </div>
           </DndContext>
-          {openRows.length > 0 && (
-            <section aria-labelledby="open-lane" className="mt-8">
-              <h2 id="open-lane" className="h2 mb-3">
-                Open clubs
-              </h2>
-              <div className="flex snap-x gap-3 overflow-x-auto pb-2">
-                {OPEN_STAGES.map((s) => (
-                  <Column
-                    key={s}
-                    id={`open:${s}`}
-                    lane="open"
-                    stage={s}
-                    rows={openRows.filter((r) => r.entry.status === s)}
-                    hint={nextStageHint(OPEN_STAGES, openRows) === s && openRows[0]?.entry.status !== s}
-                    onAdd={() => trackInto(s, "open")}
-                    renderCard={(r) => card(r, "open")}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
         </>
       ) : (
         <TrackerTable rows={rows} reminders={remindersByEntry} onOpen={openEntry} onStage={requestMove} initialStage={params.get("stage")} isArchived={isArchived} />
@@ -581,24 +541,7 @@ function TrackerTable({
   );
 
   const stageMenu = (r: Row) => {
-    if (r.entry.pipeline === "application") {
-      return <span title="The club updates application stages" aria-label={`Stage: ${STAGE_LABELS[keyOf(r)]}. Updated by the club`}><StatusPill stage={keyOf(r)} /></span>;
-    }
-    const list = OPEN_STAGES;
-    return (
-      <Menu
-        label="Change stage"
-        align="start"
-        items={[
-          ...list.map((s) => ({ label: STAGE_LABELS[s], onSelect: () => onStage(r.entry.id, s) })),
-        ]}
-        trigger={(p) => (
-          <button {...p} type="button" aria-label={`Stage: ${STAGE_LABELS[keyOf(r)]}. Change`} className="rounded-xs">
-            <StatusPill stage={keyOf(r)} />
-          </button>
-        )}
-      />
-    );
+    return <span title="The club updates application stages" aria-label={`Stage: ${STAGE_LABELS[keyOf(r)]}. Updated by the club`}><StatusPill stage={keyOf(r)} /></span>;
   };
 
   const nextStepText = (r: Row) => {

@@ -12,7 +12,7 @@ import { Field, Input, Select, Toggle } from "@/components/ui/Field";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
-import { CLUB_TYPES, DAY_LABELS, GOALS, HOURS_BUCKETS, INTEREST_GROUPS, YEARS } from "@/lib/taxonomy";
+import { DAY_LABELS, GOALS, HOURS_BUCKETS, INTEREST_GROUPS, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
 
 type SectionKey = "basics" | "interests" | "goals" | "availability" | "recs";
@@ -47,7 +47,6 @@ export function ProfileView({ profile, email, majors, hiddenCount }: { profile: 
     goals: profile.goals,
     hoursBucket: profile.hoursBucket ?? "",
     availableDays: profile.availableDays,
-    clubTypePref: profile.clubTypePref,
     includeGradClubs: profile.includeGradClubs,
   };
   const [v, setV] = useState(initial);
@@ -62,7 +61,7 @@ export function ProfileView({ profile, email, majors, hiddenCount }: { profile: 
     basics: !eq([v.displayName, v.year, v.majors, v.minors, v.undeclared], [base.displayName, base.year, base.majors, base.minors, base.undeclared]),
     interests: !eq(v.interests, base.interests),
     goals: !eq(v.goals, base.goals),
-    availability: !eq([v.hoursBucket, v.availableDays, v.clubTypePref], [base.hoursBucket, base.availableDays, base.clubTypePref]),
+    availability: !eq([v.hoursBucket, v.availableDays], [base.hoursBucket, base.availableDays]),
     recs: v.includeGradClubs !== base.includeGradClubs,
   };
   const anyDirty = Object.values(dirty).some(Boolean);
@@ -188,7 +187,7 @@ export function ProfileView({ profile, email, majors, hiddenCount }: { profile: 
             dirty={dirty.availability}
             saving={saving === "availability"}
             saved={saved === "availability"}
-            onSave={() => save("availability", { hoursBucket: (v.hoursBucket || undefined) as never, availableDays: v.availableDays, clubTypePref: v.clubTypePref })}
+            onSave={() => save("availability", { hoursBucket: (v.hoursBucket || undefined) as never, availableDays: v.availableDays })}
           />
         }
       >
@@ -206,25 +205,6 @@ export function ProfileView({ profile, email, majors, hiddenCount }: { profile: 
                 </Chip>
               ))}
             </div>
-          </div>
-          <div role="radiogroup" aria-label="Club type" className="grid gap-2">
-            <p className="label text-ink-2">Club type</p>
-            {CLUB_TYPES.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                role="radio"
-                aria-checked={v.clubTypePref === t.key}
-                onClick={() => setV({ ...v, clubTypePref: t.key })}
-                className={cn(
-                  "flex h-12 items-center justify-between rounded-md border border-rule px-4 text-left text-[15px]",
-                  v.clubTypePref === t.key ? "bg-blue-50 font-medium text-ink shadow-[inset_2px_0_0_var(--blue-600)]" : "bg-surface text-ink-2 hover:border-ink-3",
-                )}
-              >
-                {t.label}
-                {v.clubTypePref === t.key && <Check size={16} strokeWidth={2} className="text-blue-600" aria-hidden="true" />}
-              </button>
-            ))}
           </div>
         </div>
       </SettingsSection>
@@ -263,7 +243,7 @@ function pick(v: Record<string, unknown>, key: SectionKey): Record<string, unkno
     basics: ["displayName", "year", "majors", "minors", "undeclared"],
     interests: ["interests"],
     goals: ["goals"],
-    availability: ["hoursBucket", "availableDays", "clubTypePref"],
+    availability: ["hoursBucket", "availableDays"],
     recs: ["includeGradClubs"],
   };
   return Object.fromEntries(map[key].map((k) => [k, v[k]]));

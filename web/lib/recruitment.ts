@@ -1,7 +1,7 @@
 import { DAY, formatShortDate, termOf } from "./dates";
-import type { CycleSummary, Selectivity } from "./types";
+import type { CycleSummary } from "./types";
 
-export type RecruitmentStatusKind = "open_now" | "opens_soon" | "closed" | "join_anytime" | "not_listed";
+export type RecruitmentStatusKind = "open_now" | "opens_soon" | "closed" | "not_listed";
 
 export type RecruitmentStatus = {
   kind: RecruitmentStatusKind;
@@ -15,7 +15,6 @@ export type RecruitmentStatus = {
 export const STATUS_FILTER_LABELS: Record<RecruitmentStatusKind, string> = {
   open_now: "Open now",
   opens_soon: "Opens soon",
-  join_anytime: "Join anytime",
   closed: "Closed",
   not_listed: "Not listed",
 };
@@ -49,7 +48,6 @@ function cycleEnd(c: CycleSummary): number {
 
 /** Derived recruitment status for a club "now" (Part 10.2). Pure. */
 export function getRecruitmentStatus(
-  club: { selectivity: Selectivity },
   cycles: CycleSummary[],
   now: Date = new Date(),
 ): RecruitmentStatus {
@@ -67,10 +65,6 @@ export function getRecruitmentStatus(
       cycle: openCycle,
       sortDate: openCycle.deadlineAt,
     };
-  }
-
-  if (club.selectivity === "open") {
-    return { kind: "join_anytime", label: "Join anytime", cycle: pickRelevantCycle(cycles, now), sortDate: null };
   }
 
   if (cycles.length === 0) {

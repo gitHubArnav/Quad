@@ -17,7 +17,7 @@ export type UserStateValue = {
   googleConnected: boolean;
   save: (club: Pick<ClubSummary, "id" | "name">, opts?: { silent?: boolean }) => void;
   unsave: (club: Pick<ClubSummary, "id" | "name">, opts?: { stopTracking?: boolean }) => void;
-  track: (club: Pick<ClubSummary, "id" | "name" | "selectivity">, pipeline?: Pipeline) => Promise<string | null>;
+  track: (club: Pick<ClubSummary, "id" | "name">) => Promise<string | null>;
   dismiss: (club: Pick<ClubSummary, "id" | "name">) => void;
 };
 
@@ -32,7 +32,7 @@ export function useUserState(): UserStateValue {
 type Action =
   | { type: "save"; id: string }
   | { type: "unsave"; id: string; stopTracking?: boolean }
-  | { type: "track"; id: string; pipeline: Pipeline }
+  | { type: "track"; id: string }
   | { type: "dismiss"; id: string };
 
 type State = { saved: Set<string>; tracked: Map<string, TrackedInfo>; dismissed: Set<string> };
@@ -48,7 +48,7 @@ function reducer(state: State, a: Action): State {
   }
   if (a.type === "track") {
     saved.add(a.id);
-    if (!tracked.has(a.id)) tracked.set(a.id, { entryId: "pending", status: "interested", pipeline: a.pipeline, resultOutcome: null });
+    if (!tracked.has(a.id)) tracked.set(a.id, { entryId: "pending", status: "interested", pipeline: "application", resultOutcome: null });
   }
   if (a.type === "dismiss") dismissed.add(a.id);
   return { saved, tracked, dismissed };
@@ -130,12 +130,11 @@ export function UserStateProvider({
   );
 
   const track = useCallback<UserStateValue["track"]>(
-    (club, pipeline) =>
+    (club) =>
       new Promise((resolve) => {
-        const p: Pipeline = pipeline ?? (club.selectivity === "open" ? "open" : "application");
         startTransition(async () => {
-          apply({ type: "track", id: club.id, pipeline: p });
-          const res = await trackClub({ clubId: club.id, pipeline: p });
+          apply({ type: "track", id: club.id });
+          const res = await trackClub({ clubId: club.id });
           if (!res.ok) {
             toast({ message: `Couldn't track ${club.name}. Try again.`, tone: "error" });
             router.refresh();

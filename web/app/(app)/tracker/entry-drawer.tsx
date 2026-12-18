@@ -18,7 +18,6 @@ import type { ResultOutcome, StatusHistory, TrackerStatus } from "@/lib/types";
 import type { Row } from "./tracker-view";
 
 const APP_STAGES: TrackerStatus[] = ["interested", "applied", "coffee_chat", "interview", "result"];
-const OPEN_STAGES: TrackerStatus[] = ["interested", "attended", "member"];
 
 function DateTimeField({ label, value, onSave }: { label: string; value: string | null; onSave: (iso: string | null) => Promise<boolean> }) {
   const [v, setV] = useState(toZonedInputValue(value));
@@ -56,8 +55,8 @@ export function EntryDrawer({
   const now = useNow();
   const [, startTransition] = useTransition();
   const [confirmStop, setConfirmStop] = useState(false);
-  const stages = entry.pipeline === "application" ? APP_STAGES : OPEN_STAGES;
-  const clubDecidesStage = entry.pipeline === "application";
+  const stages = APP_STAGES;
+  const clubDecidesStage = true;
   const currentIdx = stages.indexOf(entry.status);
   const deadline = now ? nextDeadline(club.cycles, now) : null;
   const deadlineCycle = club.cycles.find((c) => c.deadlineAt === deadline);

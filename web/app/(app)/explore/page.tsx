@@ -23,7 +23,6 @@ async function ExploreData() {
           goals: profile.goals,
           hoursBucket: profile.hoursBucket,
           availableDays: profile.availableDays,
-          clubTypePref: profile.clubTypePref,
           includeGrad: true,
         },
         c,

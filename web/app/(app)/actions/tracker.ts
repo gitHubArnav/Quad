@@ -3,23 +3,19 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { fail, ok, requireUser, scheduleCalendarSync } from "@/lib/actions";
 import { firstError, keyDateSchema, reorderSchema, setStatusSchema, trackSchema, uuid } from "@/lib/validation";
-import type { ActionResult, Pipeline, TrackerStatus } from "@/lib/types";
+import type { ActionResult, TrackerStatus } from "@/lib/types";
 
 /** Track a club: creates the entry (Interested) and saves the club (Part 10.1). */
-export async function trackClub(input: { clubId: string; pipeline?: Pipeline; status?: TrackerStatus }): Promise<ActionResult<{ entryId: string }>> {
+export async function trackClub(input: { clubId: string }): Promise<ActionResult<{ entryId: string }>> {
   const parsed = trackSchema.safeParse(input);
   if (!parsed.success) return fail(firstError(parsed.error));
   const s = await requireUser();
   if ("error" in s) return fail(s.error);
   const { clubId } = parsed.data;
-  let pipeline = parsed.data.pipeline;
-  if (!pipeline) {
-    const { data: club } = await s.supabase.from("clubs").select("selectivity").eq("id", clubId).maybeSingle();
-    pipeline = club?.selectivity === "open" ? "open" : "application";
-  }
+  const pipeline = "application" as const;
   // Application entries always begin at Interested. Submission and club
   // decisions advance them from the application workflow, never from the client.
-  const status = pipeline === "application" ? "interested" : ((parsed.data.status as TrackerStatus | undefined) ?? "interested");
+  const status = "interested" as const;
   const { data: existing } = await s.supabase.from("tracker_entries").select("id").eq("user_id", s.user.id).eq("club_id", clubId).maybeSingle();
   let entry = existing;
   if (!entry) {
@@ -61,11 +57,7 @@ export async function setStatus(input: z.input<typeof setStatusSchema>): Promise
   const { data: current } = await s.supabase.from("tracker_entries").select("status, pipeline").eq("id", entryId).eq("user_id", s.user.id).maybeSingle();
   if (!current) return fail("This entry no longer exists.");
   if (current.pipeline === "application") return fail("Application stages are updated by the club after you submit.");
-  const validForPipeline =
-    current.pipeline === "application"
-      ? ["interested", "applied", "coffee_chat", "interview", "result"].includes(status)
-      : ["interested", "attended", "member", "result"].includes(status);
-  if (!validForPipeline) return fail("That stage doesn't apply to this club.");
+  if (!( ["interested", "applied", "coffee_chat", "interview", "result"] as string[]).includes(status)) return fail("That stage doesn't apply to an application.");
   const { error } = await s.supabase
     .from("tracker_entries")
     .update({ status, result_outcome: status === "result" ? outcome : null })

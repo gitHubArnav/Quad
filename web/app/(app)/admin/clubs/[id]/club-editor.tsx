@@ -76,7 +76,6 @@ export function ClubEditor({ data, majors, suggestion }: { data: Data; majors: s
   });
   const [prof, setProf] = useState({ shortDescription: c?.shortDescription ?? "", about: c?.about ?? "", activities: c?.activities ?? [], newActivity: "" });
   const [mem, setMem] = useState({
-    selectivity: c?.selectivity ?? "unknown",
     commitmentMin: c?.commitmentMin != null ? String(c.commitmentMin) : "",
     commitmentMax: c?.commitmentMax != null ? String(c.commitmentMax) : "",
     meetingDays: c?.meetingDays ?? [],
@@ -271,7 +270,6 @@ export function ClubEditor({ data, majors, suggestion }: { data: Data; majors: s
                   run("membership", () =>
                     saveMembership({
                       id: c.id,
-                      selectivity: mem.selectivity as "unknown",
                       commitmentMin: num(mem.commitmentMin),
                       commitmentMax: num(mem.commitmentMax),
                       meetingDays: mem.meetingDays,
@@ -283,15 +281,6 @@ export function ClubEditor({ data, majors, suggestion }: { data: Data; majors: s
                   )
                 }
               >
-                <Field label="Selectivity">
-                  {({ id: fid }) => (
-                    <Select id={fid} value={mem.selectivity} onChange={(e) => setMem({ ...mem, selectivity: e.target.value as typeof mem.selectivity })}>
-                      <option value="application">Application</option>
-                      <option value="open">Open</option>
-                      <option value="unknown">Not listed</option>
-                    </Select>
-                  )}
-                </Field>
                 <div className="grid grid-cols-2 gap-4">
                   <Field label="Min hours/week">{({ id: fid }) => <Input id={fid} inputMode="numeric" value={mem.commitmentMin} onChange={(e) => setMem({ ...mem, commitmentMin: e.target.value.replace(/\D/g, "") })} />}</Field>
                   <Field label="Max hours/week">{({ id: fid }) => <Input id={fid} inputMode="numeric" value={mem.commitmentMax} onChange={(e) => setMem({ ...mem, commitmentMax: e.target.value.replace(/\D/g, "") })} />}</Field>

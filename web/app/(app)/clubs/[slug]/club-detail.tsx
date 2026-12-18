@@ -7,7 +7,6 @@ import {
   ChevronDown,
   Clock,
   Copy,
-  DoorOpen,
   FileText,
   GraduationCap,
   Link2,
@@ -20,7 +19,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import { addClubEventToCalendar, hideAutoEvent, removeClubEventFromCalendar } from "@/app/(app)/actions/calendar";
 import { logClubView } from "@/app/(app)/actions/clubs";
-import { setStatus } from "@/app/(app)/actions/tracker";
 import { BreadcrumbLabel } from "@/components/shell/AppShell";
 import { ClubAvatar, RecruitmentStatusBadge, SectionHeader, commitmentLabel, commitmentMidpoint } from "@/components/quad/ClubBits";
 import { SaveButton, TrackButton } from "@/components/quad/ClubActions";
@@ -146,7 +144,7 @@ export function ClubDetail({
   const [incl, setIncl] = useState(() => new Set(included));
   const [excl, setExcl] = useState(() => new Set(excluded));
   const [, startTransition] = useTransition();
-  const summary = useMemo(() => ({ id: club.id, name: club.name, selectivity: club.selectivity }), [club]);
+  const summary = useMemo(() => ({ id: club.id, name: club.name }), [club]);
   const tracked = state.tracked.get(club.id);
   const adminEdit = isAdmin ? `/admin/clubs/${club.id}` : undefined;
 
@@ -158,7 +156,7 @@ export function ClubDetail({
   const relevant = useMemo(() => (now ? pickRelevantCycle(cycles, now) : (cycles[0] ?? null)), [cycles, now]);
   const [cycleId, setCycleId] = useState<string | null>(null);
   const cycle = cycles.find((c) => c.id === cycleId) ?? (relevant ? cycles.find((c) => c.id === relevant.id) : null) ?? null;
-  const status = now ? getRecruitmentStatus(club, cycles, now) : null;
+  const status = now ? getRecruitmentStatus(cycles, now) : null;
   const applyUrl = cycle?.applyUrl ?? club.applyUrl;
 
   const isIncluded = (eventId: string) => incl.has(eventId) || (Boolean(tracked) && autoAdd && !excl.has(eventId));
@@ -231,8 +229,6 @@ export function ClubDetail({
   const commitment = commitmentLabel(club.commitmentMin, club.commitmentMax);
   if (commitment) facts.push(commitment);
   if (club.meetingDays.length) facts.push(`Meets ${club.meetingDays.map((d) => DAY_LABELS[d - 1]).join(", ")}${club.meetingTime ? ` ${meetingTimeLabel(club.meetingTime)}` : ""}`);
-  if (club.selectivity === "application") facts.push("Application required");
-  if (club.selectivity === "open") facts.push("Open membership");
   const mid = commitmentMidpoint(club.commitmentMin, club.commitmentMax);
 
   const prompts = cycle?.prompts ?? [];
@@ -240,7 +236,7 @@ export function ClubDetail({
   const hasApplication = prompts.length > 0 || requirements.length > 0;
   const hasAbout = Boolean(club.about || club.activities.length);
   const completeness = Math.round(
-    ([club.shortDescription, club.about, club.commitmentMax, club.meetingDays.length, club.selectivity !== "unknown", club.websiteUrl, cycles.length, events.length].filter(Boolean).length / 8) * 100,
+    ([club.shortDescription, club.about, club.commitmentMax, club.meetingDays.length, club.websiteUrl, cycles.length, events.length].filter(Boolean).length / 7) * 100,
   );
 
   const primaryAction = (() => {
@@ -258,26 +254,16 @@ export function ClubDetail({
       );
     }
     if (tracked) {
-      const stageOptions = tracked.pipeline === "application" ? [] : (["interested", "attended", "member"] as const);
       return (
         <Menu
-          label={tracked.pipeline === "application" ? "Application status" : "Change stage"}
+          label="Application status"
           align="end"
           items={[
-            ...stageOptions.map((s) => ({
-              label: STAGE_LABELS[s],
-              onSelect: async () => {
-                const res = await setStatus({ entryId: tracked.entryId, status: s });
-                if (!res.ok) toast({ message: `Couldn't update ${club.name}. Try again.`, tone: "error" });
-              },
-            })),
-            ...(stageOptions.length ? [{ type: "divider" as const }] : []),
             { label: "Open in Tracker", onSelect: () => router.push(`/tracker?entry=${tracked.entryId}`) },
           ]}
           trigger={(p) => (
             <button {...p} type="button" className={buttonClass("secondary", "md")}>
-              {tracked.pipeline === "application" ? "Application · " : "Tracking · "}{STAGE_LABELS[tracked.status === "result" ? (tracked.resultOutcome ?? "result") : tracked.status]}
-              {tracked.pipeline !== "application" && <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />}
+              Application · {STAGE_LABELS[tracked.status === "result" ? (tracked.resultOutcome ?? "result") : tracked.status]}
             </button>
           )}
         />
@@ -475,12 +461,11 @@ export function ClubDetail({
             .join(" · ")}
         </Fact>
         <Fact
-          icon={club.selectivity === "open" ? <DoorOpen size={16} strokeWidth={1.75} /> : <FileText size={16} strokeWidth={1.75} />}
-          label="Selectivity"
-          unknown={club.selectivity === "unknown"}
+          icon={<FileText size={16} strokeWidth={1.75} />}
+          label="Recruitment model"
           adminEdit={adminEdit}
         >
-          {club.selectivity === "application" ? "Application required" : "Open membership"}
+          Application required
         </Fact>
         <Fact icon={<GraduationCap size={16} strokeWidth={1.75} />} label="Majors">
           {club.majors.length ? club.majors.join(", ") : "All majors"}
@@ -565,10 +550,10 @@ export function ClubDetail({
               Share
             </Button>
           </div>
-          <RecruitmentStatusBadge selectivity={club.selectivity} cycles={cycles} />
+          <RecruitmentStatusBadge cycles={cycles} />
         </div>
         <div className="md:hidden">
-          <RecruitmentStatusBadge selectivity={club.selectivity} cycles={cycles} />
+          <RecruitmentStatusBadge cycles={cycles} />
         </div>
       </header>
 

@@ -17,7 +17,6 @@ import { useNow } from "@/components/ui/useNow";
 import { cn } from "@/lib/cn";
 import {
   MEMBER_FILTERS,
-  SEL_FILTERS,
   SORTS,
   TIME_FILTERS,
   activeFilterCount,
@@ -131,7 +130,7 @@ export function ExploreView({
   }, [clubs]);
 
   const nActive = activeFilterCount(filters);
-  const clearAll = () => update({ q: "", cat: "", major: "", interests: [], time: [], day: [], status: [], sel: [], mem: [], grad: false });
+  const clearAll = () => update({ q: "", cat: "", major: "", interests: [], time: [], day: [], status: [], mem: [], grad: false });
   const total = clubs.length;
   const countLabel = results.length === total ? `${total} clubs` : `${results.length} of ${total} clubs`;
   const tokenCount = activeFilterCount(filters);
@@ -221,7 +220,7 @@ export function ExploreView({
                   interestOptions={interestOptions}
                   footer={
                     <>
-                      <Button variant="ghost" onClick={() => update({ major: "", interests: [], time: [], day: [], status: [], sel: [], mem: [], grad: false })}>
+                      <Button variant="ghost" onClick={() => update({ major: "", interests: [], time: [], day: [], status: [], mem: [], grad: false })}>
                         Clear
                       </Button>
                       <Button variant="primary" onClick={close}>
@@ -356,10 +355,6 @@ function FilterTokens({ filters: f, update }: { filters: ExploreFilters; update:
   }
   for (const d of f.day) out.push(<RemovableChip key={`d-${d}`} label={DAY_LABELS[d - 1]} onRemove={() => update({ day: f.day.filter((x) => x !== d) })}>{DAY_LABELS[d - 1]}</RemovableChip>);
   for (const s of f.status) out.push(<RemovableChip key={`s-${s}`} label={STATUS_FILTER_LABELS[s]} onRemove={() => update({ status: f.status.filter((x) => x !== s) })}>{STATUS_FILTER_LABELS[s]}</RemovableChip>);
-  for (const s of f.sel) {
-    const l = SEL_FILTERS.find((x) => x.key === s)?.label ?? s;
-    out.push(<RemovableChip key={`sel-${s}`} label={l} onRemove={() => update({ sel: f.sel.filter((x) => x !== s) })}>{l}</RemovableChip>);
-  }
   for (const m of f.mem) {
     const l = MEMBER_FILTERS.find((x) => x.key === m)?.label ?? m;
     out.push(<RemovableChip key={`m-${m}`} label={l} onRemove={() => update({ mem: f.mem.filter((x) => x !== m) })}>{l}</RemovableChip>);
@@ -445,13 +440,6 @@ function FiltersPanel({
             </Chip>
           ))}
         </FilterSection>
-        <FilterSection label="Selectivity">
-          {SEL_FILTERS.map((s) => (
-            <Chip key={s.key} selected={filters.sel.includes(s.key)} onClick={() => onChange({ sel: toggle(filters.sel, s.key) })}>
-              {s.label}
-            </Chip>
-          ))}
-        </FilterSection>
         <FilterSection label="Member type">
           {MEMBER_FILTERS.map((s) => (
             <Chip key={s.key} selected={filters.mem.includes(s.key)} onClick={() => onChange({ mem: toggle(filters.mem, s.key) })}>
@@ -501,7 +489,7 @@ function MobileFilters({
           onChange={(p) => setDraft((d) => ({ ...d, ...p }))}
           footer={
             <>
-              <Button variant="ghost" onClick={() => setDraft((d) => ({ ...d, major: "", interests: [], time: [], day: [], status: [], sel: [], mem: [], grad: false }))}>
+              <Button variant="ghost" onClick={() => setDraft((d) => ({ ...d, major: "", interests: [], time: [], day: [], status: [], mem: [], grad: false }))}>
                 Clear
               </Button>
               <Button variant="primary" onClick={() => onApply(draft)}>

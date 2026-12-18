@@ -14,7 +14,6 @@ async function Data() {
         name: c.club.name,
         slug: c.club.slug,
         category: c.club.category,
-        selectivity: c.club.selectivity,
         soleVerified: c.club.soleVerified,
         completeness: c.completeness,
         cycles: c.cycles,

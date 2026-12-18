@@ -20,7 +20,7 @@ export const otpSchema = z.object({ email: emailSchema, token: z.string().regex(
 
 export const clubIdSchema = z.object({ clubId: clubRef });
 
-export const trackSchema = z.object({ clubId: clubRef, pipeline: z.enum(["application", "open"]).optional(), status: z.string().optional() });
+export const trackSchema = z.object({ clubId: clubRef });
 
 export const trackerStatusSchema = z.enum(["interested", "applied", "coffee_chat", "interview", "result", "attended", "member"]);
 export const outcomeSchema = z.enum(["accepted", "waitlisted", "rejected", "withdrawn"]);
@@ -74,7 +74,6 @@ export const profileSectionSchema = z.object({
   interests: z.array(z.string().max(40)).min(3, "Pick at least 3.").max(8, "Pick up to 8.").optional(),
   goals: z.array(z.string().max(40)).min(1).max(5).optional(),
   hoursBucket: z.enum(["lt3", "3to5", "6to10", "10plus"]).optional(),
-  clubTypePref: z.enum(["application", "open", "both"]).optional(),
   availableDays: z.array(z.number().int().min(1).max(7)).max(7).optional(),
   includeGradClubs: z.boolean().optional(),
   autoAddTrackedEvents: z.boolean().optional(),
@@ -121,7 +120,6 @@ export const adminProfileSchema = z.object({
 export const adminMembershipSchema = z
   .object({
     id: uuid,
-    selectivity: z.enum(["application", "open", "unknown"]),
     commitmentMin: z.number().int().min(0).max(40).nullable(),
     commitmentMax: z.number().int().min(0).max(40).nullable(),
     meetingDays: z.array(z.number().int().min(1).max(7)),

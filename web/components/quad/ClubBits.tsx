@@ -6,7 +6,7 @@ import { useNow } from "@/components/ui/useNow";
 import { Badge } from "@/components/ui/Status";
 import { getRecruitmentStatus, type RecruitmentStatusKind } from "@/lib/recruitment";
 import { TIER_LABEL } from "@/lib/recommendations";
-import type { CycleSummary, Selectivity } from "@/lib/types";
+import type { CycleSummary } from "@/lib/types";
 
 const CATEGORY_COLORS: Record<string, [string, string]> = {
   Finance: ["#E4EDF7", "#1E4E82"],
@@ -116,15 +116,14 @@ const STATUS_TONE: Record<RecruitmentStatusKind, "gold" | "blue" | "neutral" | "
   open_now: "gold",
   opens_soon: "blue",
   closed: "neutral",
-  join_anytime: "success",
   not_listed: "neutral",
 };
 
 /** Derived recruitment status badge (Part 7.2). Computed on the client so "now" is fresh. */
-export function RecruitmentStatusBadge({ selectivity, cycles, className }: { selectivity: Selectivity; cycles: CycleSummary[]; className?: string }) {
+export function RecruitmentStatusBadge({ cycles, className }: { cycles: CycleSummary[]; className?: string }) {
   const now = useNow();
   if (!now) return <span className={cn("inline-block h-[22px] w-24 rounded-xs bg-surface-sunken", className)} aria-hidden="true" />;
-  const status = getRecruitmentStatus({ selectivity }, cycles, now);
+  const status = getRecruitmentStatus(cycles, now);
   return (
     <Badge tone={STATUS_TONE[status.kind]} dashed={status.kind === "not_listed"} className={className}>
       {status.label}

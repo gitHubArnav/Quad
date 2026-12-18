@@ -20,7 +20,6 @@ function toColumns(v: z.output<typeof profileSectionSchema>): Record<string, unk
     interests: "interests",
     goals: "goals",
     hoursBucket: "hours_bucket",
-    clubTypePref: "club_type_pref",
     availableDays: "available_days",
     includeGradClubs: "include_grad_clubs",
     autoAddTrackedEvents: "auto_add_tracked_events",

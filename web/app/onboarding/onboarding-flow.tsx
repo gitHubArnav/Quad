@@ -16,7 +16,7 @@ import { AppearanceView } from "@/app/(app)/appearance/appearance-view";
 import { cn } from "@/lib/cn";
 import { DEFAULT_APPEARANCE } from "@/lib/appearance";
 import type { Recommendation } from "@/lib/recommendations";
-import { CLUB_TYPES, DAY_LABELS, GOALS, HOURS_BUCKETS, INTEREST_GROUPS, YEARS } from "@/lib/taxonomy";
+import { DAY_LABELS, GOALS, HOURS_BUCKETS, INTEREST_GROUPS, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
 
 type Values = {
@@ -27,7 +27,6 @@ type Values = {
   interests: string[];
   goals: string[];
   hoursBucket: string | null;
-  clubTypePref: "application" | "open" | "both";
   availableDays: number[];
 };
 
@@ -86,7 +85,6 @@ export function OnboardingFlow({
     interests: profile.interests,
     goals: profile.goals,
     hoursBucket: profile.hoursBucket,
-    clubTypePref: profile.clubTypePref,
     availableDays: profile.availableDays.length ? profile.availableDays : [1, 2, 3, 4, 5, 6, 7],
   });
   const [saving, setSaving] = useState(false);
@@ -108,7 +106,7 @@ export function OnboardingFlow({
       { majors: values.undeclared ? [] : values.majors, minors: values.minors, undeclared: values.undeclared },
       { interests: values.interests },
       { goals: values.goals },
-      { hoursBucket: values.hoursBucket ?? undefined, clubTypePref: values.clubTypePref, availableDays: values.availableDays },
+      { hoursBucket: values.hoursBucket ?? undefined, availableDays: values.availableDays },
     ][s - 1] as Record<string, unknown>;
 
   const next = async () => {
@@ -280,16 +278,6 @@ export function OnboardingFlow({
                     onChange={(v) => setValues({ ...values, hoursBucket: v })}
                     options={HOURS_BUCKETS.map((b) => ({ value: b.key, label: b.label }))}
                   />
-                </div>
-                <div>
-                  <p className="label mb-2 text-ink-2">Club type</p>
-                  <div role="radiogroup" aria-label="Club type" className="grid gap-2">
-                    {CLUB_TYPES.map((t) => (
-                      <OptionRow key={t.key} selected={values.clubTypePref === t.key} onClick={() => setValues({ ...values, clubTypePref: t.key })}>
-                        {t.label}
-                      </OptionRow>
-                    ))}
-                  </div>
                 </div>
                 <div>
                   <p className="label mb-2 text-ink-2">Which days work?</p>

@@ -261,10 +261,4 @@ export const HOURS_BUCKETS = [
   { key: "10plus", label: "10+ hrs", min: 10, max: 40 },
 ] as const;
 
-export const CLUB_TYPES = [
-  { key: "application", label: "Application-based clubs" },
-  { key: "open", label: "Open-membership clubs" },
-  { key: "both", label: "Both" },
-] as const;
-
 export const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

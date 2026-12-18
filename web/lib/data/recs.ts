@@ -11,7 +11,6 @@ export function scoringProfile(p: Profile): ScoringProfile {
     goals: p.goals,
     hoursBucket: p.hoursBucket,
     availableDays: p.availableDays,
-    clubTypePref: p.clubTypePref,
     includeGrad: p.includeGradClubs,
     isGraduate: p.year === "graduate",
   };
