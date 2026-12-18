@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/quad/PageHeader";
 import { SettingsSection } from "@/components/quad/SettingsSection";
 import { Button, ButtonLink, buttonClass } from "@/components/ui/Button";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 import { Checkbox, Field, Input, Toggle } from "@/components/ui/Field";
 import { Badge } from "@/components/ui/Status";
 import { useToast } from "@/components/ui/Toast";
@@ -302,11 +303,10 @@ export function SettingsView({
             <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
               Cancel
             </Button>
-            <Button
-              variant="danger"
+            <HoldToConfirmButton
               disabled={confirmText.trim().toLowerCase() !== "delete"}
               loading={busy === "delete"}
-              onClick={async () => {
+              onConfirm={async () => {
                 setBusy("delete");
                 const res = await deleteAccount(confirmText);
                 setBusy(null);
@@ -315,7 +315,7 @@ export function SettingsView({
               }}
             >
               Delete account
-            </Button>
+            </HoldToConfirmButton>
           </>
         }
       >

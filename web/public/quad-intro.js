@@ -1,6 +1,6 @@
 /*! Quad logo intro (3D). Drop-in, zero dependencies. Plays on every page load.
  *  Options (on the <script> tag):  data-theme="dark|light|auto" (default dark)
- *                                  data-once="session"  -> only once per browser session
+ *                                  data-once="session|daily" -> limited playback
  *                                  data-manual          -> don't auto-play; call QuadIntro.play()
  */
 (function () {
@@ -30,7 +30,7 @@ html.qi-lock{overflow:hidden}
 #quad-intro .qi-blink{transform-box:fill-box;transform-origin:center;animation:qi-blink 2.1s linear 1.5s both}
 #quad-intro .qi-pupil{opacity:0;animation:qi-pupil 2.1s ease-in-out 1.5s both}
 #quad-intro .qi-eyeshadow{opacity:0;filter:blur(calc(var(--s) * .018));animation:qi-sh 2.1s ease-in-out 1.5s both}
-#quad-intro .qi-word{position:absolute;left:53.1%;top:50%;display:flex;gap:0;transform:translateY(-50%);perspective:700px;color:var(--qi-fg);font:700 clamp(22px,5.2vmin,42px)/1 var(--ui-font,Arial,Helvetica,sans-serif);letter-spacing:-.045em;text-transform:lowercase;white-space:nowrap}
+#quad-intro .qi-word{position:absolute;left:51.6%;top:50%;display:flex;gap:0;transform:translateY(-50%);perspective:700px;color:var(--qi-fg);font:700 clamp(22px,5.2vmin,42px)/1 var(--ui-font,Arial,Helvetica,sans-serif);letter-spacing:-.045em;text-transform:lowercase;white-space:nowrap}
 #quad-intro .qi-word span{display:inline-block;transform-origin:50% 100%;animation:qi-letter .8s cubic-bezier(.2,.8,.2,1) both}
 #quad-intro .qi-word span:nth-child(1){animation-delay:4s}
 #quad-intro .qi-word span:nth-child(2){animation-delay:4.1s}
@@ -103,11 +103,15 @@ html.qi-lock{overflow:hidden}
   function play(opts) {
     opts = opts || {};
     if (document.getElementById("quad-intro")) return;
-    var once = opts.once || ds.once || "always";
+    var once = opts.once || ds.once || (document.documentElement.dataset.authenticated === "true" ? "daily" : "always");
     try {
       if (once === "session") {
         if (sessionStorage.getItem("quad-intro")) return;
         sessionStorage.setItem("quad-intro", "1");
+      } else if (once === "daily") {
+        var day = new Date().toLocaleDateString();
+        if (localStorage.getItem("quad-intro-day") === day) return;
+        localStorage.setItem("quad-intro-day", day);
       }
     } catch (e) {}
     var theme = opts.theme || ds.theme || "dark";

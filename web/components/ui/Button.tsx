@@ -71,7 +71,7 @@ export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
     <button
       ref={ref}
       type={type}
-      className={buttonClass(variant, size, className)}
+      className={buttonClass(variant, size, cn("quad-submit relative overflow-hidden", className))}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}

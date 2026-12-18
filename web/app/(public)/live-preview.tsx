@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { ClubRow } from "@/components/quad/ClubRow";
+import { ClubAvatar } from "@/components/quad/ClubBits";
 import { controlClass } from "@/components/ui/Field";
 import { matchRank } from "@/components/shell/ClubIndex";
 import { cn } from "@/lib/cn";
@@ -11,6 +11,7 @@ import type { ClubSummary } from "@/lib/types";
 /** The "free sample": a real, interactive mini-directory over the cached index. */
 export function LivePreview({ clubs }: { clubs: ClubSummary[] | null }) {
   const [q, setQ] = useState("");
+  const [expanded, setExpanded] = useState<string | null>(null);
   const results = useMemo(() => {
     if (!clubs) return [];
     return clubs
@@ -46,11 +47,42 @@ export function LivePreview({ clubs }: { clubs: ClubSummary[] | null }) {
         {clubs ? (
           <div className="-mx-4 mt-3 border-t border-rule" aria-live="polite">
             {results.length === 0 && <p className="px-4 py-4 text-[14px] text-ink-3">No clubs match “{q}”</p>}
-            {results.map((c, i) => (
-              <div key={c.id} className={cn("border-b border-rule last:border-b-0 focus-within:bg-surface-hover", i >= 3 && "hidden md:block")}>
-                <ClubRow club={c} compact />
-              </div>
-            ))}
+            {results.map((c, i) => {
+              const isExpanded = expanded === null ? i === 0 : expanded === c.id;
+              return (
+                <section key={c.id} className={cn("border-b border-rule last:border-b-0", i >= 3 && "hidden md:block")}>
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    aria-controls={`club-preview-${c.id}`}
+                    onClick={() => setExpanded(isExpanded ? "__none__" : c.id)}
+                    className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-hover"
+                  >
+                    <ClubAvatar name={c.name} category={c.category} logoUrl={c.logoUrl} size={28} />
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">{c.name}</span>
+                    <span className="meta hidden shrink-0 text-ink-3 sm:inline">{c.category}</span>
+                    <ChevronDown size={16} aria-hidden="true" className={cn("shrink-0 text-ink-3 transition-transform duration-200", isExpanded && "rotate-180")} />
+                  </button>
+                  <div id={`club-preview-${c.id}`} aria-hidden={!isExpanded} inert={!isExpanded} className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-quad", isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
+                    <div className="min-h-0 overflow-hidden">
+                      <div className="flex gap-4 bg-surface-hover px-4 py-4">
+                        <div className="relative size-[72px] shrink-0">
+                          <ClubAvatar name={c.name} category={c.category} logoUrl={c.logoUrl} size={72} />
+                          <span className="landing-dither-burst" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="eyebrow text-ink-3">{c.category}</p>
+                          <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-ink-2">{c.shortDescription || `Explore ${c.name} and see whether it fits what you’re looking for.`}</p>
+                          <Link href={`/clubs/${c.slug}?from=Landing`} className="mt-2 inline-flex min-h-8 items-center text-[13px] font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
+                            View club
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              );
+            })}
           </div>
         ) : (
           <p className="mt-4 text-[14px] text-ink-3">

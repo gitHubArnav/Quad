@@ -6,7 +6,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { APPEARANCE_COOKIE, parseAppearance, serializeAppearance, type Appearance, type AppearanceFont } from "@/lib/appearance";
 
 const fonts: { value: AppearanceFont; label: string; sample: string }[] = [
-  { value: "quad", label: "Quad Sans", sample: "Arial · Helvetica" },
+  { value: "quad", label: "Quad Sans", sample: "Helvetica · Arial" },
   { value: "geist", label: "Geist Sans", sample: "Modern product UI" },
   { value: "dm-sans", label: "DM Sans", sample: "Friendly and readable" },
   { value: "ibm-plex", label: "IBM Plex Sans", sample: "Technical and structured" },
@@ -101,7 +101,7 @@ export function AppearanceView({ initial }: { initial: Appearance }) {
                 onClick={() => update({ font: font.value })}
                 className={`min-h-16 rounded-md border px-4 py-3 text-left transition-colors ${selected ? "border-blue-600 bg-blue-50 text-ink" : "border-rule bg-surface text-ink-2 hover:bg-surface-hover"}`}
               >
-                <span className="block font-semibold" style={{ fontFamily: font.value === "quad" ? "Arial, Helvetica, sans-serif" : undefined }}>{font.label}</span>
+                <span className="block font-semibold" style={{ fontFamily: font.value === "quad" ? "Helvetica, Arial, sans-serif" : undefined }}>{font.label}</span>
                 <span className="meta mt-1 block text-ink-3">{font.sample}</span>
               </button>
             );

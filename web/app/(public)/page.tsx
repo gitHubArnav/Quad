@@ -69,12 +69,8 @@ export default function LandingPage() {
           <p className="eyebrow flex items-center gap-1.5 text-ink-3">
             FOR {env.uclaMarkEnabled ? <UclaMark height={14} /> : "UCLA"} STUDENTS
           </p>
-          <h1 className="display-xl mt-4 text-ink">
-            Find your people.
-            <br />
-            <span className="italic" style={{ fontWeight: 400 }}>
-              Find your place.
-            </span>
+          <h1 className="display-xl mt-4 max-w-[12ch] text-ink">
+            Find your people. Find your place.
           </h1>
           <p className="mt-5 max-w-[52ch] text-[15px] leading-[23px] text-ink-2">
             Every UCLA club in one place, with recruitment dates, your applications and a calendar that keeps itself up to date.

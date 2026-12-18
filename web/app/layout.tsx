@@ -47,6 +47,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   var font = ["quad", "geist", "dm-sans", "ibm-plex", "geist-mono"].indexOf(parts[1]) >= 0 ? parts[1] : "quad";
   var size = ["small", "standard", "large"].indexOf(parts[2]) >= 0 ? parts[2] : "standard";
   var root = document.documentElement;
+  var authCookies = document.cookie.split(";").map(function(part){ return part.trim(); });
+  root.dataset.authenticated = authCookies.some(function(part){ return /^sb-.+-auth-token(?:\\.\\d+)?=/.test(part); }) ? "true" : "false";
   root.dataset.theme = theme;
   root.dataset.font = font;
   root.dataset.fontSize = size;
