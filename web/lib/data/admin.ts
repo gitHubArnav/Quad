@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Club } from "@/lib/types";
+import { isApplicationClubName } from "@/lib/application-clubs";
 import { mapClub, mapCycle, mapEvent } from "./clubs";
 
 /** Admin reads use the session client; RLS allows admins to see everything they need. */
@@ -8,13 +9,13 @@ export async function adminClubsOverview() {
   const supabase = await createClient();
   if (!supabase) return null;
   const [clubs, cycles, events, suggestions, users] = await Promise.all([
-    supabase.from("clubs").select("*").eq("is_listed", true).order("name"),
+    supabase.from("clubs").select("*").order("name"),
     supabase.from("recruitment_cycles").select("id, club_id, term, year, opens_at, deadline_at, decisions_at"),
     supabase.from("club_events").select("id, club_id"),
     supabase.from("club_suggestions").select("id, status"),
     supabase.from("profiles").select("id", { count: "exact", head: true }),
   ]);
-  const list = (clubs.data ?? []).map(mapClub);
+  const list = (clubs.data ?? []).filter((r) => isApplicationClubName(r.name)).map(mapClub);
   const cyclesBy = new Map<string, typeof cycles.data>();
   for (const c of cycles.data ?? []) cyclesBy.set(c.club_id, [...(cyclesBy.get(c.club_id) ?? []), c]);
   const eventCount = new Map<string, number>();
@@ -40,11 +41,11 @@ export async function adminClub(id: string) {
   const supabase = await createClient();
   if (!supabase) return null;
   const [club, cycles, events] = await Promise.all([
-    supabase.from("clubs").select("*").eq("id", id).eq("is_listed", true).maybeSingle(),
+    supabase.from("clubs").select("*").eq("id", id).maybeSingle(),
     supabase.from("recruitment_cycles").select("*, essay_prompts(*)").eq("club_id", id).order("year"),
     supabase.from("club_events").select("*").eq("club_id", id).order("starts_at"),
   ]);
-  if (!club.data) return null;
+  if (!club.data || !isApplicationClubName(club.data.name)) return null;
   return { club: mapClub(club.data), cycles: (cycles.data ?? []).map(mapCycle), events: (events.data ?? []).map(mapEvent) };
 }
 

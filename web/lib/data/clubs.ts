@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/server";
 import { deriveTags } from "@/lib/taxonomy";
 import { uniqueSlug } from "@/lib/slug";
+import { isApplicationClubName } from "@/lib/application-clubs";
 import type { Club, ClubEvent, ClubSummary, CycleSummary, RecruitmentCycle } from "@/lib/types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -80,7 +81,7 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const supabase = createPublicClient();
   if (!supabase) return { ok: false, reason: "not_configured" };
   const [clubsRes, cyclesRes, countsRes, eventsRes] = await Promise.all([
-    supabase.from("clubs").select(LEGACY_DIRECTORY_FIELDS).eq("is_listed", true).order("name"),
+    supabase.from("clubs").select(LEGACY_DIRECTORY_FIELDS).order("name"),
     supabase.from("recruitment_cycles").select("id, club_id, term, year, opens_at, deadline_at, decisions_at"),
     supabase.from("club_save_counts").select("club_id, count"),
     supabase.from("club_events").select("club_id, starts_at").gte("starts_at", new Date(Date.now() - 86_400_000).toISOString()).order("starts_at"),
@@ -98,7 +99,7 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const counts = new Map<string, number>((countsRes.data ?? []).map((r: Row) => [r.club_id, r.count]));
   const nextEvent = new Map<string, string>();
   for (const e of eventsRes.data ?? []) if (!nextEvent.has(e.club_id)) nextEvent.set(e.club_id, e.starts_at);
-  const clubs: ClubSummary[] = mapLegacyDirectory((clubsRes.data ?? []) as Row[]).map((club) => ({
+  const clubs: ClubSummary[] = mapLegacyDirectory((clubsRes.data ?? []).filter((r: Row) => isApplicationClubName(r.name)) as Row[]).map((club) => ({
     ...club,
     saveCount: counts.get(club.id) ?? 0,
     cycles: cyclesByClub.get(club.id) ?? [],
@@ -176,8 +177,8 @@ export async function getClubBySlug(slug: string): Promise<ClubPageData | null> 
   cacheTag("clubs", `club-slug:${slug}`);
   const supabase = createPublicClient();
   if (!supabase) return null;
-  const { data: row } = await supabase.from("clubs").select("*").eq("slug", slug).eq("is_listed", true).maybeSingle();
-  if (!row) return null;
+  const { data: row } = await supabase.from("clubs").select("*").eq("slug", slug).maybeSingle();
+  if (!row || !isApplicationClubName(row.name)) return null;
   cacheTag(`club:${row.id}`);
   const [cycles, events] = await Promise.all([getClubCycles(row.id), getClubEvents(row.id)]);
   return { club: mapClub(row), cycles, events };
