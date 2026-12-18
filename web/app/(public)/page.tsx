@@ -1,11 +1,9 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { UclaMark } from "@/components/brand/QuadMark";
 import { ButtonLink } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Bits";
 import { getClubIndex, getUpcomingPublicEvents } from "@/lib/data/clubs";
 import { getViewer } from "@/lib/data/user";
-import { env } from "@/lib/env";
 import { LegacyHashRedirect } from "./legacy-hash-redirect";
 import { LivePreview } from "./live-preview";
 import { PublicEventRow } from "./public-event-row";
@@ -66,11 +64,8 @@ export default function LandingPage() {
       </Suspense>
       <section className="grid gap-8 pb-10 pt-8 md:pt-14 lg:grid-cols-12 lg:items-center lg:gap-12 lg:pt-16">
         <div className="lg:col-span-7">
-          <p className="eyebrow flex items-center gap-1.5 text-ink-3">
-            FOR {env.uclaMarkEnabled ? <UclaMark height={14} /> : "UCLA"} STUDENTS
-          </p>
           <h1 className="display-xl mt-4 max-w-[12ch] text-ink">
-            Find your people. Find your place.
+            Find your people.
           </h1>
           <p className="mt-5 max-w-[52ch] text-[15px] leading-[23px] text-ink-2">
             Every UCLA club in one place, with recruitment dates, your applications and a calendar that keeps itself up to date.
@@ -100,8 +95,8 @@ export default function LandingPage() {
         </h2>
         <ol className="grid md:grid-cols-3 md:divide-x md:divide-rule">
           {[
-            ["01", "Tell us what you're into", "Major, interests and how much time you have. About a minute."],
-            ["02", "Get clubs that fit", "Each match says why it fits you."],
+            ["01", "Choose your interests", "Major, interests and how much time you have. About a minute."],
+            ["02", "Find your place", "Find the clubs of your interest"],
             ["03", "Track every application", "Deadlines, coffee chats and interviews in one tracker, synced to Google Calendar."],
           ].map(([n, title, line], i) => (
             <li key={n} className={i > 0 ? "border-t border-rule py-6 md:border-t-0 md:px-8 md:py-0" : "pb-6 md:pb-0 md:pr-8"}>

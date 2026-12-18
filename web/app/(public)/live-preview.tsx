@@ -12,6 +12,7 @@ import type { ClubSummary } from "@/lib/types";
 export function LivePreview({ clubs }: { clubs: ClubSummary[] | null }) {
   const [q, setQ] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
   const results = useMemo(() => {
     if (!clubs) return [];
     return clubs
@@ -48,14 +49,25 @@ export function LivePreview({ clubs }: { clubs: ClubSummary[] | null }) {
           <div className="-mx-4 mt-3 border-t border-rule" aria-live="polite">
             {results.length === 0 && <p className="px-4 py-4 text-[14px] text-ink-3">No clubs match “{q}”</p>}
             {results.map((c, i) => {
-              const isExpanded = expanded === null ? i === 0 : expanded === c.id;
+              const isExpanded = expanded === c.id || (expanded === null && hovered === c.id);
               return (
-                <section key={c.id} className={cn("border-b border-rule last:border-b-0", i >= 3 && "hidden md:block")}>
+                <section
+                  key={c.id}
+                  onMouseEnter={() => setHovered(c.id)}
+                  onMouseLeave={() => setHovered((current) => current === c.id ? null : current)}
+                  onFocusCapture={() => setHovered(c.id)}
+                  onBlurCapture={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                      setHovered((current) => current === c.id ? null : current);
+                    }
+                  }}
+                  className={cn("border-b border-rule last:border-b-0", i >= 3 && "hidden md:block")}
+                >
                   <button
                     type="button"
                     aria-expanded={isExpanded}
                     aria-controls={`club-preview-${c.id}`}
-                    onClick={() => setExpanded(isExpanded ? "__none__" : c.id)}
+                    onClick={() => setExpanded(expanded === c.id ? null : c.id)}
                     className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-hover"
                   >
                     <ClubAvatar name={c.name} category={c.category} logoUrl={c.logoUrl} size={24} />
