@@ -1,0 +1,87 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { CalendarDays, Check, ClipboardList } from "lucide-react";
+import Image from "next/image";
+
+const steps = [
+  { id: "tour-explore", number: "02", title: "Explore clubs.", body: "Browse application-based clubs and see their details, recruitment information, and next steps.", side: "left" },
+  { id: "tour-tracker", number: "03", title: "Track your applications.", body: "Keep deadlines, interviews, and next steps together as you move through each process.", side: "right" },
+  { id: "tour-portal", number: "04", title: "Applicant Portal.", body: "Open and manage club applications in one place.", side: "left" },
+  { id: "tour-calendar", number: "05", title: "Calendar.", body: "Keep recruitment dates and events easy to find in one calendar.", side: "right" },
+] as const;
+
+function DashboardScreenshot() {
+  return <div className="landing-laptop-stage" aria-label="Screenshot of the Quad dashboard">
+    <div className="landing-laptop-frame"><Image src="/landing/dashboard.jpg" alt="Quad dashboard showing app navigation, upcoming dates, applications, and club listings" width={2830} height={1668} sizes="(max-width: 900px) 100vw, 1020px" unoptimized /></div>
+    <div className="landing-laptop-base"><span /></div>
+  </div>;
+}
+
+function ExploreVisual() {
+  return <div className="landing-explore-visual" aria-label="A sample of clubs shown in Explore">
+    <p className="landing-visual-kicker">APPLICATION-BASED CLUBS</p>
+    {[["AE", "AI Entrepreneurship Society at UCLA", "Entrepreneurship"], ["AR", "Art.ificial", "Technology"], ["AC", "AWS Cloud Club at UCLA", "Technology"]].map(([initials, name, category]) => <div key={initials}><span>{initials}</span><b>{name}</b><small>{category}</small></div>)}
+    <a href="/explore">Browse clubs <span aria-hidden="true">→</span></a>
+  </div>;
+}
+
+function TrackerVisual() {
+  return <div className="landing-tracker-visual" aria-label="Application tracker overview">
+    <div className="landing-tracker-heading"><span>TRACKER</span><b>Applications</b></div>
+    <div className="landing-tracker-columns">{[["Saved", "Bruin Quant Traders"], ["Applied", "AI Entrepreneurship Society"], ["Interview", "Art.ificial"]].map(([stage, club], i) => <div key={stage}><p><i className={`stage-${i}`} />{stage}</p><article><b>{club}</b><small>{i === 0 ? "Review application" : i === 1 ? "Next step · Follow up" : "Interview"}</small></article></div>)}</div>
+  </div>;
+}
+
+function PortalVisual() {
+  return <div className="landing-portal-visual" aria-label="Applicant Portal"><ClipboardList size={44} strokeWidth={1.4} /><span>Applicant Portal</span><p>Club applications, organized in one place.</p><div><span>Club application</span><b><Check size={14} /> In progress</b></div></div>;
+}
+
+function CalendarVisual() {
+  return <div className="landing-calendar-visual" aria-label="Calendar with club recruitment dates">
+    <header><CalendarDays size={20} /><b>Calendar</b><span>Month</span></header>
+    <div className="landing-calendar-grid">{["M", "T", "W", "T", "F", "S", "S", ...Array.from({ length: 28 }, (_, i) => String(i + 1))].map((day, i) => <div key={`${day}-${i}`} className={[10, 17, 25].includes(i) ? "has-date" : ""}>{day}{i === 10 && <small>Info session</small>}{i === 25 && <small>Application due</small>}</div>)}</div>
+  </div>;
+}
+
+function Visual({ step }: { step: number }) {
+  if (step === 0) return <ExploreVisual />;
+  if (step === 1) return <TrackerVisual />;
+  if (step === 2) return <PortalVisual />;
+  return <CalendarVisual />;
+}
+
+export function LandingTour({ mode }: { mode: "hero" | "story" }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const [navVisible, setNavVisible] = useState(false);
+  useEffect(() => {
+    if (mode !== "story") return;
+    const elements = root.current?.querySelectorAll<HTMLElement>("[data-tour-step]");
+    if (!elements?.length) return;
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        setActive(Number((entry.target as HTMLElement).dataset.tourStep));
+        setNavVisible(true);
+        entry.target.classList.add("is-visible");
+      }
+    }, { threshold: 0.28 });
+    elements.forEach((el) => io.observe(el));
+    const hero = document.querySelector(".landing-hero");
+    const heroIo = hero ? new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setNavVisible(false); }, { threshold: .05 }) : null;
+    if (hero && heroIo) heroIo.observe(hero);
+    const close = document.querySelector(".landing-close");
+    const endIo = close ? new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setNavVisible(false); }, { threshold: .08 }) : null;
+    if (close && endIo) endIo.observe(close);
+    return () => { io.disconnect(); heroIo?.disconnect(); endIo?.disconnect(); };
+  }, [mode]);
+
+  if (mode === "hero") return <DashboardScreenshot />;
+  return <div className="landing-tour" ref={root}>
+    <nav className={`landing-progress-nav ${navVisible ? "visible" : ""}`} aria-label="Quad product areas">{steps.map((step, i) => <a href={`#${step.id}`} key={step.id} aria-label={`${step.number} ${step.title}`} aria-current={active === i ? "step" : undefined}><span /><small>{step.title.replace(".", "")}</small></a>)}</nav>
+    {steps.map((step, i) => <section id={step.id} data-tour-step={i} key={step.id} className={`landing-story ${step.side === "left" ? "text-left" : "text-right"}`}>
+      <div className="landing-story-visual"><Visual step={i} /></div>
+      <div className="landing-story-copy"><p className="landing-kicker"><span>{step.number}</span> / THE QUAD EXPERIENCE</p><h2>{step.title}</h2><p>{step.body}</p>{i === 0 && <a href="/explore" className="landing-story-link">Explore clubs <span aria-hidden="true">→</span></a>}{i === 2 && <a href="/applications" className="landing-story-link">Open Applicant Portal <span aria-hidden="true">→</span></a>}</div>
+    </section>)}
+  </div>;
+}

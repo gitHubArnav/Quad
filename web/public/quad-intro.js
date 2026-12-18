@@ -16,7 +16,7 @@ html.qi-lock{overflow:hidden}
 #quad-intro.qi-dark{--qi-bg:#141b2c;--qi-fg:#f2f0ea}
 #quad-intro.qi-light{--qi-bg:#f2f0ea;--qi-fg:#141b2c}
 #quad-intro.qi-out{opacity:0;visibility:hidden;pointer-events:none}
-#quad-intro .qi-lockup{--s:min(50vmin,340px);--d:calc(var(--s) / 110);position:relative;width:var(--s);height:var(--s)}
+#quad-intro .qi-lockup{--s:min(50vmin,340px);--d:calc(var(--s) / 110);position:relative;width:var(--s);height:calc(var(--s) + clamp(28px,6vmin,48px) + 22px)}
 #quad-intro .qi-view{position:relative;width:var(--s);height:var(--s);perspective:1400px;animation:qi-bump .45s ease-out 1.3s both,qi-shake .3s linear 1.35s both}
 #quad-intro .qi-tilt,#quad-intro .qi-rig,#quad-intro .qi-tailgrp,#quad-intro .qi-eyegrp{position:absolute;inset:0;transform-style:preserve-3d}
 #quad-intro .qi-tilt{transform:rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg));transition:transform .25s ease-out}
@@ -30,7 +30,7 @@ html.qi-lock{overflow:hidden}
 #quad-intro .qi-blink{transform-box:fill-box;transform-origin:center;animation:qi-blink 2.1s linear 1.5s both}
 #quad-intro .qi-pupil{opacity:0;animation:qi-pupil 2.1s ease-in-out 1.5s both}
 #quad-intro .qi-eyeshadow{opacity:0;filter:blur(calc(var(--s) * .018));animation:qi-sh 2.1s ease-in-out 1.5s both}
-#quad-intro .qi-word{position:absolute;left:5%;top:83%;display:flex;gap:0;perspective:700px;color:var(--qi-fg);font:700 clamp(28px,6vmin,48px)/1 Helvetica,Arial,sans-serif;letter-spacing:-.055em;text-transform:lowercase;white-space:nowrap}
+#quad-intro .qi-word{position:absolute;left:15%;top:calc(var(--s) + 18px);display:flex;gap:0;perspective:700px;color:var(--qi-fg);font:700 clamp(28px,6vmin,48px)/1 Helvetica,Arial,sans-serif;letter-spacing:-.055em;text-transform:lowercase;white-space:nowrap}
 #quad-intro .qi-word span{display:inline-block;transform-origin:50% 100%;animation:qi-letter .8s cubic-bezier(.2,.8,.2,1) both}
 #quad-intro .qi-word span:nth-child(1){animation-delay:4s}
 #quad-intro .qi-word span:nth-child(2){animation-delay:4.08s}

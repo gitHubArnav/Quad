@@ -31,7 +31,8 @@ export function LivePreview({ clubs }: { clubs: ClubSummary[] | null }) {
         return b.rank - a.rank || a.c.name.localeCompare(b.c.name);
       });
   }, [clubs, q, category]);
-  const results = matching.slice(0, 5);
+  // Keep the signed-out preview compact enough to show every club row at once.
+  const results = matching.slice(0, 3);
 
   return (
     <div>
@@ -122,12 +123,10 @@ export function LivePreview({ clubs }: { clubs: ClubSummary[] | null }) {
             </div>
           </div>
         ) : (
-          <p className="mt-4 text-[14px] text-ink-3">
-            Couldn&apos;t load clubs.{" "}
-            <Link href="/explore" className="font-medium text-blue-700 hover:underline">
-              Browse clubs
-            </Link>
-          </p>
+          <div className="landing-preview-unavailable" role="status">
+            <p>Club listings are temporarily unavailable.</p>
+            <Link href="/explore" className="font-medium underline underline-offset-4 hover:text-ink">Browse the directory</Link>
+          </div>
         )}
       </div>
     </div>

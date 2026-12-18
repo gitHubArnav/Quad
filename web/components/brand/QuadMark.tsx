@@ -36,7 +36,6 @@ export function QuadLockup({ mark = 24, twoTone = false, className }: { mark?: n
       >
         quad
       </span>
-      <span className="sr-only">Quad</span>
     </span>
   );
 }
