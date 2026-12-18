@@ -12,7 +12,9 @@ import { Chip } from "@/components/ui/Chip";
 import { Combobox } from "@/components/ui/Combobox";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { AppearanceView } from "@/app/(app)/appearance/appearance-view";
 import { cn } from "@/lib/cn";
+import { DEFAULT_APPEARANCE } from "@/lib/appearance";
 import type { Recommendation } from "@/lib/recommendations";
 import { CLUB_TYPES, DAY_LABELS, GOALS, HOURS_BUCKETS, INTEREST_GROUPS, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
@@ -29,7 +31,7 @@ type Values = {
   availableDays: number[];
 };
 
-const QUESTIONS = ["What year are you?", "What are you studying?", "What are you into?", "What do you want from clubs?", "How much time do you have?"];
+const QUESTIONS = ["What year are you?", "What are you studying?", "What are you into?", "What do you want from clubs?", "How much time do you have?", "Make Quad yours"];
 
 export function firstNameFrom(displayName: string | null, email: string): string | null {
   if (displayName) return displayName.split(" ")[0];
@@ -73,7 +75,8 @@ export function OnboardingFlow({
   recs: Recommendation[];
 }) {
   const router = useRouter();
-  const startStep = edit ? 1 : Math.min(Math.max(profile.onboardingStep, 1), 5);
+  const totalSteps = edit ? 5 : 6;
+  const startStep = edit ? 1 : Math.min(Math.max(profile.onboardingStep, 1), totalSteps);
   const [step, setStep] = useState(startStep);
   const [values, setValues] = useState<Values>({
     year: profile.year,
@@ -91,7 +94,7 @@ export function OnboardingFlow({
   const [overLimit, setOverLimit] = useState(false);
   const [stuck, setStuck] = useState(false);
 
-  const valid = [
+  const valid = step === 6 ? true : [
     Boolean(values.year),
     values.undeclared || values.majors.length > 0,
     values.interests.length >= 3 && values.interests.length <= 8,
@@ -112,20 +115,22 @@ export function OnboardingFlow({
     if (!valid || saving) return;
     setSaving(true);
     setError(false);
-    const res = await completeOnboardingStep({ step, values: stepValues(step), complete: step === 5 });
+    const dataStep = step === 6 ? 5 : step;
+    const completes = step === 6 || (edit && step === 5);
+    const res = await completeOnboardingStep({ step: dataStep, values: stepValues(dataStep), complete: completes });
     setSaving(false);
     if (!res.ok) {
       setError(true);
       return;
     }
-    if (step === 5) {
+    if (completes) {
       router.replace("/onboarding?welcome=1");
       router.refresh();
     } else setStep(step + 1);
   };
 
   const saveAndExit = async () => {
-    if (valid) await completeOnboardingStep({ step, values: stepValues(step) });
+    if (step <= 5 && valid) await completeOnboardingStep({ step, values: stepValues(step) });
     router.push("/for-you");
   };
 
@@ -183,13 +188,13 @@ export function OnboardingFlow({
         <div className="flex h-14 items-center gap-4 px-4 md:px-6">
           <QuadLockup mark={24} />
           <span className="meta ml-auto text-ink-3">
-            Step {step} of 5
+            Step {step} of {totalSteps}
           </span>
           <Button variant="ghost" size="sm" onClick={saveAndExit}>
             Save and exit
           </Button>
         </div>
-        <ProgressBar value={(step / 5) * 100} label="Onboarding progress" className="rounded-none" />
+        <ProgressBar value={(step / totalSteps) * 100} label="Onboarding progress" className="rounded-none" />
       </header>
 
       <main id="main" className="mx-auto max-w-[560px] px-4 pb-40 pt-16">
@@ -298,6 +303,7 @@ export function OnboardingFlow({
                 </div>
               </div>
             )}
+            {step === 6 && <AppearanceView initial={DEFAULT_APPEARANCE} />}
           </div>
         </div>
       </main>
@@ -326,7 +332,7 @@ export function OnboardingFlow({
               </Tooltip>
             ) : (
               <Button variant="primary" size="lg" onClick={next} disabled={!valid} loading={saving}>
-                {step === 5 ? "See my clubs" : "Continue"}
+                {step === 6 ? "Finish setup" : edit && step === 5 ? "See my clubs" : "Continue"}
               </Button>
             )}
           </div>

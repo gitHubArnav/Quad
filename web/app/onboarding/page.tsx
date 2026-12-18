@@ -15,6 +15,7 @@ async function Onboarding({ searchParams }: { searchParams: Promise<Record<strin
   if (!viewer) redirect("/login?next=/onboarding");
   if (!viewer.profile) redirect("/login");
   const sp = await searchParams;
+  if (viewer.profile.onboardingCompletedAt && sp.edit !== "1" && sp.welcome !== "1") redirect("/for-you");
   const welcome = sp.welcome === "1" && Boolean(viewer.profile.onboardingCompletedAt);
   const edit = sp.edit === "1";
   const majors = [...new Set([...(await getMajorsList()), ...MAJORS.map((m) => m.name)])].filter((m) => m !== "Undeclared").sort();
