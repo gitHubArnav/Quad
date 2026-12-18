@@ -58,7 +58,7 @@ export function LivePreview({ clubs }: { clubs: ClubSummary[] | null }) {
                     onClick={() => setExpanded(isExpanded ? "__none__" : c.id)}
                     className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-hover"
                   >
-                    <ClubAvatar name={c.name} category={c.category} logoUrl={c.logoUrl} size={28} />
+                    <ClubAvatar name={c.name} category={c.category} logoUrl={c.logoUrl} size={24} />
                     <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">{c.name}</span>
                     <span className="meta hidden shrink-0 text-ink-3 sm:inline">{c.category}</span>
                     <ChevronDown size={16} aria-hidden="true" className={cn("shrink-0 text-ink-3 transition-transform duration-200", isExpanded && "rotate-180")} />
@@ -67,7 +67,7 @@ export function LivePreview({ clubs }: { clubs: ClubSummary[] | null }) {
                     <div className="min-h-0 overflow-hidden">
                       <div className="flex gap-4 bg-surface-hover px-4 py-4">
                         <div className="relative size-[72px] shrink-0">
-                          <ClubAvatar name={c.name} category={c.category} logoUrl={c.logoUrl} size={72} />
+                          <ClubAvatar name={c.name} category={c.category} logoUrl={c.logoUrl} size={64} />
                           <span className="landing-dither-burst" aria-hidden="true" />
                         </div>
                         <div className="min-w-0 flex-1">
