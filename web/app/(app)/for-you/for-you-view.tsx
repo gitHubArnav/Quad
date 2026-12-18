@@ -8,10 +8,11 @@ import { SectionHeader, SectionLink } from "@/components/quad/ClubBits";
 import { FeedItem } from "@/components/quad/ClubRow";
 import { EventRow } from "@/components/quad/EventRow";
 import { PageHeader } from "@/components/quad/PageHeader";
+import { QuadLockup } from "@/components/brand/QuadMark";
 import { TrackerCard, nextAction } from "@/components/quad/TrackerCard";
 import { useUserState } from "@/components/quad/UserState";
-import { Button, ButtonLink, buttonClass } from "@/components/ui/Button";
-import { ProgressBar, Skeleton } from "@/components/ui/Bits";
+import { Button, ButtonLink, buttonClass, Spinner } from "@/components/ui/Button";
+import { ProgressBar } from "@/components/ui/Bits";
 import { IconButton } from "@/components/ui/IconButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { CountdownChip, STAGE_COLORS, STAGE_LABELS, StatusPill } from "@/components/ui/Status";
@@ -331,40 +332,11 @@ export function ForYouView({
 
 export function ForYouSkeleton() {
   return (
-    <div aria-busy="true">
-      <Skeleton className="h-9 w-72" />
-      <Skeleton className="mt-2 h-4 w-56" />
-      <div className="mt-8 grid min-w-0 gap-10 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:gap-8">
-        <div className="grid gap-10">
-          <div>
-            <Skeleton className="h-6 w-24" />
-            <div className="ledger mt-3">
-              {Array.from({ length: 3 }, (_, i) => (
-                <div key={i} className="flex h-14 items-center gap-3 px-4">
-                  <Skeleton className="h-10 w-12" />
-                  <Skeleton className="h-4 flex-1" />
-                </div>
-              ))}
-            </div>
-          </div>
-          <div>
-            <Skeleton className="h-6 w-24" />
-            <div className="ledger mt-3">
-              {Array.from({ length: 4 }, (_, i) => (
-                <div key={i} className="flex h-24 items-center gap-3 px-4">
-                  <Skeleton className="size-12" />
-                  <Skeleton className="h-4 flex-1" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="hidden min-w-0 2xl:block">
-          <Skeleton className="h-6 w-28" />
-          <Skeleton className="mt-3 h-2 w-full" />
-          <Skeleton className="mt-4 h-24 w-full" />
-          <Skeleton className="mt-2 h-24 w-full" />
-        </div>
+    <div role="status" aria-live="polite" aria-busy="true" className="flex min-h-[55vh] flex-col items-center justify-center text-center">
+      <QuadLockup mark={40} className="text-ink" />
+      <div className="mt-6 flex items-center gap-2 text-ink-3">
+        <Spinner className="text-ink-3" />
+        <span className="text-[14px]">Loading your recommendations…</span>
       </div>
     </div>
   );
