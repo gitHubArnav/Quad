@@ -42,7 +42,6 @@ export function tierFor(score: number): 1 | 2 | 3 | 4 {
   return 1;
 }
 
-export const TIER_LABEL: Record<number, string> = { 4: "Strong match", 3: "Good match", 2: "Some overlap", 1: "" };
 
 /** Deterministic, explainable score (Part 10.3). Pure. */
 export function scoreClub(profile: ScoringProfile, club: ScoringClub, signals: Signals): Score {

@@ -5,7 +5,6 @@ import { cn } from "@/lib/cn";
 import { useNow } from "@/components/ui/useNow";
 import { Badge } from "@/components/ui/Status";
 import { getRecruitmentStatus, type RecruitmentStatusKind } from "@/lib/recruitment";
-import { TIER_LABEL } from "@/lib/recommendations";
 import type { CycleSummary } from "@/lib/types";
 
 const CATEGORY_COLORS: Record<string, [string, string]> = {
@@ -67,9 +66,8 @@ export function ClubAvatar({ name, category, logoUrl, size = 40, className }: { 
 
 /** Four squares echoing the Quad grid. No percentages (Part 7.2). */
 export function MatchMeter({ tier, animate = false, className }: { tier: number; animate?: boolean; className?: string }) {
-  const label = TIER_LABEL[tier] ?? "";
   return (
-    <span className={cn("inline-flex items-center gap-2", className)} aria-label={`${label}: ${tier} of 4`} role="img">
+    <span className={cn("inline-flex items-center", className)} aria-label={`Match strength: ${tier} of 4`} role="img">
       <span className="inline-flex gap-[3px]" aria-hidden="true">
         {[1, 2, 3, 4].map((i) => (
           <span
@@ -78,9 +76,6 @@ export function MatchMeter({ tier, animate = false, className }: { tier: number;
             style={animate && i <= tier ? { animation: `quad-fill var(--dur-base) var(--ease) both`, animationDelay: `${(i - 1) * 60}ms` } : undefined}
           />
         ))}
-      </span>
-      <span className="label text-ink-2" aria-hidden="true">
-        {label}
       </span>
     </span>
   );
