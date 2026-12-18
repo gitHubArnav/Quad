@@ -11,6 +11,7 @@ import {
   Search,
   Shield,
   Sparkle,
+  SunMoon,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -308,6 +309,7 @@ function Sidebar({
           align="start"
           items={[
             { label: "Profile", onSelect: () => router.push("/profile") },
+            { label: "Appearance", onSelect: () => router.push("/appearance"), icon: <SunMoon size={16} strokeWidth={1.75} /> },
             { label: "Settings", onSelect: () => router.push("/settings") },
             { type: "divider" },
             {
@@ -344,6 +346,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/tracker": "Tracker",
   "/calendar": "Calendar",
   "/profile": "Profile",
+  "/appearance": "Appearance",
   "/settings": "Settings",
   "/admin": "Admin",
 };
@@ -411,6 +414,7 @@ function TopBar({ scrolled, sync, onSearch, user }: { scrolled: boolean; sync: S
           label="Account"
           items={[
             { label: "Profile", onSelect: () => router.push("/profile") },
+            { label: "Appearance", onSelect: () => router.push("/appearance"), icon: <SunMoon size={16} strokeWidth={1.75} /> },
             { label: "Settings", onSelect: () => router.push("/settings") },
             ...(user.isAdmin ? [{ label: "Admin", onSelect: () => router.push("/admin") }] : []),
             { type: "divider" as const },

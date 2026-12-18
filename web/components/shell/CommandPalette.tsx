@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, CalendarDays, ClipboardList, Compass, Download, KanbanSquare, Plus, RefreshCw, Search, Settings, Sparkle, User, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardList, Compass, Download, KanbanSquare, Plus, RefreshCw, Search, Settings, Sparkle, User, SlidersHorizontal, SunMoon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "@/components/ui/Dialog";
@@ -73,6 +73,7 @@ export function CommandPalette({
       { key: "p-tr", group: "Pages", label: "Tracker", icon: <KanbanSquare size={16} strokeWidth={1.75} />, run: () => go("/tracker") },
       { key: "p-ca", group: "Pages", label: "Calendar", icon: <CalendarDays size={16} strokeWidth={1.75} />, run: () => go("/calendar") },
       { key: "p-pr", group: "Pages", label: "Profile", icon: <User size={16} strokeWidth={1.75} />, run: () => go("/profile") },
+      { key: "p-apr", group: "Pages", label: "Appearance", icon: <SunMoon size={16} strokeWidth={1.75} />, run: () => go("/appearance") },
       { key: "p-se", group: "Pages", label: "Settings", icon: <Settings size={16} strokeWidth={1.75} />, run: () => go("/settings") },
     ].filter((p) => matchRank(query, [p.label]) >= 0);
     const actions: Row[] = [

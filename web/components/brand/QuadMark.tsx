@@ -2,23 +2,24 @@ import Image from "next/image";
 import { env } from "@/lib/env";
 import { cn } from "@/lib/cn";
 
-/** Official supplied Quad mark; the browser selects the matching theme before paint. */
+/** Official supplied Quad mark; explicit appearance choices override the OS theme. */
 export function QuadMark({ size = 24, twoTone = false, className, title = "Quad" }: { size?: number; twoTone?: boolean; className?: string; title?: string | null }) {
+  const lightSrc = twoTone ? "/brand/quad-logo-transparent.png" : "/brand/quad-logo-light.png";
+  const imageProps = {
+    width: size,
+    height: size,
+    alt: title ?? "",
+    "aria-hidden": title ? undefined : true,
+    className: "block shrink-0",
+    style: { width: size, height: size, objectFit: "contain" as const },
+    loading: "eager" as const,
+    fetchPriority: "high" as const,
+    unoptimized: true,
+  };
   return (
     <picture className={cn("inline-flex shrink-0", className)}>
-      <source media="(prefers-color-scheme: dark)" srcSet="/brand/quad-logo-dark.png" />
-      <Image
-        src={twoTone ? "/brand/quad-logo-transparent.png" : "/brand/quad-logo-light.png"}
-        width={size}
-        height={size}
-        alt={title ?? ""}
-        aria-hidden={title ? undefined : true}
-        className="block shrink-0"
-        style={{ width: size, height: size, objectFit: "contain" }}
-        loading="eager"
-        fetchPriority="high"
-        unoptimized
-      />
+      <Image src={lightSrc} {...imageProps} className="quad-mark-light block shrink-0" />
+      <Image src="/brand/quad-logo-dark.png" {...imageProps} className="quad-mark-dark hidden shrink-0" />
     </picture>
   );
 }

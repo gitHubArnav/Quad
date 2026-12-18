@@ -74,10 +74,77 @@
 
   --hover-tint: rgba(19, 27, 44, 0.05);
   --scrim: rgba(19, 27, 44, 0.24);
+  --ui-font: Arial, Helvetica, sans-serif;
+  --mono-font: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-scale: 1;
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] .quad-mark-light { display: none; }
+:root[data-theme="dark"] .quad-mark-dark { display: block; }
+:root[data-theme="light"] .quad-mark-light { display: block; }
+:root[data-theme="light"] .quad-mark-dark { display: none; }
+:root[data-font="geist"] { --ui-font: var(--font-geist), Arial, sans-serif; }
+:root[data-font="dm-sans"] { --ui-font: var(--font-dm-sans), Arial, sans-serif; }
+:root[data-font="ibm-plex"] { --ui-font: var(--font-ibm-plex-sans), Arial, sans-serif; }
+:root[data-font="geist-mono"] { --ui-font: var(--font-geist-mono), ui-monospace, monospace; }
+:root[data-font-size="small"] { --font-scale: 0.94; font-size: 15px; }
+:root[data-font-size="standard"] { --font-scale: 1; font-size: 16px; }
+:root[data-font-size="large"] { --font-scale: 1.12; font-size: 18px; }
+
+:root[data-theme="dark"] {
+  --paper: #111827;
+  --surface: #192233;
+  --surface-sunken: #202b3d;
+  --surface-hover: #222e41;
+  --rule: #354154;
+  --rule-strong: #526075;
+  --ink: #f4f2ec;
+  --ink-2: #d0d4dc;
+  --ink-3: #a7afbd;
+  --ink-4: #858fa0;
+  --blue-900: #d3e5f8;
+  --blue-700: #9fc5ed;
+  --blue-600: #78aee2;
+  --blue-500: #5f9bd7;
+  --blue-200: #2a4665;
+  --blue-100: #20364f;
+  --blue-50: #1b2d43;
+  --gold-500: #e5ae2b;
+  --gold-700: #f1cb70;
+  --gold-100: #453718;
+  --success-700: #8ed0a6;
+  --success-100: #203b2d;
+  --danger-700: #ef9c8c;
+  --danger-100: #472c2a;
+  --stage-interested: #a7afbd;
+  --stage-applied: #78aee2;
+  --stage-coffee-chat: #b6a8f0;
+  --stage-interview: #e5ae2b;
+  --stage-accepted: #8ed0a6;
+  --stage-waitlisted: #e4ad72;
+  --stage-rejected: #ef9c8c;
+  --stage-withdrawn: #858fa0;
+  --stage-attended: #78aee2;
+  --stage-member: #8ed0a6;
+  --event-info-session: #78aee2;
+  --event-general-meeting: #8ab9a1;
+  --event-coffee-chat: #b6a8f0;
+  --event-interview: #e5ae2b;
+  --event-deadline: #ef9c8c;
+  --event-recruitment: #6eb8c3;
+  --event-personal: #c0c7d2;
+  --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.24), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --shadow-drawer: 0 0 0 1px rgba(255, 255, 255, 0.06), -16px 0 40px rgba(0, 0, 0, 0.3);
+  --shadow-primary: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --hover-tint: rgba(255, 255, 255, 0.07);
+  --scrim: rgba(0, 0, 0, 0.5);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root[data-theme="system"] {
     --paper: #111827;
     --surface: #192233;
     --surface-sunken: #202b3d;
@@ -167,9 +234,9 @@
   --color-scrim: var(--scrim);
   --color-white: #ffffff;
 
-  --font-ui: Arial, Helvetica, sans-serif;
+  --font-ui: var(--ui-font);
   --font-display: Georgia, "Times New Roman", serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: var(--mono-font);
   --font-sans: var(--font-ui);
 
   --radius-xs: var(--radius-xs);
@@ -458,26 +525,87 @@
 }
 
 
-/* The supplied mark is animated only in the public landing header. */
-.logo-reveal {
-  transform-origin: 30% 70%;
-  animation: quad-logo-reveal 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+:root[data-theme="system"] .quad-mark-light { display: block; }
+:root[data-theme="system"] .quad-mark-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .quad-mark-light { display: none; }
+  :root[data-theme="system"] .quad-mark-dark { display: block; }
 }
 
-@keyframes quad-logo-reveal {
-  from { opacity: 0; transform: translateY(5px) scale(0.94); clip-path: inset(0 100% 0 0 round 4px); }
-  to { opacity: 1; transform: translateY(0) scale(1); clip-path: inset(0 0 0 0 round 4px); }
+/* The brand reveal runs once on each fresh page load. */
+.quad-intro {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--paper);
+  pointer-events: none;
+  animation: quad-intro-exit 420ms ease 1.75s both;
 }
-
+.quad-intro-lockup { display: grid; justify-items: center; gap: 8px; }
+.quad-intro-mark {
+  position: relative;
+  width: min(240px, 58vw);
+  aspect-ratio: 1;
+  animation: quad-mark-arrive 720ms cubic-bezier(.18,.78,.25,1) both;
+}
+.quad-intro-mark picture, .quad-intro-mark img { width: 100% !important; height: 100% !important; }
+.quad-intro-mask, .quad-intro-eye {
+  position: absolute;
+  left: 32.8%;
+  top: 32.8%;
+  width: 16%;
+  aspect-ratio: 1;
+  border-radius: 15%;
+}
+.quad-intro-mask { background: var(--paper); }
+.quad-intro-eye {
+  background: var(--gold-500);
+  animation: quad-eye-scan 980ms cubic-bezier(.45,0,.2,1) 520ms both;
+}
+.quad-intro-word {
+  color: var(--ink);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.055em;
+  opacity: 0;
+  animation: quad-word-arrive 360ms ease 980ms both;
+}
+@keyframes quad-mark-arrive {
+  from { opacity: 0; transform: translateY(22px) scale(.66); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes quad-eye-scan {
+  0% { transform: translate(62px, 38px) scale(.35); }
+  34% { transform: translate(-5px, -7px) scale(1.15); }
+  68% { transform: translate(18px, 2px) scale(.9); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+@keyframes quad-word-arrive {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes quad-intro-exit {
+  to { opacity: 0; visibility: hidden; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .logo-reveal { animation: none; }
+  .quad-intro { display: none; animation: none; }
 }
+
+/* Keep the action fills dark enough for their white button labels. */
+:root[data-theme="dark"] .bg-blue-600 { background-color: #285f92; }
+:root[data-theme="dark"] .bg-blue-700 { background-color: #1e4e82; }
+:root[data-theme="dark"] .bg-blue-900 { background-color: #102a47; }
+:root[data-theme="dark"] .hover\:bg-blue-700:hover { background-color: #163b63; }
+:root[data-theme="dark"] .active\:bg-blue-900:active { background-color: #102a47; }
 
 @media (prefers-color-scheme: dark) {
-  /* Keep the action fills dark enough for their white button labels. */
-  .bg-blue-600 { background-color: #285f92; }
-  .bg-blue-700 { background-color: #1e4e82; }
-  .bg-blue-900 { background-color: #102a47; }
-  .hover\:bg-blue-700:hover { background-color: #163b63; }
-  .active\:bg-blue-900:active { background-color: #102a47; }
+  :root[data-theme="system"] .bg-blue-600 { background-color: #285f92; }
+  :root[data-theme="system"] .bg-blue-700 { background-color: #1e4e82; }
+  :root[data-theme="system"] .bg-blue-900 { background-color: #102a47; }
+  :root[data-theme="system"] .hover\:bg-blue-700:hover { background-color: #163b63; }
+  :root[data-theme="system"] .active\:bg-blue-900:active { background-color: #102a47; }
 }
