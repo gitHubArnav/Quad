@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Check, ClipboardList } from "lucide-react";
+import { CalendarDays, ClipboardList } from "lucide-react";
 import Image from "next/image";
+import { ApplicationProgress } from "@/components/applications/ApplicationProgress";
 
 const steps = [
   { id: "tour-explore", number: "02", title: "Explore clubs.", body: "Browse application-based clubs and see their details, recruitment information, and next steps.", side: "left" },
@@ -34,14 +35,27 @@ function TrackerVisual() {
 }
 
 function PortalVisual() {
-  return <div className="landing-portal-visual" aria-label="Applicant Portal"><ClipboardList size={44} strokeWidth={1.4} /><span>Applicant Portal</span><p>Club applications, organized in one place.</p><div><span>Club application</span><b><Check size={14} /> In progress</b></div></div>;
+  return <div className="landing-portal-visual" aria-label="Preview of Quad’s Applicant Portal">
+    <aside><p>APPLICATION MENU</p><span>Overview</span><span>Tracked clubs</span><b>My applications</b></aside>
+    <div className="landing-portal-main">
+      <header><ClipboardList size={22} strokeWidth={1.6} /><div><h3>Applicant Portal</h3><p>Your applications, together.</p></div></header>
+      <div className="landing-portal-summary"><article><small>IN PROGRESS</small><b>2</b><span>Drafts to continue</span></article><article><small>SUBMITTED</small><b>1</b><span>Sent to clubs</span></article></div>
+      <section><p className="landing-portal-section-title">MY APPLICATIONS</p><article className="landing-portal-application"><div><small>ENTREPRENEURSHIP</small><b>AI Entrepreneurship Society at UCLA</b><span>Draft · 2 essay prompts</span></div><ApplicationProgress required={3} completed={2} className="landing-portal-progress" /></article></section>
+    </div>
+  </div>;
 }
 
 function CalendarVisual() {
-  const events: Record<number, string> = { 10: "Info session", 25: "Application due", 32: "Coffee chat" };
-  return <div className="landing-calendar-visual" aria-label="Calendar with club recruitment dates">
-    <header><CalendarDays size={20} /><b>Calendar</b><span>Month</span></header>
-    <div className="landing-calendar-grid">{["M", "T", "W", "T", "F", "S", "S", ...Array.from({ length: 28 }, (_, i) => String(i + 1))].map((day, i) => <div key={`${day}-${i}`} className={events[i] ? "has-date" : ""}>{day}{events[i] && <small>{events[i]}</small>}</div>)}</div>
+  const events: Record<number, { title: string; club: string; color: string }> = {
+    10: { title: "Info session", club: "AI Entrep.", color: "club-a" },
+    25: { title: "Application due", club: "Art.ificial", color: "club-b" },
+    32: { title: "Coffee chat", club: "Bruin Quant", color: "club-c" },
+    34: { title: "Interview", club: "AWS Cloud", color: "club-d" },
+  };
+  return <div className="landing-calendar-visual" aria-label="Calendar preview with color-coded dates for four club applications">
+    <header><CalendarDays size={20} /><b>Calendar</b><span>4 clubs</span></header>
+    <div className="landing-calendar-grid">{["M", "T", "W", "T", "F", "S", "S", ...Array.from({ length: 28 }, (_, i) => String(i + 1))].map((day, i) => { const event = events[i]; return <div key={`${day}-${i}`} className={event ? `has-date ${event.color}` : ""}>{day}{event && <><small>{event.title}</small><span className="landing-calendar-club">{event.club}</span></>}</div>; })}</div>
+    <div className="landing-calendar-legend" aria-hidden="true"><span className="club-a">AI Entrepreneurship</span><span className="club-b">Art.ificial</span><span className="club-c">Bruin Quant</span><span className="club-d">AWS Cloud</span></div>
   </div>;
 }
 

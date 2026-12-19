@@ -38,7 +38,7 @@ export default function LandingPage() {
           <div className="landing-hero-copy">
             <p className="landing-kicker">A better way to find your next club</p>
             <h1 id="landing-title">Your next club is already <em>recruiting.</em></h1>
-            <p className="landing-lede">Every UCLA club in one place, with recruitment dates, your applications, and a calendar that keeps itself up to date.</p>
+            <p className="landing-lede">Your clubs in one place, with recruitment dates, your applications, and a calendar that keeps itself up to date.</p>
             <div className="landing-actions">
               <a className="landing-pill landing-pill-primary" href="/login">Sign in</a>
               <a className="landing-pill landing-pill-secondary" href="/explore">Browse clubs</a>

@@ -13,7 +13,7 @@ const ibmPlexSans = IBM_Plex_Sans({ subsets: ["latin"], variable: "--font-ibm-pl
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl),
   title: { default: "Quad · UCLA clubs", template: "%s · Quad" },
-  description: "Every UCLA club in one place, with recruitment dates, your applications and a calendar that keeps itself up to date.",
+  description: "Your clubs in one place, with recruitment dates, your applications and a calendar that keeps itself up to date.",
   openGraph: { title: "Quad", description: "Find your people. Find your place.", siteName: "Quad", type: "website" },
   icons: {
     icon: [
