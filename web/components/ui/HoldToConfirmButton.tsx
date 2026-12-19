@@ -73,7 +73,7 @@ export function HoldToConfirmButton({
     <div className="grid justify-items-end gap-1">
       <Button
         type="button"
-        variant={tone}
+        variant={tone === "danger" ? "danger" : "ghost"}
         disabled={disabled || loading}
         loading={loading}
         aria-label={`${children}. Press and hold to confirm.`}
@@ -98,12 +98,12 @@ export function HoldToConfirmButton({
           }
         }}
         onBlur={() => stop(true)}
-        className="relative overflow-hidden"
+        className={tone === "primary" ? "relative overflow-hidden border border-green-300 bg-green-100 text-green-900 hover:bg-green-200 active:bg-green-200" : "relative overflow-hidden"}
       >
         <span className="relative">{children}</span>
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 flex items-center justify-center text-white ${tone === "danger" ? "bg-[#b42318]" : "bg-blue-700"}`}
+          className={`pointer-events-none absolute inset-0 flex items-center justify-center text-white ${tone === "danger" ? "bg-[#b42318]" : "bg-green-800"}`}
           style={{ clipPath: `inset(0 ${(1 - progress) * 100}% 0 0)` }}
         >
           {children}
