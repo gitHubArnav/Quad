@@ -1,4 +1,4 @@
-import { getRecruitmentStatus, nextDeadline, type RecruitmentStatusKind } from "./recruitment";
+import { getRecruitmentStatus, nextDeadline } from "./recruitment";
 import { MAJOR_BY_NAME } from "./taxonomy";
 import type { ClubSummary } from "./types";
 import { matchRank } from "./search";
@@ -8,18 +8,18 @@ export type ExploreFilters = {
   cat: string;
   major: string;
   interests: string[];
-  day: number[];
-  status: RecruitmentStatusKind[];
+  status: ExploreStatus[];
   mem: string[];
-  grad: boolean;
   sort: "match" | "deadline" | "az";
 };
 
 export const MEMBER_FILTERS = [
   { key: "undergraduate", label: "Undergraduate" },
-  { key: "graduate", label: "Graduate" },
   { key: "both", label: "Both" },
 ] as const;
+
+export type ExploreStatus = "open_now" | "closed";
+export const EXPLORE_STATUS_LABELS: Record<ExploreStatus, string> = { open_now: "Open", closed: "Closed" };
 
 export const SORTS = [
   { key: "match", label: "Best match" },
@@ -35,7 +35,7 @@ export function clubMatchesMajor(club: ClubSummary, major: string): boolean {
 }
 
 export function activeFilterCount(f: ExploreFilters): number {
-  return (f.major ? 1 : 0) + f.interests.length + f.day.length + f.status.length + f.mem.length + (f.grad ? 1 : 0);
+  return (f.major ? 1 : 0) + f.interests.length + f.status.length + f.mem.length;
 }
 
 /**
@@ -52,10 +52,13 @@ export function applyFilters(
     if (ignore !== "cat" && f.cat && c.category !== f.cat) return false;
     if (f.major && !clubMatchesMajor(c, f.major)) return false;
     if (f.interests.length && !f.interests.some((i) => c.tags.includes(i))) return false;
-    if (f.day.length && !c.meetingDays.some((d) => f.day.includes(d))) return false;
     if (f.mem.length && !f.mem.includes(c.memberType)) return false;
-    if (!f.mem.length && !f.grad && ctx.excludeGradByDefault && c.memberType === "graduate") return false;
-    if (f.status.length && !f.status.includes(getRecruitmentStatus(c.cycles, ctx.now).kind)) return false;
+    if (!f.mem.length && ctx.excludeGradByDefault && c.memberType === "graduate") return false;
+    if (f.status.length) {
+      const kind = getRecruitmentStatus(c.cycles, ctx.now).kind;
+      const status = kind === "opens_soon" ? "closed" : kind;
+      if (status === "not_listed" || !f.status.includes(status)) return false;
+    }
     if (f.q && matchRank(f.q, [c.name, c.category, ...c.tags, ...c.majors, c.shortDescription ?? ""]) < 0) return false;
     return true;
   });
@@ -86,10 +89,8 @@ export function parseFilters(params: URLSearchParams, signedIn: boolean): Explor
     cat: params.get("cat") ?? "",
     major: params.get("major") ?? "",
     interests: LIST(params.get("int")),
-    day: LIST(params.get("day")).map(Number).filter((n) => n >= 1 && n <= 7),
-    status: LIST(params.get("status")) as RecruitmentStatusKind[],
-    mem: LIST(params.get("mem")),
-    grad: params.get("grad") === "1",
+    status: [...new Set(LIST(params.get("status")).map((s) => s === "opens_soon" ? "closed" : s))].filter((s): s is ExploreStatus => s === "open_now" || s === "closed"),
+    mem: LIST(params.get("mem")).filter((s) => MEMBER_FILTERS.some((option) => option.key === s)),
     sort: validSort,
   };
 }
@@ -100,10 +101,8 @@ export function serializeFilters(f: ExploreFilters, view: string, signedIn: bool
   if (f.cat) p.set("cat", f.cat);
   if (f.major) p.set("major", f.major);
   if (f.interests.length) p.set("int", f.interests.join(","));
-  if (f.day.length) p.set("day", f.day.join(","));
   if (f.status.length) p.set("status", f.status.join(","));
   if (f.mem.length) p.set("mem", f.mem.join(","));
-  if (f.grad) p.set("grad", "1");
   if (f.sort !== (signedIn ? "match" : "az")) p.set("sort", f.sort);
   if (view === "grid") p.set("view", "grid");
   return p.toString();

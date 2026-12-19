@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Chip, RemovableChip } from "@/components/ui/Chip";
 import { Combobox } from "@/components/ui/Combobox";
 import { Dialog } from "@/components/ui/Dialog";
-import { controlClass, Toggle } from "@/components/ui/Field";
+import { controlClass } from "@/components/ui/Field";
 import { Popover } from "@/components/ui/Menu";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Skeleton } from "@/components/ui/Bits";
@@ -17,6 +17,7 @@ import { useNow } from "@/components/ui/useNow";
 import { cn } from "@/lib/cn";
 import {
   MEMBER_FILTERS,
+  EXPLORE_STATUS_LABELS,
   SORTS,
   activeFilterCount,
   applyFilters,
@@ -24,8 +25,7 @@ import {
   serializeFilters,
   type ExploreFilters,
 } from "@/lib/explore";
-import { STATUS_FILTER_LABELS, type RecruitmentStatusKind } from "@/lib/recruitment";
-import { DAY_LABELS, QUAD_CATEGORIES, TAG_LABELS } from "@/lib/taxonomy";
+import { QUAD_CATEGORIES, TAG_LABELS } from "@/lib/taxonomy";
 import type { ClubSummary } from "@/lib/types";
 
 const PAGE = 30;
@@ -129,7 +129,7 @@ export function ExploreView({
   }, [clubs]);
 
   const nActive = activeFilterCount(filters);
-  const clearAll = () => update({ q: "", cat: "", major: "", interests: [], day: [], status: [], mem: [], grad: false });
+  const clearAll = () => update({ q: "", cat: "", major: "", interests: [], status: [], mem: [] });
   const total = clubs.length;
   const countLabel = results.length === total ? `${total} clubs` : `${results.length} of ${total} clubs`;
   const tokenCount = activeFilterCount(filters);
@@ -219,7 +219,7 @@ export function ExploreView({
                   interestOptions={interestOptions}
                   footer={
                     <>
-                      <Button variant="ghost" onClick={() => update({ major: "", interests: [], day: [], status: [], mem: [], grad: false })}>
+                      <Button variant="ghost" onClick={() => update({ major: "", interests: [], status: [], mem: [] })}>
                         Clear
                       </Button>
                       <Button variant="primary" onClick={close}>
@@ -347,13 +347,11 @@ function FilterTokens({ filters: f, update }: { filters: ExploreFilters; update:
   const out: React.ReactNode[] = [];
   if (f.major) out.push(<RemovableChip key="major" label={f.major} onRemove={() => update({ major: "" })}>{f.major}</RemovableChip>);
   for (const i of f.interests) out.push(<RemovableChip key={`i-${i}`} label={TAG_LABELS[i] ?? i} onRemove={() => update({ interests: f.interests.filter((x) => x !== i) })}>{TAG_LABELS[i] ?? i}</RemovableChip>);
-  for (const d of f.day) out.push(<RemovableChip key={`d-${d}`} label={DAY_LABELS[d - 1]} onRemove={() => update({ day: f.day.filter((x) => x !== d) })}>{DAY_LABELS[d - 1]}</RemovableChip>);
-  for (const s of f.status) out.push(<RemovableChip key={`s-${s}`} label={STATUS_FILTER_LABELS[s]} onRemove={() => update({ status: f.status.filter((x) => x !== s) })}>{STATUS_FILTER_LABELS[s]}</RemovableChip>);
+  for (const s of f.status) out.push(<RemovableChip key={`s-${s}`} label={EXPLORE_STATUS_LABELS[s]} onRemove={() => update({ status: f.status.filter((x) => x !== s) })}>{EXPLORE_STATUS_LABELS[s]}</RemovableChip>);
   for (const m of f.mem) {
     const l = MEMBER_FILTERS.find((x) => x.key === m)?.label ?? m;
     out.push(<RemovableChip key={`m-${m}`} label={l} onRemove={() => update({ mem: f.mem.filter((x) => x !== m) })}>{l}</RemovableChip>);
   }
-  if (f.grad) out.push(<RemovableChip key="grad" label="Graduate-only included" onRemove={() => update({ grad: false })}>Graduate-only included</RemovableChip>);
   return <>{out}</>;
 }
 
@@ -413,17 +411,10 @@ function FiltersPanel({
             ))}
           </FilterSection>
         )}
-        <FilterSection label="Meeting day">
-          {DAY_LABELS.map((d, i) => (
-            <Chip key={d} selected={filters.day.includes(i + 1)} onClick={() => onChange({ day: toggle(filters.day, i + 1) })}>
-              {d}
-            </Chip>
-          ))}
-        </FilterSection>
         <FilterSection label="Recruitment status">
-          {(Object.keys(STATUS_FILTER_LABELS) as RecruitmentStatusKind[]).map((s) => (
+          {(["open_now", "closed"] as const).map((s) => (
             <Chip key={s} selected={filters.status.includes(s)} onClick={() => onChange({ status: toggle(filters.status, s) })}>
-              {STATUS_FILTER_LABELS[s]}
+              {EXPLORE_STATUS_LABELS[s]}
             </Chip>
           ))}
         </FilterSection>
@@ -433,10 +424,6 @@ function FiltersPanel({
               {s.label}
             </Chip>
           ))}
-          <label className="mt-1 flex w-full items-center justify-between gap-3 text-[14px] text-ink-2">
-            Include graduate-only clubs
-            <Toggle label="Include graduate-only clubs" checked={filters.grad} onChange={(v) => onChange({ grad: v })} />
-          </label>
         </FilterSection>
       </div>
       <div className="flex shrink-0 justify-end gap-2 border-t border-rule px-4 py-3">{footer}</div>
@@ -476,7 +463,7 @@ function MobileFilters({
           onChange={(p) => setDraft((d) => ({ ...d, ...p }))}
           footer={
             <>
-              <Button variant="ghost" onClick={() => setDraft((d) => ({ ...d, major: "", interests: [], day: [], status: [], mem: [], grad: false }))}>
+              <Button variant="ghost" onClick={() => setDraft((d) => ({ ...d, major: "", interests: [], status: [], mem: [] }))}>
                 Clear
               </Button>
               <Button variant="primary" onClick={() => onApply(draft)}>
