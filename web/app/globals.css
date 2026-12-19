@@ -822,3 +822,98 @@ body:has(.landing-wrap) > div > footer a { color: var(--ink-3); text-decoration:
 
 .landing-tour.skip-reveal .landing-story-visual, .landing-tour.skip-reveal .landing-story-copy { opacity: 1; transform: none; transition: none; }
 @media (prefers-reduced-motion: reduce) { .landing-demo-autoplay .landing-demo-screen { animation: none; } }
+
+/* Page-specific elevation */
+:root {
+  --depth-edge: color-mix(in srgb, var(--rule-strong) 75%, var(--ink-3));
+  --depth-shadow: rgba(19, 27, 44, .16);
+  --depth-glint: rgba(255, 255, 255, .48);
+  --depth-card: inset 0 1px 0 var(--depth-glint), 0 3px 0 color-mix(in srgb, var(--rule-strong) 65%, transparent), 0 9px 18px var(--depth-shadow);
+}
+:root[data-theme="dark"] {
+  --depth-edge: #46546b;
+  --depth-shadow: rgba(0, 0, 0, .32);
+  --depth-glint: rgba(255, 255, 255, .12);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --depth-edge: #46546b;
+    --depth-shadow: rgba(0, 0, 0, .32);
+    --depth-glint: rgba(255, 255, 255, .12);
+  }
+}
+
+/* Dashboard: lift upcoming dates and application cards above the page. */
+[data-quad-page="for-you"] .ledger,
+[data-quad-page="for-you"] .rounded-md.bg-surface {
+  border-color: var(--depth-edge);
+  box-shadow: var(--depth-card);
+}
+[data-quad-page="for-you"] section[aria-labelledby="apps"] > [role="img"] {
+  box-shadow: inset 0 1px 3px var(--depth-shadow), 0 1px 0 var(--depth-glint);
+}
+
+/* Explore and saved clubs: raised cards, inset table headings. */
+:is([data-quad-page="explore"], [data-quad-page="saved"]) :is(.ledger, [data-club-id].rounded-md) {
+  box-shadow: var(--depth-card);
+  border-color: var(--depth-edge);
+}
+[data-quad-page="explore"] .ledger > [role="presentation"] {
+  box-shadow: inset 0 1px 0 var(--depth-glint), 0 2px 4px var(--depth-shadow);
+}
+:is([data-quad-page="explore"], [data-quad-page="saved"]) [data-club-id]:hover {
+  background-color: var(--surface-hover);
+}
+
+/* Tracker: recessed lanes with floating application cards. */
+[data-quad-page="tracker"] .min-h-\[240px\] {
+  box-shadow: inset 0 2px 5px var(--depth-shadow), 0 1px 0 var(--depth-glint);
+}
+[data-quad-page="tracker"] .rounded-md.bg-surface {
+  box-shadow: var(--depth-card);
+}
+
+/* Calendar: framed grids with an inset header strip. */
+[data-quad-page="calendar"] .overflow-hidden.rounded-md.bg-surface,
+[data-quad-page="calendar"] .overflow-hidden.rounded-md.border.bg-surface {
+  box-shadow: var(--depth-card);
+}
+[data-quad-page="calendar"] .bg-surface-sunken {
+  box-shadow: inset 0 1px 3px var(--depth-shadow);
+}
+
+/* Application workspaces and club details: raised panels and recessed fields. */
+:is([data-quad-page="applications"], [data-quad-page="apply"], [data-quad-page="clubs"], [data-quad-page="club"]) .rounded-md.bg-surface {
+  box-shadow: var(--depth-card);
+  border-color: var(--depth-edge);
+}
+:is([data-quad-page="applications"], [data-quad-page="apply"]) :is(input:not([type="checkbox"]), textarea) {
+  box-shadow: inset 0 2px 4px var(--depth-shadow), 0 1px 0 var(--depth-glint);
+}
+
+/* Account, appearance and administration: subtle framed controls. */
+:is([data-quad-page="profile"], [data-quad-page="settings"], [data-quad-page="appearance"], [data-quad-page="admin"]) .rounded-md.bg-surface {
+  box-shadow: var(--depth-card);
+}
+:is([data-quad-page="profile"], [data-quad-page="settings"], [data-quad-page="appearance"]) :is(input:not([type="checkbox"]), textarea, select) {
+  box-shadow: inset 0 2px 4px var(--depth-shadow), 0 1px 0 var(--depth-glint);
+}
+
+/* Public landing and sign-in panels. */
+.landing-hero .landing-preview-wrap > div > div,
+.landing-close {
+  box-shadow: var(--depth-card), 0 18px 36px var(--depth-shadow);
+}
+body:has(a[href="/privacy"]) :is(.rounded-lg, .rounded-md).border.bg-surface {
+  box-shadow: var(--depth-card);
+}
+
+/* Lift interactive cards on pointer devices without moving their contents. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-quad-page] .rounded-md.bg-surface {
+    transition: box-shadow 180ms ease, border-color 180ms ease;
+  }
+  [data-quad-page] .rounded-md.bg-surface:hover {
+    box-shadow: inset 0 1px 0 var(--depth-glint), 0 4px 0 color-mix(in srgb, var(--rule-strong) 65%, transparent), 0 13px 24px var(--depth-shadow);
+  }
+}

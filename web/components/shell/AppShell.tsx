@@ -171,7 +171,7 @@ export function AppShell({
         <div className="flex min-h-dvh min-w-0 flex-col">
           <div ref={sentinel} className="h-px" aria-hidden="true" />
           <TopBar scrolled={scrolled} sync={sync} onSearch={() => openPalette()} user={user} />
-          <main id="main" className="min-w-0 flex-1 pb-[calc(72px+env(safe-area-inset-bottom))] md:pb-0">
+          <main id="main" data-quad-page={path.startsWith("/clubs/") && path.endsWith("/apply") ? "apply" : path.split("/")[1]} className="min-w-0 flex-1 pb-[calc(72px+env(safe-area-inset-bottom))] md:pb-0">
             {children}
           </main>
         </div>
