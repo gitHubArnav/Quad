@@ -69,6 +69,7 @@ const descriptions: Record<string, string> = {
   "Hack at UCLA": "Student hackathons and technology",
   "Illuminate": "Student innovation and engineering",
   "Quantum Computing Student Association at UCLA": "Quantum computing education and projects",
+  "Quad": "Student club discovery and tracking",
   "Student Members of the American Chemical Society, UCLA Chapter": "Chemistry education and networking",
   "Undergraduate Mathematics Students Association": "Mathematics community and activities",
   "Bruin Special Situations": "Student led investment research",

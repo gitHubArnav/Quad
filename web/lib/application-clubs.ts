@@ -69,6 +69,7 @@ const APPLICATION_CLUB_NAMES = new Set([
   'Hack at UCLA',
   'Illuminate',
   'Quantum Computing Student Association at UCLA',
+  'Quad',
   'Student Members of the American Chemical Society, UCLA Chapter',
   'Undergraduate Mathematics Students Association',
   'Bruin Special Situations',
