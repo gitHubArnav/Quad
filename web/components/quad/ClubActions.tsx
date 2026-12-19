@@ -42,7 +42,7 @@ export function TrackButton({ club, className, size = "sm", variant = "secondary
           <Check size={14} strokeWidth={2} aria-hidden="true" /> Tracking
         </button>
         <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} title="Stop tracking this club?"
-          body="The tracker entry, its notes and reminders will be removed." confirmLabel="Stop tracking" danger
+          confirmLabel="Stop tracking" danger
           onConfirm={() => { setConfirm(false); state.untrack(club); }} />
       </>
     );
