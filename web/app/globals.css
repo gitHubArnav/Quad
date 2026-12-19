@@ -639,6 +639,9 @@ body:has(.landing-wrap) > div > header nav a.public-sign-in { display: inline-fl
 .landing-club-section > div { min-width: 0; flex: 1 1 280px; }
 .landing-club-section .landing-story-copy { opacity: 1; transform: none; flex: 1 1 280px; }
 .landing-club-section > a { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.landing-close { background: linear-gradient(145deg, #202d41, #141b2c 65%); border: 1px solid rgba(180,195,220,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 14px 36px rgba(10,18,32,.18); }
+.landing-pill, .quad-submit { box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 2px 0 rgba(15,23,42,.12), 0 4px 9px rgba(15,23,42,.09); }
+main :is(.rounded-md,.rounded-lg,.rounded-xl).bg-surface { box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 2px 3px rgba(15,23,42,.06), 0 7px 16px rgba(15,23,42,.07); }
 body:has(.landing-wrap) > div > header picture { display: inline-flex; }
 body:has(.landing-wrap) .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
 body:has(.landing-wrap) > div > footer { border-top: 1px solid var(--rule); }
