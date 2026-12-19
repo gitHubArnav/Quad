@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageContainer } from "@/components/quad/PageHeader";
+import { createClient } from "@/lib/supabase/server";
 import { getClubIndex } from "@/lib/data/clubs";
 import { getRecommendations } from "@/lib/data/recs";
 import { getGoogleStatus } from "@/lib/data/shell";
@@ -13,12 +14,23 @@ import { ForYouSkeleton, ForYouView } from "./for-you-view";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
+async function getApplicationSummary(userId: string) {
+  const client = await createClient();
+  if (!client) return null;
+  const { data, error } = await client.from("club_applications").select("status").eq("user_id", userId);
+  if (error) return null;
+  return {
+    drafts: (data ?? []).filter((row) => row.status === "draft").length,
+    submitted: (data ?? []).filter((row) => row.status === "submitted").length,
+  };
+}
+
 async function ForYouData() {
   const viewer = await getViewer();
   if (!viewer?.profile) return null;
   const now = new Date();
   const in14 = new Date(now.getTime() + 14 * 86_400_000);
-  const [recs, index, entries, userClubs, reminders, calendar, google] = await Promise.all([
+  const [recs, index, entries, userClubs, reminders, calendar, google, applicationSummary] = await Promise.all([
     getRecommendations(viewer.profile, now),
     getClubIndex(),
     getTrackerEntries(),
@@ -26,6 +38,7 @@ async function ForYouData() {
     getReminders(),
     getCalendar(now, in14).catch(() => null),
     getGoogleStatus(viewer.userId),
+    getApplicationSummary(viewer.userId),
   ]);
   const clubs = index.ok ? index.clubs : [];
   const byId = new Map(clubs.map((c) => [c.id, c]));
@@ -67,6 +80,7 @@ async function ForYouData() {
       recs={recs.slice(0, 40)}
       nextUp={nextUp}
       applications={applications}
+      applicationSummary={applicationSummary}
       reminders={reminders}
       google={{ connected: google.connected, lastSyncedAt: google.lastSyncedAt, showCta: showGoogleCta }}
       counts={{ deadlinesThisWeek, interviewsSoon, active }}

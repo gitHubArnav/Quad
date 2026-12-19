@@ -8,6 +8,7 @@ import { SectionHeader, SectionLink } from "@/components/quad/ClubBits";
 import { FeedItem } from "@/components/quad/ClubRow";
 import { EventRow } from "@/components/quad/EventRow";
 import { PageHeader } from "@/components/quad/PageHeader";
+import { ApplicationOverview } from "@/components/applications/ApplicationOverview";
 import { QuadLockup } from "@/components/brand/QuadMark";
 import { LoadingScreen } from "@/components/quad/LoadingScreen";
 import { TrackerCard, nextAction } from "@/components/quad/TrackerCard";
@@ -59,6 +60,7 @@ export function ForYouView({
   recs,
   nextUp,
   applications,
+  applicationSummary,
   reminders,
   google,
   counts,
@@ -68,6 +70,7 @@ export function ForYouView({
   recs: Recommendation[];
   nextUp: CalendarItem[] | null;
   applications: { entry: TrackerEntry; club: ClubSummary }[];
+  applicationSummary: { drafts: number; submitted: number } | null;
   reminders: Reminder[];
   google: { connected: boolean; lastSyncedAt: string | null; showCta: boolean };
   counts: { deadlinesThisWeek: number; interviewsSoon: number; active: number };
@@ -317,6 +320,7 @@ export function ForYouView({
       <div className="grid min-w-0 gap-10 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:gap-8">
         <div className="grid min-w-0 gap-10">
           {nextUpSection}
+          {applicationSummary && <ApplicationOverview {...applicationSummary} />}
           <div className="2xl:hidden">{rail}</div>
           {feedSection}
         </div>

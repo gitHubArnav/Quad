@@ -72,7 +72,7 @@ function DraggableCard({ row, lane, children }: { row: Row; lane: string; childr
       {...attributes}
       aria-roledescription={clubDecidesStage ? undefined : "Draggable card"}
       aria-label={`${row.club.name}, ${STAGE_LABELS[row.entry.status]}${clubDecidesStage ? ". Stage is updated by the club." : ". Press Space to pick up."}`}
-      className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+      className="tracker-depth-card rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
     >
       {children({ dragging: isDragging, attrs: {} })}
     </div>
@@ -115,7 +115,7 @@ function Column({
       <div
         ref={setNodeRef}
         className={cn(
-          "flex min-h-[240px] flex-1 flex-col gap-2 rounded-md p-2 transition-colors",
+          "tracker-depth-lane flex min-h-[240px] flex-1 flex-col gap-2 rounded-md p-2 transition-colors",
           empty ? "border border-dashed border-rule-strong bg-surface-sunken/60" : "bg-surface-sunken",
           isOver && "outline-2 outline-blue-500",
         )}

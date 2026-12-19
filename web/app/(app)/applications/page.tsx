@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CheckCircle2, FileText, type LucideIcon } from "lucide-react";
+import { ApplicationOverview } from "@/components/applications/ApplicationOverview";
 import { ButtonLink } from "@/components/ui/Button";
 import { PageContainer, PageHeader } from "@/components/quad/PageHeader";
 import { ApplicationProgress } from "@/components/applications/ApplicationProgress";
@@ -79,10 +79,9 @@ export default async function ApplicantPortalPage() {
         </aside>
 
         <div className="min-w-0">
-      <section id="portal-overview" aria-label="Application overview" className="mx-auto grid max-w-3xl scroll-mt-4 overflow-hidden rounded-md border border-rule bg-surface sm:grid-cols-2">
-        <Overview icon={FileText} label="In progress" value={drafts} detail="Drafts you can continue" />
-        <Overview icon={CheckCircle2} label="Submitted" value={submitted} detail="Applications sent to clubs" />
-      </section>
+      <div id="portal-overview" className="mx-auto max-w-3xl scroll-mt-4">
+        <ApplicationOverview drafts={drafts} submitted={submitted} />
+      </div>
 
       <section id="tracked-clubs" className="mt-10 scroll-mt-20">
         <h2 className="h2">Tracked clubs</h2>
@@ -156,8 +155,4 @@ export default async function ApplicantPortalPage() {
 
 function decisionLabel(status: string) {
   return ({ applied: "Submitted", coffee_chat: "Coffee chat", interview: "Interview", accepted: "Accepted", waitlisted: "Waitlisted", rejected: "Not selected" } as Record<string, string>)[status] ?? "Submitted";
-}
-
-function Overview({ icon: Icon, label, value, detail }: { icon: LucideIcon; label: string; value: number; detail: string }) {
-  return <div className="flex items-center justify-center gap-4 border-b border-rule p-5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0"><span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-surface-sunken text-blue-700"><Icon size={18} strokeWidth={1.75} aria-hidden="true" /></span><div><p className="meta text-ink-3">{label}</p><p className="text-[23px] font-semibold leading-7 text-ink">{value}</p><p className="meta text-ink-3">{detail}</p></div></div>;
 }
