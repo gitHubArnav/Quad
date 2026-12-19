@@ -3,7 +3,6 @@
 import { refresh } from "next/cache";
 import { revalidatePath } from "next/cache";
 import { fail, ok, requireUser } from "@/lib/actions";
-import { env, isEmailConfigured } from "@/lib/env";
 import type { ActionResult } from "@/lib/types";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
@@ -178,7 +177,7 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
 }
 
 /** Only the assigned club team (or a platform admin) may update a submitted applicant's decision. */
-export async function setClubApplicationDecision(_previousState: ActionResult<{ saved: boolean; reviewStatus: string; changed: boolean; emailSent: boolean }>, formData: FormData): Promise<ActionResult<{ saved: boolean; reviewStatus: string; changed: boolean; emailSent: boolean }>> {
+export async function setClubApplicationDecision(_previousState: ActionResult<{ saved: boolean; reviewStatus: string; changed: boolean }>, formData: FormData): Promise<ActionResult<{ saved: boolean; reviewStatus: string; changed: boolean }>> {
   const session = await requireUser();
   if ("error" in session) return fail(session.error);
   const applicationId = String(formData.get("applicationId") ?? "").trim();
@@ -188,7 +187,7 @@ export async function setClubApplicationDecision(_previousState: ActionResult<{ 
 
   const { data: application } = await session.supabase
     .from("club_applications")
-    .select("id, club_id, user_id, status, review_status")
+    .select("id, club_id, status, review_status")
     .eq("id", applicationId)
     .eq("status", "submitted")
     .maybeSingle();
@@ -209,46 +208,9 @@ export async function setClubApplicationDecision(_previousState: ActionResult<{ 
   if (error || !updated) return fail("Couldn't update this application. Refresh the page and try again.");
 
   const changed = String(application.review_status ?? "applied") !== String(updated.review_status);
-  let emailSent = false;
-  if (changed && isEmailConfigured()) {
-    const [{ data: applicant }, { data: club }] = await Promise.all([
-      session.supabase.from("profiles").select("email").eq("id", application.user_id).maybeSingle(),
-      session.supabase.from("clubs").select("name").eq("id", application.club_id).maybeSingle(),
-    ]);
-    if (applicant?.email && club?.name) {
-      const stageLabels: Record<string, string> = {
-        applied: "Application received",
-        coffee_chat: "Coffee chat",
-        interview: "Interview",
-        accepted: "Accepted",
-        waitlisted: "Waitlisted",
-        rejected: "Declined",
-      };
-      const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
-      const clubName = String(club.name);
-      const stageLabel = stageLabels[String(updated.review_status)] ?? "Updated";
-      const portalUrl = `${env.siteUrl}/applications`;
-      try {
-        const response = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            from: process.env.REMINDER_FROM_EMAIL,
-            to: applicant.email,
-            subject: `${clubName} application status update`,
-            html: `<div style="font-family:system-ui,sans-serif;color:#131B2C;max-width:520px;margin:0 auto"><p style="font-weight:700;font-size:20px">quad</p><h1 style="font-size:22px">Your application has an update</h1><p>${escapeHtml(clubName)} updated your application status to <strong>${escapeHtml(stageLabel)}</strong>.</p><p style="margin:28px 0"><a href="${escapeHtml(portalUrl)}" style="background:#263247;color:#fff;text-decoration:none;padding:12px 18px;border-radius:6px">View your applications</a></p><p style="font-size:13px;color:#646B7A">You received this message because you submitted an application through Quad.</p></div>`,
-            text: `${clubName} updated your application status to ${stageLabel}. View your applications: ${portalUrl}`,
-          }),
-        });
-        emailSent = response.ok;
-      } catch {
-        // The application decision is saved even if the email provider is temporarily unavailable.
-      }
-    }
-  }
   revalidatePath("/club/applications");
   revalidatePath("/applications");
   revalidatePath("/tracker");
   refresh();
-  return ok({ saved: true, reviewStatus: String(updated.review_status), changed, emailSent });
+  return ok({ saved: true, reviewStatus: String(updated.review_status), changed });
 }
