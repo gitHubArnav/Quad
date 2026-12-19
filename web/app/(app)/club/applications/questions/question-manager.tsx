@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { addClubApplicationPrompt } from "@/app/(app)/actions/applications";
 import type { ActionResult } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
@@ -7,31 +7,39 @@ import { Button } from "@/components/ui/Button";
 type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null; instructions: string };
 const initial: ActionResult<null> = { ok: true, data: null };
 
-const formatting = [
-  ["bold", "Bold", "B"], ["italic", "Italic", "I"], ["underline", "Underline", "U"],
-  ["insertUnorderedList", "Bulleted list", "•"], ["insertOrderedList", "Numbered list", "1."],
-] as const;
-
 function formatPrompt(value: string) {
-  return value.replace(/<\/?(?!strong\b|b\b|em\b|i\b|u\b|br\b|p\b|ul\b|ol\b|li\b)[a-z][^>]*>/gi, "");
+  return value.replace(/<\/?(?!strong\b|b\b|em\b|i\b|u\b|br\b|p\b|ul\b|ol\b|li\b|a\b)[a-z][^>]*>/gi, "").replace(/<a\b(?![^>]*href=["']https?:\/\/)[^>]*>/gi, "");
 }
 
 function PromptEditor({ value }: { value?: string }) {
   const editor = useRef<HTMLDivElement>(null);
   const [html, setHtml] = useState(value ?? "");
+  const [active, setActive] = useState<string[]>([]);
+  const sync = () => setHtml(editor.current?.innerHTML ?? "");
+  const refreshActive = () => setActive(["bold", "italic", "underline", "insertUnorderedList", "insertOrderedList"].filter((cmd) => document.queryCommandState(cmd)));
+  const run = (cmd: string, arg?: string) => { editor.current?.focus(); document.execCommand(cmd, false, arg); sync(); refreshActive(); };
+  const addLink = () => { const url = window.prompt("Paste a link (https://…)"); if (url && /^https?:\/\//i.test(url)) run("createLink", url); };
   return <div className="overflow-hidden rounded-sm border border-rule-strong bg-white">
     <div role="toolbar" aria-label="Prompt formatting" className="flex flex-wrap gap-1 border-b border-rule bg-surface-sunken p-2">
-      {formatting.map(([command, label, text]) => <button key={command} type="button" title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={() => { editor.current?.focus(); document.execCommand(command); setHtml(editor.current?.innerHTML ?? ""); }} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">{text}</button>)}
+      {[["bold","Bold","B","⌘/Ctrl+B"],["italic","Italic","I","⌘/Ctrl+I"],["underline","Underline","U","⌘/Ctrl+U"],["insertUnorderedList","Bulleted list","•",""],["insertOrderedList","Numbered list","1.",""]] .map(([cmd,label,text,hint]) => <button key={cmd} type="button" title={`${label}${hint ? ` · ${hint}` : ""}`} aria-label={`${label}${hint ? ` (${hint})` : ""}`} aria-pressed={active.includes(cmd)} onMouseDown={(e) => e.preventDefault()} onClick={() => run(cmd)} className={`min-w-9 rounded-sm border border-rule px-2 py-1 text-sm ${active.includes(cmd) ? "bg-slate-200 font-bold" : "hover:bg-white"}`}>{text}</button>)}
+      <button type="button" title="Insert link" aria-label="Insert link" onMouseDown={(e) => e.preventDefault()} onClick={addLink} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">🔗</button>
+      <button type="button" title="Clear formatting" aria-label="Clear formatting" onMouseDown={(e) => e.preventDefault()} onClick={() => run("removeFormat")} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">Tx</button>
+      <span className="mx-1 w-px bg-rule" />
+      <button type="button" title="Undo" aria-label="Undo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("undo")} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">↶</button>
+      <button type="button" title="Redo" aria-label="Redo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("redo")} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">↷</button>
     </div>
-    <div ref={editor} contentEditable role="textbox" aria-multiline="true" aria-label="Question prompt" suppressContentEditableWarning onInput={(e) => setHtml(e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: formatPrompt(value ?? "") }} className="min-h-24 p-3 outline-none" data-placeholder="What would you contribute to our club?" />
+    <div ref={editor} contentEditable role="textbox" aria-multiline="true" aria-label="Question prompt" suppressContentEditableWarning onInput={sync} onKeyUp={refreshActive} onMouseUp={refreshActive} onPaste={(e) => { e.preventDefault(); const text=e.clipboardData.getData("text/plain"); document.execCommand("insertText", false, text); sync(); }} dangerouslySetInnerHTML={{ __html: formatPrompt(value ?? "") }} className="min-h-24 p-3 outline-none" data-placeholder="What would you contribute to our club?" />
     <input type="hidden" name="prompt" value={html} />
   </div>;
 }
 
 function QuestionForm({ clubId, question, onClose }: { clubId: string; question?: Prompt; onClose?: () => void }) {
   const [state, action, pending] = useActionState(addClubApplicationPrompt, initial);
+  const form = useRef<HTMLFormElement>(null);
+  const saved = useRef(false);
+  useEffect(() => { if (state.ok && state !== initial && !saved.current) { saved.current = true; if (question) onClose?.(); else form.current?.reset(); } }, [state, question, onClose]);
   return (
-    <form action={action} className="grid gap-3 rounded-md border border-rule bg-surface p-5">
+    <form ref={form} action={action} className="grid gap-3 rounded-md border border-rule bg-surface p-5">
       <input type="hidden" name="clubId" value={clubId} />
       {question && <input type="hidden" name="promptId" value={question.id} />}
       <h2 className="h3">{question ? "Edit question" : "Add a question"}</h2>
