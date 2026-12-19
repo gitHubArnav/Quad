@@ -10,11 +10,13 @@ export function HoldToConfirmButton({
   onConfirm,
   disabled,
   loading,
+  tone = "danger",
   children,
 }: {
   onConfirm: () => void | Promise<void>;
   disabled?: boolean;
   loading?: boolean;
+  tone?: "danger" | "primary";
   children: string;
 }) {
   const [progress, setProgress] = useState(0);
@@ -71,7 +73,7 @@ export function HoldToConfirmButton({
     <div className="grid justify-items-end gap-1">
       <Button
         type="button"
-        variant="danger"
+        variant={tone}
         disabled={disabled || loading}
         loading={loading}
         aria-label={`${children}. Press and hold to confirm.`}
@@ -101,7 +103,7 @@ export function HoldToConfirmButton({
         <span className="relative">{children}</span>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#b42318] text-white"
+          className={`pointer-events-none absolute inset-0 flex items-center justify-center text-white ${tone === "danger" ? "bg-[#b42318]" : "bg-blue-700"}`}
           style={{ clipPath: `inset(0 ${(1 - progress) * 100}% 0 0)` }}
         >
           {children}

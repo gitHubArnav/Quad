@@ -1,11 +1,12 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
 import type { ClubSummary } from "@/lib/types";
 import { saveClubApplication } from "@/app/(app)/actions/applications";
 import type { ActionResult } from "@/lib/types";
 import { ApplicationProgress, countRequiredAnswers } from "@/components/applications/ApplicationProgress";
 import { Button } from "@/components/ui/Button";
+import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 import { countWords } from "@/lib/application-progress";
 
 type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null };
@@ -14,6 +15,7 @@ const initial: ActionResult<{ status: "draft" | "submitted"; saved: boolean }> =
 export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: { club: ClubSummary; prompts: Prompt[]; initialAnswers: Record<string, string>; resumeName: string | null }) {
   const [state, action, pending] = useActionState(saveClubApplication, initial);
   const [answers, setAnswers] = useState(initialAnswers);
+  const submitButton = useRef<HTMLButtonElement>(null);
   const progress = countRequiredAnswers(prompts, answers);
   const overWordLimit = prompts.some((prompt) => prompt.maxWords !== null && countWords(answers[prompt.id] ?? "") > prompt.maxWords);
   return <main className="mx-auto max-w-3xl py-8">
@@ -51,7 +53,13 @@ export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: {
       <section className="grid gap-2 rounded-md border border-rule bg-surface p-5"><h2 className="h3">Resume <span className="font-normal text-ink-3">(PDF)</span></h2><p className="text-[14px] text-ink-3">Optional. PDF only, up to 10 MB. Only this club’s authorized reviewers can download it.</p><input type="file" name="resume" accept="application/pdf,.pdf" className="block w-full text-[14px] file:mr-3 file:rounded-sm file:border file:border-rule file:bg-surface file:px-3 file:py-2" />{resumeName ? <p className="meta text-ink-3">Current file: {resumeName} (upload another PDF to replace)</p> : null}</section>
       {!state.ok ? <p role="alert" className="rounded-sm bg-red-50 p-3 text-[14px] text-red-800">{state.error}</p> : null}
       {state.ok && state.data.saved ? <p role="status" className="rounded-sm bg-green-50 p-3 text-[14px] text-green-800">{state.data.status === "submitted" ? "Application submitted." : "Draft saved. You can return to it from your Applicant Portal."}</p> : null}
-      <div className="flex flex-wrap justify-end gap-3"><Button type="submit" name="intent" value="draft" variant="secondary" disabled={pending || overWordLimit}>{pending ? "Saving…" : "Save draft"}</Button><Button type="submit" name="intent" value="submit" variant="primary" disabled={pending || overWordLimit}>{pending ? "Submitting…" : "Submit application"}</Button></div>
+      <div className="flex flex-wrap items-start justify-end gap-3">
+        <Button type="submit" name="intent" value="draft" variant="secondary" disabled={pending || overWordLimit}>{pending ? "Saving…" : "Save draft"}</Button>
+        <HoldToConfirmButton tone="primary" disabled={pending || overWordLimit || (state.ok && state.data.status === "submitted")} loading={pending} onConfirm={() => { submitButton.current?.click(); }}>
+          {state.ok && state.data.status === "submitted" ? "Submitted" : "Submit application"}
+        </HoldToConfirmButton>
+        <button ref={submitButton} type="submit" name="intent" value="submit" hidden />
+      </div>
     </form>
   </main>;
 }
