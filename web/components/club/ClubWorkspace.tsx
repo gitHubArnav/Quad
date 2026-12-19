@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, LayoutDashboard } from "lucide-react";
+import { ClipboardList, LayoutDashboard, LogOut, Settings, SunMoon } from "lucide-react";
+import { signOut } from "@/app/(app)/actions/profile";
 import { QuadLockup } from "@/components/brand/QuadMark";
 import { cn } from "@/lib/cn";
 import type { ReactNode } from "react";
@@ -10,6 +11,8 @@ import type { ReactNode } from "react";
 const links = [
   { href: "/club", label: "Club dashboard", icon: LayoutDashboard },
   { href: "/club/applications", label: "Applications", icon: ClipboardList },
+  { href: "/appearance", label: "Appearance", icon: SunMoon },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function ClubWorkspace({ children, email }: { children: ReactNode; email: string }) {
@@ -30,7 +33,12 @@ export function ClubWorkspace({ children, email }: { children: ReactNode; email:
             );
           })}
         </nav>
-        <p className="mt-4 truncate text-[12px] text-ink-3 md:mt-auto" title={email}>{email}</p>
+        <div className="mt-4 md:mt-auto">
+          <p className="truncate text-[12px] text-ink-3" title={email}>{email}</p>
+          <button type="button" className="mt-2 flex items-center gap-3 rounded-sm px-3 py-2 text-[14px] font-medium text-ink-2 hover:bg-hover-tint" onClick={async () => { await signOut(); window.location.assign("/"); }}>
+            <LogOut size={18} aria-hidden="true" />Sign out
+          </button>
+        </div>
       </aside>
       <div data-quad-page="club-workspace" className="min-w-0">{children}</div>
     </div>
