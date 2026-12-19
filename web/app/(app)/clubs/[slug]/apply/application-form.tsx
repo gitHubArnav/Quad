@@ -9,7 +9,7 @@ import { countWords } from "@/lib/application-progress";
 import { Button } from "@/components/ui/Button";
 import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
-type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null };
+type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null; instructions?: string | null };
 const initial: ActionResult<{ status: "draft" | "submitted"; saved: boolean }> = { ok: true, data: { status: "draft", saved: false } };
 
 export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: { club: ClubSummary; prompts: Prompt[]; initialAnswers: Record<string, string>; resumeName: string | null }) {
@@ -53,6 +53,7 @@ export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: {
           return (
             <label key={prompt.id} className="grid gap-2 rounded-md border border-rule bg-surface p-5">
               <span className="font-semibold text-ink">{index + 1}. {prompt.prompt}{prompt.required ? <span className="text-danger-700"> *</span> : null}</span>
+              {prompt.instructions && <span className="text-[14px] text-ink-3">{prompt.instructions}</span>}
               <textarea
                 name={`answer:${prompt.id}`}
                 value={answers[prompt.id] ?? ""}

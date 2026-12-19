@@ -130,6 +130,9 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
   const maxWordsRaw = String(formData.get("maxWords") ?? "").trim();
   const maxWords = maxWordsRaw ? Number(maxWordsRaw) : null;
   const required = formData.get("required") === "on";
+  const promptId = String(formData.get("promptId") ?? "").trim();
+  const instructions = String(formData.get("instructions") ?? "").trim();
+  if (instructions.length > 2000) return fail("Instructions must be 2,000 characters or fewer.");
   if (!clubId || prompt.length < 8 || prompt.length > 500) return fail("Write a question between 8 and 500 characters.");
   if (maxWords !== null && (!Number.isInteger(maxWords) || maxWords < 1 || maxWords > 2000)) return fail("Word limit must be between 1 and 2,000.");
   const { data: assignment } = await session.supabase.from("club_admins").select("club_id").eq("club_id", clubId).eq("user_id", session.user.id).maybeSingle();
@@ -137,8 +140,13 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
   if (!assignment && profile?.role !== "admin") return fail("You are not assigned to manage this club.");
   const { data: current } = await session.supabase.from("club_application_prompts").select("sort_order").eq("club_id", clubId).order("sort_order", { ascending: false }).limit(1);
   const sortOrder = Number(current?.[0]?.sort_order ?? 0) + 1;
-  const { error } = await session.supabase.from("club_application_prompts").insert({ club_id: clubId, prompt, required, max_words: maxWords, sort_order: sortOrder });
+  const values = { prompt, required, max_words: maxWords, instructions: instructions || null };
+  const { error } = promptId
+    ? await session.supabase.from("club_application_prompts").update(values).eq("id", promptId).eq("club_id", clubId)
+    : await session.supabase.from("club_application_prompts").insert({ club_id: clubId, ...values, sort_order: sortOrder });
   if (error) return fail(error.message);
+  revalidatePath("/club/applications/questions");
+  revalidatePath("/clubs/[slug]/apply", "page");
   return ok(null);
 }
 
