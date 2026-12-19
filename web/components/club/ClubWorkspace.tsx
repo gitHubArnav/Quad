@@ -11,8 +11,8 @@ import type { ReactNode } from "react";
 const links = [
   { href: "/club", label: "Club dashboard", icon: LayoutDashboard },
   { href: "/club/applications", label: "Applications", icon: ClipboardList },
-  { href: "/appearance", label: "Appearance", icon: SunMoon },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/club/appearance", label: "Appearance", icon: SunMoon },
+  { href: "/club/settings", label: "Settings", icon: Settings },
 ];
 
 export function ClubWorkspace({ children, email }: { children: ReactNode; email: string }) {
