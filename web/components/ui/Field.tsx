@@ -9,6 +9,7 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import { cn } from "@/lib/cn";
+import { useState } from "react";
 
 export const controlClass = (error?: boolean) =>
   cn(
@@ -106,6 +107,7 @@ export function Toggle({
   disabled?: boolean;
   id?: string;
 }) {
+  const [pulse, setPulse] = useState(false);
   return (
     <button
       id={id}
@@ -114,18 +116,23 @@ export function Toggle({
       aria-checked={checked}
       aria-label={label}
       disabled={disabled}
-      onClick={() => onChange(!checked)}
+      onClick={() => {
+        setPulse(true);
+        onChange(!checked);
+      }}
       className={cn(
         "relative inline-flex h-5 w-9 shrink-0 items-center rounded-[999px] border transition-colors duration-[var(--dur-base)]",
-        checked ? "border-blue-600 bg-blue-600" : "border-rule-strong bg-surface-sunken",
+        checked ? "border-ink bg-ink" : "border-rule-strong bg-surface-sunken",
         "disabled:opacity-45",
       )}
     >
       <span
         aria-hidden="true"
+        onAnimationEnd={() => setPulse(false)}
         className={cn(
           "inline-block size-3.5 rounded-[999px] bg-surface shadow-[0_1px_2px_rgba(19,27,44,.2)] transition-transform duration-[var(--dur-base)]",
           checked ? "translate-x-[18px]" : "translate-x-[2px]",
+          pulse && "toggle-squash",
         )}
       />
     </button>

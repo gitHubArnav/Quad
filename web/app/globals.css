@@ -997,3 +997,46 @@ body:has(.landing-wrap) > div > header nav a.public-sign-in.public-applicant-sig
 @media (max-width: 620px) {
   .landing-close h2 { font-size: 38px; }
 }
+
+/* Raised product previews on the landing page. */
+.landing-story-visual {
+  --preview-angle: 5deg;
+  perspective: 1100px;
+  padding: 16px 10px 24px;
+}
+.landing-story.text-right .landing-story-visual { --preview-angle: -5deg; }
+.landing-story-visual > :is(.landing-explore-visual, .landing-tracker-visual, .landing-portal-visual, .landing-calendar-visual) {
+  position: relative;
+  isolation: isolate;
+  border-color: var(--depth-edge);
+  background: linear-gradient(155deg, var(--surface), color-mix(in srgb, var(--surface) 92%, var(--surface-sunken)));
+  box-shadow: inset 0 1px 0 var(--depth-glint),
+    0 3px 0 var(--depth-edge),
+    0 6px 0 color-mix(in srgb, var(--depth-edge) 65%, transparent),
+    0 20px 28px var(--depth-shadow);
+  transform: rotateY(var(--preview-angle)) rotateX(2deg);
+  transition: transform 350ms ease, box-shadow 350ms ease;
+}
+.landing-story-visual :is(.landing-explore-visual > div > span, .landing-tracker-columns article, .landing-portal-summary article, .landing-portal-application, .landing-calendar-grid .has-date) {
+  box-shadow: inset 0 1px 0 var(--depth-glint), 0 2px 4px var(--depth-shadow);
+}
+.landing-story-visual .landing-tracker-columns > div,
+.landing-story-visual .landing-portal-visual > aside {
+  box-shadow: inset 0 2px 4px var(--depth-shadow);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing-story-visual:hover > :is(.landing-explore-visual, .landing-tracker-visual, .landing-portal-visual, .landing-calendar-visual),
+  .landing-story-visual:focus-within > :is(.landing-explore-visual, .landing-tracker-visual, .landing-portal-visual, .landing-calendar-visual) {
+    transform: rotateY(0) rotateX(0) translateY(-3px);
+  }
+}
+@media (max-width: 620px) {
+  .landing-story-visual { --preview-angle: 2deg; padding: 8px 4px 16px; }
+  .landing-story.text-right .landing-story-visual { --preview-angle: -2deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-story-visual > :is(.landing-explore-visual, .landing-tracker-visual, .landing-portal-visual, .landing-calendar-visual) {
+    transform: none;
+    transition: none;
+  }
+}

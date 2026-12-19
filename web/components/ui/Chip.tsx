@@ -1,6 +1,7 @@
 "use client";
 import { Check, X } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/cn";
 
 type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onChange"> & {
@@ -10,22 +11,29 @@ type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onChange"> & {
 };
 
 /** 32px toggle chip with aria-pressed. Selected: blue fill + check. */
-export function Chip({ selected = false, count, className, children, ...rest }: ChipProps) {
+export function Chip({ selected = false, count, className, children, onClick, onAnimationEnd, ...rest }: ChipProps) {
+  const [pulse, setPulse] = useState(false);
   return (
     <button
       type="button"
       aria-pressed={selected}
+      onClick={(event) => {
+        setPulse(true);
+        onClick?.(event);
+      }}
+      onAnimationEnd={(event) => { setPulse(false); onAnimationEnd?.(event); }}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xs border px-3 text-[13px] font-medium transition-colors duration-[var(--dur-base)] touch-target",
-        selected ? "border-blue-600 bg-blue-600 text-white" : "border-rule-strong bg-surface text-ink-2 hover:border-ink-3",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-[color,background-color,border-color,transform] duration-[var(--dur-base)] touch-target",
+        selected ? "border-rule-strong bg-paper text-ink" : "border-rule-strong bg-surface text-ink-2 hover:border-ink-3",
         "disabled:opacity-45",
+        pulse && "chip-squash",
         className,
       )}
       {...rest}
     >
       {selected && <Check size={14} strokeWidth={2} aria-hidden="true" />}
       {children}
-      {count !== undefined && <span className={cn("meta", selected ? "text-white/80" : "text-ink-3")}>{count}</span>}
+      {count !== undefined && <span className="meta text-ink-3">{count}</span>}
     </button>
   );
 }

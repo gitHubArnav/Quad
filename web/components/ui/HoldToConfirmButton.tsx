@@ -24,31 +24,39 @@ export function HoldToConfirmButton({
   const started = useRef<number | null>(null);
   const frame = useRef<number | null>(null);
   const fired = useRef(false);
+  const progressRef = useRef(0);
 
   const stop = (cancelled: boolean) => {
     if (frame.current !== null) cancelAnimationFrame(frame.current);
     frame.current = null;
     started.current = null;
-    if (cancelled && !fired.current && progress < 1) {
+    if (cancelled && !fired.current && progressRef.current < 1) {
+      progressRef.current = 0;
       setProgress(0);
       setMessage("Hold canceled. Try again.");
     }
   };
+  const stopRef = useRef(stop);
+  stopRef.current = stop;
 
   const tick = () => {
     if (started.current === null || fired.current) return;
     const next = Math.min(1, (performance.now() - started.current) / HOLD_MS);
+    progressRef.current = next;
     setProgress(next);
     if (next === 1) {
       fired.current = true;
+      progressRef.current = 1;
       started.current = null;
       setMessage("Confirmed.");
-      void Promise.resolve(onConfirm()).then(() => {
+      void Promise.resolve().then(onConfirm).then(() => {
         fired.current = false;
+        progressRef.current = 0;
         setProgress(0);
         setMessage("Press and hold to confirm.");
       }, () => {
         fired.current = false;
+        progressRef.current = 0;
         setProgress(0);
         setMessage("That didn’t go through. Try again.");
       });
@@ -69,6 +77,17 @@ export function HoldToConfirmButton({
     if (frame.current !== null) cancelAnimationFrame(frame.current);
   }, []);
 
+  useEffect(() => {
+    const cancel = () => stopRef.current(true);
+    const cancelWhenHidden = () => { if (document.visibilityState !== "visible") cancel(); };
+    window.addEventListener("blur", cancel);
+    document.addEventListener("visibilitychange", cancelWhenHidden);
+    return () => {
+      window.removeEventListener("blur", cancel);
+      document.removeEventListener("visibilitychange", cancelWhenHidden);
+    };
+  }, []);
+
   return (
     <div className="grid justify-items-end gap-1">
       <Button
@@ -80,11 +99,12 @@ export function HoldToConfirmButton({
         aria-describedby="hold-confirm-status"
         onPointerDown={(event) => {
           if (event.button !== 0) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
+          try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* The pointer may already be canceled. */ }
           begin();
         }}
         onPointerUp={() => stop(true)}
         onPointerCancel={() => stop(true)}
+        onLostPointerCapture={() => stop(true)}
         onKeyDown={(event) => {
           if ((event.key === " " || event.key === "Enter") && !event.repeat) {
             event.preventDefault();
@@ -98,6 +118,7 @@ export function HoldToConfirmButton({
           }
         }}
         onBlur={() => stop(true)}
+        onKeyDownCapture={(event) => { if (event.key === "Escape") stop(true); }}
         className={tone === "primary" ? "relative overflow-hidden border border-green-300 bg-green-100 text-green-900 hover:bg-green-200 active:bg-green-200" : "relative overflow-hidden"}
       >
         <span className="relative">{children}</span>

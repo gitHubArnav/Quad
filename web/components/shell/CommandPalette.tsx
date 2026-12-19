@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, CalendarDays, ClipboardList, Compass, Download, KanbanSquare, Plus, RefreshCw, Search, Settings, Sparkle, User, SlidersHorizontal, SunMoon } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardList, Compass, Download, KanbanSquare, Plus, RefreshCw, Search, Settings, Sparkle, User, SlidersHorizontal, SunMoon, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "@/components/ui/Dialog";
@@ -113,6 +113,7 @@ export function CommandPalette({
             autoFocus
             role="combobox"
             aria-expanded="true"
+            aria-autocomplete="list"
             aria-controls="palette-list"
             aria-activedescendant={rows[safeActive] ? `palette-${rows[safeActive].key}` : undefined}
             aria-label={mode === "track" ? "Search clubs to track" : "Search clubs, pages, actions"}
@@ -143,6 +144,7 @@ export function CommandPalette({
             }}
             className="h-full flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-4"
           />
+          {query && <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); setActive(0); }} className="inline-flex size-8 items-center justify-center rounded-full text-ink-3 hover:bg-hover-tint hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><X size={15} aria-hidden="true" /></button>}
           <Kbd className="hidden md:inline-flex">Esc</Kbd>
           <button type="button" onClick={onClose} className="text-[14px] font-medium text-blue-700 md:hidden">
             Cancel
