@@ -88,9 +88,18 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
     supabase.from("club_save_counts").select("club_id, count"),
     supabase.from("club_events").select("club_id, starts_at").gte("starts_at", new Date(Date.now() - 86_400_000).toISOString()).order("starts_at"),
   ]);
+  let directoryRows: Row[] | null = clubsRes.data as Row[] | null;
   if (clubsRes.error) {
-    console.error("getClubIndex", clubsRes.error.message);
-    return { ok: false, reason: "error" };
+    // The connected legacy Supabase project can lag behind the full schema.
+    // Retry with only stable directory fields so optional metadata never takes
+    // Explore, the tracker, or the applicant portal offline.
+    console.warn("getClubIndex: retrying minimal club fields", clubsRes.error.message);
+    const fallback = await supabase.from("clubs").select("id, name").order("name");
+    if (fallback.error) {
+      console.error("getClubIndex", fallback.error.message);
+      return { ok: false, reason: "error" };
+    }
+    directoryRows = fallback.data as Row[] | null;
   }
   const cyclesByClub = new Map<string, CycleSummary[]>();
   for (const c of cyclesRes.data ?? []) {
@@ -101,7 +110,7 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const counts = new Map<string, number>((countsRes.data ?? []).map((r: Row) => [r.club_id, r.count]));
   const nextEvent = new Map<string, string>();
   for (const e of eventsRes.data ?? []) if (!nextEvent.has(e.club_id)) nextEvent.set(e.club_id, e.starts_at);
-  const clubs: ClubSummary[] = mapLegacyDirectory((clubsRes.data ?? []).filter((r: Row) => isApplicationClubName(r.name)) as Row[]).map((club) => ({
+  const clubs: ClubSummary[] = mapLegacyDirectory((directoryRows ?? []).filter((r: Row) => isApplicationClubName(r.name)) as Row[]).map((club) => ({
     ...club,
     saveCount: counts.get(club.id) ?? 0,
     cycles: (() => {
