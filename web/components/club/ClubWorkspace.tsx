@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, LayoutDashboard, LogOut, Settings, SunMoon } from "lucide-react";
+import { ClipboardList, LogOut, Settings, SunMoon } from "lucide-react";
 import { signOut } from "@/app/(app)/actions/profile";
 import { QuadLockup } from "@/components/brand/QuadMark";
 import { cn } from "@/lib/cn";
 import type { ReactNode } from "react";
 
 const links = [
-  { href: "/club", label: "Club dashboard", icon: LayoutDashboard },
   { href: "/club/applications", label: "Applications", icon: ClipboardList },
   { href: "/club/appearance", label: "Appearance", icon: SunMoon },
   { href: "/club/settings", label: "Settings", icon: Settings },
@@ -20,7 +19,7 @@ export function ClubWorkspace({ children, email }: { children: ReactNode; email:
   return (
     <div className="min-h-dvh md:pl-[232px]">
       <aside className="border-b border-rule bg-surface-sunken p-4 md:fixed md:inset-y-0 md:left-0 md:flex md:w-[232px] md:flex-col md:border-b-0 md:border-r">
-        <Link href="/club" aria-label="Quad club dashboard"><QuadLockup mark={32} /></Link>
+        <Link href="/club/applications" aria-label="Quad club applications"><QuadLockup mark={32} /></Link>
         <p className="eyebrow mt-5 text-ink-3">Club workspace</p>
         <nav aria-label="Club navigation" className="mt-3 flex flex-wrap gap-2 md:flex-col">
           {links.map(({ href, label, icon: Icon }) => {
