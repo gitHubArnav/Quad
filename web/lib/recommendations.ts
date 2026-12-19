@@ -1,6 +1,5 @@
 import { getRecruitmentStatus, type RecruitmentStatus } from "./recruitment";
 import {
-  HOURS_BUCKETS,
   INTEREST_CATEGORIES,
   INTEREST_LABELS,
   LIFESTYLE_INTERESTS,
@@ -14,7 +13,6 @@ export type ScoringProfile = {
   majors: string[];
   interests: string[];
   goals: string[];
-  hoursBucket: string | null;
   availableDays: number[];
   includeGrad: boolean;
   isGraduate?: boolean;
@@ -22,7 +20,7 @@ export type ScoringProfile = {
 
 export type ScoringClub = Pick<
   ClubSummary,
-  "id" | "name" | "category" | "tags" | "majors" | "commitmentMin" | "commitmentMax" | "meetingDays" | "memberType"
+  "id" | "name" | "category" | "tags" | "majors" | "meetingDays" | "memberType"
 >;
 
 /** majorSaves[clubId][major] = number of users with that major who saved the club. */
@@ -53,7 +51,6 @@ export function scoreClub(profile: ScoringProfile, club: ScoringClub, signals: S
   let score = 0;
   const interestReasons: string[] = [];
   const majorReasons: string[] = [];
-  const availabilityReasons: string[] = [];
   const socialReasons: string[] = [];
 
   // Interest match: +3 per interest mapping to the category, +2 per interest mapping to a tag. Cap +9.
@@ -97,15 +94,6 @@ export function scoreClub(profile: ScoringProfile, club: ScoringClub, signals: S
   }
 
   // Availability fit.
-  const bucket = HOURS_BUCKETS.find((b) => b.key === profile.hoursBucket);
-  if (bucket && club.commitmentMax !== null && club.commitmentMin !== null) {
-    if (club.commitmentMax <= bucket.max) {
-      score += 1;
-      const span = { lt3: "under 3", "3to5": "3–5", "6to10": "6–10", "10plus": "10+" }[bucket.key];
-      availabilityReasons.push(`Fits your ${span} hrs/week`);
-    }
-    if (club.commitmentMin > bucket.max) score -= 2;
-  }
   if (club.meetingDays.length > 0 && profile.availableDays.length > 0) {
     if (!club.meetingDays.some((d) => profile.availableDays.includes(d))) score -= 2;
   }
@@ -120,7 +108,7 @@ export function scoreClub(profile: ScoringProfile, club: ScoringClub, signals: S
     socialReasons.push(`Popular with ${popularMajor} majors`);
   }
 
-  const reasons = [...interestReasons, ...majorReasons, ...availabilityReasons, ...socialReasons];
+  const reasons = [...interestReasons, ...majorReasons, ...socialReasons];
   return { score, tier: tierFor(score), reasons, excluded: false };
 }
 

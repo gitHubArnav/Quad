@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/clubs/[slug]">): 
   if (!data) return { title: "Club not found" };
   return {
     title: data.club.name,
-    description: data.club.shortDescription ?? `${data.club.name} at UCLA: recruitment dates, time commitment and how to join.`,
+    description: data.club.shortDescription ?? `${data.club.name} at UCLA: recruitment dates and how to join.`,
   };
 }
 

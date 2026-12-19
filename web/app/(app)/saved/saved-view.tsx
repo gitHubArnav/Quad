@@ -3,7 +3,6 @@ import { Bookmark, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { addClubEventToCalendar } from "@/app/(app)/actions/calendar";
-import { commitmentMidpoint } from "@/components/quad/ClubBits";
 import { SaveButton } from "@/components/quad/ClubActions";
 import { ClubRow } from "@/components/quad/ClubRow";
 import { PageHeader } from "@/components/quad/PageHeader";
@@ -110,11 +109,6 @@ export function SavedView({ clubs, savedAt, loadError }: { clubs: ClubSummary[];
     [clubs, state.saved, savedAt],
   );
   const shown = saved.filter((c) => (filter === "all" ? true : filter === "tracking" ? state.tracked.has(c.id) : !state.tracked.has(c.id)));
-  const mids = saved.map((c) => commitmentMidpoint(c.commitmentMin, c.commitmentMax));
-  const known = mids.filter((m): m is number => m !== null);
-  const unknown = mids.length - known.length;
-  const hours = Math.round(known.reduce((a, b) => a + b, 0));
-
   const toggleSel = (id: string) => setSelected((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set([...s, id])));
 
   const addAllEvents = (club: ClubSummary) => {
@@ -137,11 +131,7 @@ export function SavedView({ clubs, savedAt, loadError }: { clubs: ClubSummary[];
     <>
       <PageHeader
         title="Saved"
-        meta={
-          saved.length
-            ? `${saved.length} ${saved.length === 1 ? "club" : "clubs"}${known.length ? ` · ${hours} hrs/week if you joined all` : ""}${unknown ? ` (${unknown} unknown)` : ""}`
-            : undefined
-        }
+        meta={saved.length ? `${saved.length} ${saved.length === 1 ? "club" : "clubs"}` : undefined}
         actions={
           saved.length > 0 ? (
             <SegmentedControl
@@ -157,9 +147,6 @@ export function SavedView({ clubs, savedAt, loadError }: { clubs: ClubSummary[];
           ) : undefined
         }
       />
-      {hours >= 11 && (
-        <p className="-mt-3 mb-6 rounded-md bg-gold-100 px-3 py-2 text-[14px] text-gold-700">That&apos;s 11+ hrs a week across saved clubs. Track the ones you&apos;re serious about.</p>
-      )}
       <LegacyBanner />
 
       {saved.length === 0 ? (

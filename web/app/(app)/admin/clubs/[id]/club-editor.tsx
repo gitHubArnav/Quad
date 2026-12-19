@@ -281,10 +281,6 @@ export function ClubEditor({ data, majors, suggestion }: { data: Data; majors: s
                   )
                 }
               >
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="Min hours/week">{({ id: fid }) => <Input id={fid} inputMode="numeric" value={mem.commitmentMin} onChange={(e) => setMem({ ...mem, commitmentMin: e.target.value.replace(/\D/g, "") })} />}</Field>
-                  <Field label="Max hours/week">{({ id: fid }) => <Input id={fid} inputMode="numeric" value={mem.commitmentMax} onChange={(e) => setMem({ ...mem, commitmentMax: e.target.value.replace(/\D/g, "") })} />}</Field>
-                </div>
                 <div>
                   <p className="label mb-2 text-ink-2">Meeting days</p>
                   <div className="flex flex-wrap gap-2">

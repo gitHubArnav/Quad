@@ -84,7 +84,7 @@ export const profileSectionSchema = z.object({
 
 export const onboardingStepSchema = z.object({ step: z.number().int().min(1).max(5), values: profileSectionSchema, complete: z.boolean().optional() });
 
-export const suggestionFields = ["Recruitment dates", "Essay prompts", "Meeting time", "Time commitment", "Description", "Links", "Other"] as const;
+export const suggestionFields = ["Recruitment dates", "Essay prompts", "Meeting time", "Description", "Links", "Other"] as const;
 export const suggestionSchema = z.object({
   clubId: uuid,
   field: z.enum(suggestionFields),

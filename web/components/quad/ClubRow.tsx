@@ -8,7 +8,7 @@ import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { nextDeadline } from "@/lib/recruitment";
 import { useNow } from "@/components/ui/useNow";
 import type { ClubSummary } from "@/lib/types";
-import { ClubAvatar, MatchMeter, RecruitmentStatusBadge, WhyLine, commitmentLabel } from "./ClubBits";
+import { ClubAvatar, MatchMeter, RecruitmentStatusBadge, WhyLine } from "./ClubBits";
 import { SaveButton, TrackButton } from "./ClubActions";
 
 export function clubHref(slug: string, from?: string) {
@@ -22,7 +22,7 @@ function NextDate({ club }: { club: ClubSummary }) {
   return d ? <CountdownChip date={d} /> : <span className="meta text-ink-4">—</span>;
 }
 
-export const CLUB_ROW_GRID = "md:grid md:grid-cols-[32px_minmax(0,1fr)_200px_96px_96px_136px] md:items-center md:gap-4";
+export const CLUB_ROW_GRID = "md:grid md:grid-cols-[32px_minmax(0,1fr)_96px_96px_136px] md:items-center md:gap-4";
 
 /** 64px row (list view: Explore, Saved, search). Mobile: two-line stacked layout. */
 export function ClubRow({
@@ -40,7 +40,6 @@ export function ClubRow({
   menuItems?: MenuItem[];
   leading?: ReactNode;
 }) {
-  const commitment = commitmentLabel(club.commitmentMin, club.commitmentMax);
   if (compact) {
     return (
       <div className="group relative flex h-[52px] items-center gap-3 px-4 hover:bg-surface-hover">
@@ -54,7 +53,7 @@ export function ClubRow({
     );
   }
   const rowGrid = leading
-    ? "md:grid md:grid-cols-[16px_32px_minmax(0,1fr)_200px_96px_96px_136px] md:items-center md:gap-4"
+    ? "md:grid md:grid-cols-[16px_32px_minmax(0,1fr)_96px_96px_136px] md:items-center md:gap-4"
     : CLUB_ROW_GRID;
   return (
     <div data-club-id={club.id} className={cn("group relative min-w-0 px-4 py-3 hover:bg-surface-hover md:h-16 md:py-0", rowGrid)}>
@@ -79,7 +78,6 @@ export function ClubRow({
         <span className="min-w-0">
           <RecruitmentStatusBadge cycles={club.cycles} />
         </span>
-        <span className={cn("meta hidden md:inline", commitment ? "text-ink-2" : "text-ink-4")}>{commitment ?? "—"}</span>
         <span className="ml-auto md:ml-0">
           <NextDate club={club} />
         </span>
@@ -110,7 +108,6 @@ function RowMenu({ items, name }: { items: MenuItem[]; name: string }) {
 
 /** Grid card (Explore grid, welcome screen, For You "Recommended"). Fixed 196px. */
 export function ClubCard({ club, reasons, tier, from, animateMeter }: { club: ClubSummary; reasons?: string[]; tier?: number; from?: string; animateMeter?: boolean }) {
-  const commitment = commitmentLabel(club.commitmentMin, club.commitmentMax);
   return (
     <div className="group relative flex h-[196px] flex-col rounded-md border border-rule bg-surface p-4 transition-[border-color,transform] duration-[var(--dur-fast)] hover:-translate-y-px hover:border-ink-3">
       <div className="flex items-start gap-3">
@@ -135,7 +132,7 @@ export function ClubCard({ club, reasons, tier, from, animateMeter }: { club: Cl
       </div>
       <div className="mt-auto flex items-center justify-between gap-2">
         <RecruitmentStatusBadge cycles={club.cycles} />
-        {tier ? <MatchMeter tier={tier} animate={animateMeter} /> : commitment ? <span className="meta text-ink-3">{commitment.replace(" hrs/wk", " hrs/wk")}</span> : null}
+        {tier ? <MatchMeter tier={tier} animate={animateMeter} /> : null}
       </div>
     </div>
   );

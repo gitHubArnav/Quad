@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { rankRecommendations, scoreClub, tierFor, type ScoringProfile } from "@/lib/recommendations";
 import type { ClubSummary } from "@/lib/types";
 
-const profile: ScoringProfile = { majors: ["Economics"], interests: ["finance", "consulting", "data"], goals: ["career"], hoursBucket: "3to5", availableDays: [1, 2, 3, 4, 5], includeGrad: false };
+const profile: ScoringProfile = { majors: ["Economics"], interests: ["finance", "consulting", "data"], goals: ["career"], availableDays: [1, 2, 3, 4, 5], includeGrad: false };
 const club = (o: Partial<ClubSummary>): ClubSummary => ({
   id: "c1", slug: "c", name: "Club", category: "Finance", tags: ["finance"], majors: [], memberType: "undergraduate",
   commitmentMin: null, commitmentMax: null, meetingDays: [], shortDescription: null, logoUrl: null, saveCount: 0, cycles: [], nextEventAt: null, ...o,
@@ -22,7 +22,7 @@ describe("scoreClub", () => {
     expect(s.score).toBeLessThanOrEqual(9 + 2 + 2);
   });
   it("direct major +3", () => expect(scoreClub({ ...profile, interests: [], goals: [] }, club({ majors: ["Economics"] }), { majorSaves: {} }).score).toBe(3));
-  it("availability -2 when min exceeds bucket", () => expect(scoreClub({ ...profile, interests: [], goals: [], majors: [] }, club({ commitmentMin: 8, commitmentMax: 10 }), { majorSaves: {} }).score).toBe(-2));
+  it("does not score or filter by reported weekly hours", () => expect(scoreClub({ ...profile, interests: [], goals: [], majors: [] }, club({ commitmentMin: 8, commitmentMax: 10 }), { majorSaves: {} }).score).toBe(0));
   it("graduate-only excluded for undergrads", () => expect(scoreClub(profile, club({ memberType: "graduate" }), { majorSaves: {} }).excluded).toBe(true));
   it("social proof needs 5 saves", () => {
     expect(scoreClub(profile, club({}), { majorSaves: { c1: { Economics: 4 } } }).reasons).not.toContain("Popular with Economics majors");

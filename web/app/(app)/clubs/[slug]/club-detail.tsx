@@ -5,7 +5,6 @@ import {
   CalendarClock,
   Check,
   ChevronDown,
-  Clock,
   Copy,
   FileText,
   GraduationCap,
@@ -20,7 +19,7 @@ import { useEffect, useMemo, useState, useTransition, type ReactNode } from "rea
 import { addClubEventToCalendar, hideAutoEvent, removeClubEventFromCalendar } from "@/app/(app)/actions/calendar";
 import { logClubView } from "@/app/(app)/actions/clubs";
 import { BreadcrumbLabel } from "@/components/shell/AppShell";
-import { ClubAvatar, RecruitmentStatusBadge, SectionHeader, commitmentLabel, commitmentMidpoint } from "@/components/quad/ClubBits";
+import { ClubAvatar, RecruitmentStatusBadge, SectionHeader } from "@/components/quad/ClubBits";
 import { SaveButton, TrackButton } from "@/components/quad/ClubActions";
 import { ClubRow } from "@/components/quad/ClubRow";
 import { EventRow } from "@/components/quad/EventRow";
@@ -226,17 +225,14 @@ export function ClubDetail({
   };
 
   const facts: string[] = [];
-  const commitment = commitmentLabel(club.commitmentMin, club.commitmentMax);
-  if (commitment) facts.push(commitment);
   if (club.meetingDays.length) facts.push(`Meets ${club.meetingDays.map((d) => DAY_LABELS[d - 1]).join(", ")}${club.meetingTime ? ` ${meetingTimeLabel(club.meetingTime)}` : ""}`);
-  const mid = commitmentMidpoint(club.commitmentMin, club.commitmentMax);
 
   const prompts = cycle?.prompts ?? [];
   const requirements = cycle?.requirements ?? [];
   const hasApplication = prompts.length > 0 || requirements.length > 0;
   const hasAbout = Boolean(club.about || club.activities.length);
   const completeness = Math.round(
-    ([club.shortDescription, club.about, club.commitmentMax, club.meetingDays.length, club.websiteUrl, cycles.length, events.length].filter(Boolean).length / 7) * 100,
+    ([club.shortDescription, club.about, club.meetingDays.length, club.websiteUrl, cycles.length, events.length].filter(Boolean).length / 6) * 100,
   );
 
   const primaryAction = (() => {
@@ -441,10 +437,6 @@ export function ClubDetail({
   const aside = (
     <aside className="lg:sticky lg:top-20 lg:self-start" aria-label="Club facts">
       <dl className="grid divide-y divide-rule rounded-md border border-rule bg-surface px-4 md:grid-cols-2 md:divide-y-0 lg:grid-cols-1 lg:divide-y">
-        <Fact icon={<Clock size={16} strokeWidth={1.75} />} label="Time commitment" unknown={!commitment} adminEdit={adminEdit}>
-          {commitment?.replace("hrs/wk", "hrs/week")}
-          {mid !== null && <span className="meta ml-2 text-ink-3">≈ {Math.round(mid * 10)} hrs per quarter</span>}
-        </Fact>
         <Fact
           icon={<CalendarClock size={16} strokeWidth={1.75} />}
           label="Meetings"

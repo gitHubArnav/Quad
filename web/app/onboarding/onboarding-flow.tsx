@@ -10,13 +10,12 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/Bits";
 import { Chip } from "@/components/ui/Chip";
 import { Combobox } from "@/components/ui/Combobox";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { AppearanceView } from "@/app/(app)/appearance/appearance-view";
 import { cn } from "@/lib/cn";
 import { DEFAULT_APPEARANCE } from "@/lib/appearance";
 import type { Recommendation } from "@/lib/recommendations";
-import { DAY_LABELS, GOALS, HOURS_BUCKETS, INTEREST_GROUPS, YEARS } from "@/lib/taxonomy";
+import { DAY_LABELS, GOALS, INTEREST_GROUPS, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
 
 type Values = {
@@ -26,11 +25,10 @@ type Values = {
   undeclared: boolean;
   interests: string[];
   goals: string[];
-  hoursBucket: string | null;
   availableDays: number[];
 };
 
-const QUESTIONS = ["What year are you?", "What are you studying?", "What are you into?", "What do you want from clubs?", "How much time do you have?", "Make Quad yours"];
+const QUESTIONS = ["What year are you?", "What are you studying?", "What are you into?", "What do you want from clubs?", "Make Quad yours"];
 
 export function firstNameFrom(displayName: string | null, email: string): string | null {
   if (displayName) return displayName.split(" ")[0];
@@ -74,7 +72,7 @@ export function OnboardingFlow({
   recs: Recommendation[];
 }) {
   const router = useRouter();
-  const totalSteps = edit ? 5 : 6;
+  const totalSteps = edit ? 4 : 5;
   const startStep = edit ? 1 : Math.min(Math.max(profile.onboardingStep, 1), totalSteps);
   const [step, setStep] = useState(startStep);
   const [values, setValues] = useState<Values>({
@@ -84,7 +82,6 @@ export function OnboardingFlow({
     undeclared: profile.undeclared,
     interests: profile.interests,
     goals: profile.goals,
-    hoursBucket: profile.hoursBucket,
     availableDays: profile.availableDays.length ? profile.availableDays : [1, 2, 3, 4, 5, 6, 7],
   });
   const [saving, setSaving] = useState(false);
@@ -92,12 +89,11 @@ export function OnboardingFlow({
   const [overLimit, setOverLimit] = useState(false);
   const [stuck, setStuck] = useState(false);
 
-  const valid = step === 6 ? true : [
+  const valid = step === 5 ? true : [
     Boolean(values.year),
     values.undeclared || values.majors.length > 0,
     values.interests.length >= 3 && values.interests.length <= 8,
     values.goals.length >= 1,
-    Boolean(values.hoursBucket),
   ][step - 1];
 
   const stepValues = (s: number) =>
@@ -106,16 +102,14 @@ export function OnboardingFlow({
       { majors: values.undeclared ? [] : values.majors, minors: values.minors, undeclared: values.undeclared },
       { interests: values.interests },
       { goals: values.goals },
-      { hoursBucket: values.hoursBucket ?? undefined, availableDays: values.availableDays },
     ][s - 1] as Record<string, unknown>;
 
   const next = async () => {
     if (!valid || saving) return;
     setSaving(true);
     setError(false);
-    const dataStep = step === 6 ? 5 : step;
-    const completes = step === 6 || (edit && step === 5);
-    const res = await completeOnboardingStep({ step: dataStep, values: stepValues(dataStep), complete: completes });
+    const completes = step === 5 || (edit && step === 4);
+    const res = await completeOnboardingStep({ step, values: step === 5 ? {} : stepValues(step), complete: completes });
     setSaving(false);
     if (!res.ok) {
       setError(true);
@@ -128,7 +122,7 @@ export function OnboardingFlow({
   };
 
   const saveAndExit = async () => {
-    if (step <= 5 && valid) await completeOnboardingStep({ step, values: stepValues(step) });
+    if (step <= 4 && valid) await completeOnboardingStep({ step, values: stepValues(step) });
     router.push("/for-you");
   };
 
@@ -266,32 +260,7 @@ export function OnboardingFlow({
                 ))}
               </div>
             )}
-            {step === 5 && (
-              <div className="grid gap-8">
-                <div>
-                  <p className="label mb-2 text-ink-2">Weekly hours across all clubs</p>
-                  <SegmentedControl
-                    label="Weekly hours"
-                    size="lg"
-                    className="flex w-full"
-                    value={values.hoursBucket ?? ""}
-                    onChange={(v) => setValues({ ...values, hoursBucket: v })}
-                    options={HOURS_BUCKETS.map((b) => ({ value: b.key, label: b.label }))}
-                  />
-                </div>
-                <div>
-                  <p className="label mb-2 text-ink-2">Which days work?</p>
-                  <div className="flex flex-wrap gap-2">
-                    {DAY_LABELS.map((d, i) => (
-                      <Chip key={d} selected={values.availableDays.includes(i + 1)} onClick={() => setValues({ ...values, availableDays: toggle(values.availableDays, i + 1).sort() })}>
-                        {d}
-                      </Chip>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-            {step === 6 && <AppearanceView initial={DEFAULT_APPEARANCE} />}
+            {step === 5 && <AppearanceView initial={DEFAULT_APPEARANCE} />}
           </div>
         </div>
       </main>
@@ -320,7 +289,7 @@ export function OnboardingFlow({
               </Tooltip>
             ) : (
               <Button variant="primary" size="lg" onClick={next} disabled={!valid} loading={saving}>
-                {step === 6 ? "Finish setup" : edit && step === 5 ? "See my clubs" : "Continue"}
+                {step === 5 ? "Finish setup" : edit && step === 4 ? "See my clubs" : "Continue"}
               </Button>
             )}
           </div>

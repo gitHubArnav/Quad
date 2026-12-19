@@ -33,7 +33,7 @@ export async function adminClubsOverview() {
 }
 
 export function completeness(c: Club, cycles: number, events: number): number {
-  const checks = [c.shortDescription, c.about, c.commitmentMax !== null, c.meetingDays.length > 0, c.websiteUrl || c.instagramUrl, cycles > 0, events > 0];
+  const checks = [c.shortDescription, c.about, c.meetingDays.length > 0, c.websiteUrl || c.instagramUrl, cycles > 0, events > 0];
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
 

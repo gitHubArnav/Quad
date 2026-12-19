@@ -34,14 +34,13 @@ export function profileCompletion(p: Profile): { pct: number; missing: { label: 
     [p.undeclared || p.majors.length > 0, "Add your major", "/profile"],
     [p.interests.length >= 3, "Pick 3 interests", "/profile#interests"],
     [p.goals.length >= 1, "Pick a goal", "/profile"],
-    [Boolean(p.hoursBucket), "Set your weekly hours", "/profile"],
     [p.availableDays.length > 0, "Pick meeting days", "/profile"],
     [Boolean(p.displayName), "Add your name", "/profile"],
   ];
   const done = checks.filter((c) => c[0]).length;
   const missing = checks.filter((c) => !c[0]).map(([, label, href]) => ({ label, href }));
   if (!p.minors.length && missing.length < 2) missing.push({ label: "Add your minor", href: "/profile" });
-  return { pct: Math.round(done * 12.5), missing };
+  return { pct: Math.round((done / checks.length) * 100), missing };
 }
 
 function Greeting({ name }: { name: string | null }) {

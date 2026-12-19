@@ -9,7 +9,6 @@ export function scoringProfile(p: Profile): ScoringProfile {
     majors: p.majors,
     interests: p.interests,
     goals: p.goals,
-    hoursBucket: p.hoursBucket,
     availableDays: p.availableDays,
     includeGrad: p.includeGradClubs,
     isGraduate: p.year === "graduate",

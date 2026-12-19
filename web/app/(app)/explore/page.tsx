@@ -21,7 +21,6 @@ async function ExploreData() {
           majors: profile.majors,
           interests: profile.interests,
           goals: profile.goals,
-          hoursBucket: profile.hoursBucket,
           availableDays: profile.availableDays,
           includeGrad: true,
         },

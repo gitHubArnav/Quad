@@ -101,7 +101,6 @@ export function serializeFilters(f: ExploreFilters, view: string, signedIn: bool
   if (f.cat) p.set("cat", f.cat);
   if (f.major) p.set("major", f.major);
   if (f.interests.length) p.set("int", f.interests.join(","));
-  if (f.time.length) p.set("time", f.time.join(","));
   if (f.day.length) p.set("day", f.day.join(","));
   if (f.status.length) p.set("status", f.status.join(","));
   if (f.mem.length) p.set("mem", f.mem.join(","));

@@ -309,12 +309,6 @@ export function TrackerView({
   const applied = rows.filter((r) => r.entry.pipeline === "application" && ["applied", "coffee_chat", "interview", "result"].includes(r.entry.status) && r.entry.resultOutcome !== "withdrawn");
   const interviews = rows.filter((r) => r.entry.interviewAt && now && new Date(r.entry.interviewAt) > now);
   const pending = rows.filter((r) => r.entry.status === "interview");
-  const weekly = rows
-    .filter((r) => r.entry.resultOutcome === "accepted" || r.entry.status === "member")
-    .map((r) => (r.club.commitmentMin === null && r.club.commitmentMax === null ? null : ((r.club.commitmentMin ?? r.club.commitmentMax!) + (r.club.commitmentMax ?? r.club.commitmentMin!)) / 2))
-    .filter((x): x is number => x !== null)
-    .reduce((a, b) => a + b, 0);
-
   const selected = entryId ? rows.find((r) => r.entry.id === entryId) : undefined;
 
   if (loadError) return <ErrorState thing="your tracker" onRetry={() => router.refresh()} />;
@@ -361,10 +355,6 @@ export function TrackerView({
             <span className="display-s tnum text-ink">{value}</span>
           </div>
         ))}
-        <div className="hidden min-w-[140px] flex-1 flex-col justify-center border-l border-rule px-4 xl:flex">
-          <span className="eyebrow text-ink-3">WEEKLY LOAD</span>
-          <span className={cn("display-s tnum", weekly >= 11 ? "text-gold-700" : "text-ink")}>{Math.round(weekly)} hrs</span>
-        </div>
       </div>
 
       {latestUpdates.length > 0 && (

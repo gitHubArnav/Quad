@@ -9,10 +9,9 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Combobox } from "@/components/ui/Combobox";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
-import { DAY_LABELS, GOALS, HOURS_BUCKETS, INTEREST_GROUPS, YEARS } from "@/lib/taxonomy";
+import { DAY_LABELS, GOALS, INTEREST_GROUPS, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
 
 type SectionKey = "basics" | "interests" | "goals" | "availability" | "recs";
@@ -45,7 +44,6 @@ export function ProfileView({ profile, email, majors, hiddenCount }: { profile: 
     undeclared: profile.undeclared,
     interests: profile.interests,
     goals: profile.goals,
-    hoursBucket: profile.hoursBucket ?? "",
     availableDays: profile.availableDays,
     includeGradClubs: profile.includeGradClubs,
   };
@@ -61,7 +59,7 @@ export function ProfileView({ profile, email, majors, hiddenCount }: { profile: 
     basics: !eq([v.displayName, v.year, v.majors, v.minors, v.undeclared], [base.displayName, base.year, base.majors, base.minors, base.undeclared]),
     interests: !eq(v.interests, base.interests),
     goals: !eq(v.goals, base.goals),
-    availability: !eq([v.hoursBucket, v.availableDays], [base.hoursBucket, base.availableDays]),
+    availability: !eq(v.availableDays, base.availableDays),
     recs: v.includeGradClubs !== base.includeGradClubs,
   };
   const anyDirty = Object.values(dirty).some(Boolean);
@@ -187,15 +185,11 @@ export function ProfileView({ profile, email, majors, hiddenCount }: { profile: 
             dirty={dirty.availability}
             saving={saving === "availability"}
             saved={saved === "availability"}
-            onSave={() => save("availability", { hoursBucket: (v.hoursBucket || undefined) as never, availableDays: v.availableDays })}
+            onSave={() => save("availability", { availableDays: v.availableDays })}
           />
         }
       >
         <div className="grid gap-6">
-          <div>
-            <p className="label mb-2 text-ink-2">Weekly hours</p>
-            <SegmentedControl label="Weekly hours" value={v.hoursBucket} onChange={(h) => setV({ ...v, hoursBucket: h })} options={HOURS_BUCKETS.map((b) => ({ value: b.key, label: b.label }))} />
-          </div>
           <div>
             <p className="label mb-2 text-ink-2">Meeting days</p>
             <div className="flex flex-wrap gap-2">
@@ -243,7 +237,7 @@ function pick(v: Record<string, unknown>, key: SectionKey): Record<string, unkno
     basics: ["displayName", "year", "majors", "minors", "undeclared"],
     interests: ["interests"],
     goals: ["goals"],
-    availability: ["hoursBucket", "availableDays"],
+    availability: ["availableDays"],
     recs: ["includeGradClubs"],
   };
   return Object.fromEntries(map[key].map((k) => [k, v[k]]));

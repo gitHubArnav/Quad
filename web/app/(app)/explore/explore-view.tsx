@@ -18,7 +18,6 @@ import { cn } from "@/lib/cn";
 import {
   MEMBER_FILTERS,
   SORTS,
-  TIME_FILTERS,
   activeFilterCount,
   applyFilters,
   parseFilters,
@@ -130,7 +129,7 @@ export function ExploreView({
   }, [clubs]);
 
   const nActive = activeFilterCount(filters);
-  const clearAll = () => update({ q: "", cat: "", major: "", interests: [], time: [], day: [], status: [], mem: [], grad: false });
+  const clearAll = () => update({ q: "", cat: "", major: "", interests: [], day: [], status: [], mem: [], grad: false });
   const total = clubs.length;
   const countLabel = results.length === total ? `${total} clubs` : `${results.length} of ${total} clubs`;
   const tokenCount = activeFilterCount(filters);
@@ -220,7 +219,7 @@ export function ExploreView({
                   interestOptions={interestOptions}
                   footer={
                     <>
-                      <Button variant="ghost" onClick={() => update({ major: "", interests: [], time: [], day: [], status: [], mem: [], grad: false })}>
+                      <Button variant="ghost" onClick={() => update({ major: "", interests: [], day: [], status: [], mem: [], grad: false })}>
                         Clear
                       </Button>
                       <Button variant="primary" onClick={close}>
@@ -306,7 +305,6 @@ export function ExploreView({
               <span />
               <span className="eyebrow">Club</span>
               <span className="eyebrow">Recruitment</span>
-              <span className="eyebrow">Time</span>
               <span className="eyebrow">Next date</span>
               <span />
             </div>
@@ -349,10 +347,6 @@ function FilterTokens({ filters: f, update }: { filters: ExploreFilters; update:
   const out: React.ReactNode[] = [];
   if (f.major) out.push(<RemovableChip key="major" label={f.major} onRemove={() => update({ major: "" })}>{f.major}</RemovableChip>);
   for (const i of f.interests) out.push(<RemovableChip key={`i-${i}`} label={TAG_LABELS[i] ?? i} onRemove={() => update({ interests: f.interests.filter((x) => x !== i) })}>{TAG_LABELS[i] ?? i}</RemovableChip>);
-  for (const t of f.time) {
-    const l = TIME_FILTERS.find((x) => x.key === t)?.label ?? t;
-    out.push(<RemovableChip key={`t-${t}`} label={l} onRemove={() => update({ time: f.time.filter((x) => x !== t) })}>{l}</RemovableChip>);
-  }
   for (const d of f.day) out.push(<RemovableChip key={`d-${d}`} label={DAY_LABELS[d - 1]} onRemove={() => update({ day: f.day.filter((x) => x !== d) })}>{DAY_LABELS[d - 1]}</RemovableChip>);
   for (const s of f.status) out.push(<RemovableChip key={`s-${s}`} label={STATUS_FILTER_LABELS[s]} onRemove={() => update({ status: f.status.filter((x) => x !== s) })}>{STATUS_FILTER_LABELS[s]}</RemovableChip>);
   for (const m of f.mem) {
@@ -419,13 +413,6 @@ function FiltersPanel({
             ))}
           </FilterSection>
         )}
-        <FilterSection label="Time commitment">
-          {TIME_FILTERS.map((t) => (
-            <Chip key={t.key} selected={filters.time.includes(t.key)} onClick={() => onChange({ time: toggle(filters.time, t.key) })}>
-              {t.label}
-            </Chip>
-          ))}
-        </FilterSection>
         <FilterSection label="Meeting day">
           {DAY_LABELS.map((d, i) => (
             <Chip key={d} selected={filters.day.includes(i + 1)} onClick={() => onChange({ day: toggle(filters.day, i + 1) })}>
@@ -489,7 +476,7 @@ function MobileFilters({
           onChange={(p) => setDraft((d) => ({ ...d, ...p }))}
           footer={
             <>
-              <Button variant="ghost" onClick={() => setDraft((d) => ({ ...d, major: "", interests: [], time: [], day: [], status: [], mem: [], grad: false }))}>
+              <Button variant="ghost" onClick={() => setDraft((d) => ({ ...d, major: "", interests: [], day: [], status: [], mem: [], grad: false }))}>
                 Clear
               </Button>
               <Button variant="primary" onClick={() => onApply(draft)}>

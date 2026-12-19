@@ -146,13 +146,3 @@ export function SectionLink({ href, children }: { href: string; children: ReactN
   );
 }
 
-export function commitmentLabel(min: number | null, max: number | null): string | null {
-  if (min === null && max === null) return null;
-  if (min !== null && max !== null) return min === max ? `${min} hrs/wk` : `${min}–${max} hrs/wk`;
-  return `${min ?? max} hrs/wk`;
-}
-
-export function commitmentMidpoint(min: number | null, max: number | null): number | null {
-  if (min === null && max === null) return null;
-  return ((min ?? max!) + (max ?? min!)) / 2;
-}
