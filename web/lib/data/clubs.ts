@@ -13,7 +13,7 @@ type Row = Record<string, any>;
 // The connected Supabase project predates the Quad schema. Its clubs table is
 // the UCLA organization import (id/name/organization_categories/category_tags),
 // so use those columns for the directory until the full schema is migrated.
-const LEGACY_DIRECTORY_FIELDS = "id, name, organization_categories, category_tags, membership_type";
+const LEGACY_DIRECTORY_FIELDS = "id, name, slug, organization_categories, category_tags, membership_type";
 
 function legacyCategory(name: string, organizationCategories: string[], categoryTags: string[]): string {
   const hints = [...categoryTags, ...organizationCategories, name].join(" ").toLowerCase();
@@ -38,7 +38,7 @@ function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
     const memberType = rawMemberType.includes("graduate") && rawMemberType.includes("undergraduate")
       ? "both"
       : rawMemberType.includes("graduate") ? "graduate" : "undergraduate";
-    const slug = uniqueSlug(name, names);
+    const slug = String(r.slug ?? "").trim() || uniqueSlug(name, names);
     names.add(slug);
     return {
       id: String(r.id), slug, name, category,
