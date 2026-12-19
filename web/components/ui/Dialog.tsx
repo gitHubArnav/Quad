@@ -104,8 +104,8 @@ export function Dialog({
                   <X size={16} strokeWidth={1.75} />
                 </IconButton>
               </div>
-              <div className="overflow-y-auto px-6 pb-2 pt-4">{children}</div>
-              {actions && <div className="flex flex-wrap justify-end gap-2 px-6 pb-6 pt-4 safe-bottom">{actions}</div>}
+              {children && <div className="overflow-y-auto px-6 pb-2 pt-4">{children}</div>}
+              {actions && <div className={cn("flex flex-wrap justify-end gap-2 px-6 pb-6 safe-bottom", children ? "pt-4" : "pt-2")}>{actions}</div>}
             </>
           )}
           {variant === "drawer" && (
@@ -162,8 +162,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      {body && <p className="text-[15px] leading-[23px] text-ink-2">{body}</p>}
-      {children}
+      {body || children ? <>{body && <p className="text-[15px] leading-[23px] text-ink-2">{body}</p>}{children}</> : null}
     </Dialog>
   );
 }
