@@ -39,6 +39,16 @@ export function QuadLockup({ mark = 24, className }: { mark?: number; className?
   );
 }
 
+/** Keep the audience label on the same baseline as the wordmark. */
+export function QuadAudienceLockup({ audience }: { audience: "Applicants" | "Clubs" }) {
+  return (
+    <span className="quad-audience-lockup inline-flex items-end gap-2">
+      <QuadLockup mark={28} />
+      <span className="quad-audience-label">{audience}</span>
+    </span>
+  );
+}
+
 /**
  * UCLA mark: renders the official file only when the owner has confirmed permission
  * (NEXT_PUBLIC_UCLA_MARK_ENABLED=true) and placed it in public/brand/ucla/. Never drawn,

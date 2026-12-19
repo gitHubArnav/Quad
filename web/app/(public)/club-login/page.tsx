@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { QuadLockup } from "@/components/brand/QuadMark";
+import { QuadAudienceLockup } from "@/components/brand/QuadMark";
 import { isSupabaseConfigured } from "@/lib/env";
 import { LoginForm } from "../login/login-form";
 
@@ -11,7 +11,7 @@ export default function ClubLoginPage() {
   return (
     <div className="mx-auto max-w-[400px] px-4 pb-16 pt-12 md:pt-[120px]">
       <div className="mb-6 flex justify-center">
-        <QuadLockup mark={28} /> <span className="ml-2 self-center text-[14px] font-medium text-ink-3">For clubs</span>
+        <QuadAudienceLockup audience="Clubs" />
       </div>
       <Suspense fallback={<div className="h-[280px] rounded-lg border border-rule bg-surface" />}>
         <LoginForm configured={isSupabaseConfigured()} club />
