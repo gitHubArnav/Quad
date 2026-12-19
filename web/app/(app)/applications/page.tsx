@@ -8,6 +8,7 @@ import { ApplicationProgress } from "@/components/applications/ApplicationProgre
 import { countRequiredAnswers } from "@/lib/application-progress";
 import { createClient } from "@/lib/supabase/server";
 import { getClubIndex } from "@/lib/data/clubs";
+import { withdrawClubApplication } from "@/app/(app)/actions/applications";
 
 export const metadata: Metadata = { title: "Applicant Portal" };
 
@@ -29,6 +30,10 @@ export default async function ApplicantPortalPage() {
     supabase.from("tracker_entries").select("club_id, status, result_outcome").eq("user_id", user.id).eq("pipeline", "application"),
   ]);
   const applications = (applicationResult.data ?? []) as ApplicationRow[];
+  const { data: deadlineRows } = applications.length
+    ? await supabase.from("clubs").select("id, application_deadline_at").in("id", [...new Set(applications.map((a) => a.club_id))])
+    : { data: [] };
+  const deadlinesByClub = new Map((deadlineRows ?? []).map((row) => [String(row.id), row.application_deadline_at ? new Date(row.application_deadline_at).getTime() : null]));
   const trackedClubs = (trackerResult.data ?? []) as TrackerRow[];
   const promptRows = promptResult.data ?? [];
   const promptCounts = new Map<string, number>();
@@ -120,8 +125,11 @@ export default async function ApplicantPortalPage() {
                   </div>
                   <ApplicationProgress {...progress} submitted={isSubmitted} className="p-3" />
                   <div className="mt-5 flex items-center justify-between gap-3">
-                    <p className="meta text-ink-3">{isSubmitted ? "The club’s latest decision is reflected in your tracker." : "Pick up where you left off."}</p>
-                    <Link href={`/clubs/${club.slug}/apply`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">{isSubmitted ? "View" : "Continue"} <span aria-hidden="true">→</span></Link>
+                    <p className="meta text-ink-3">{application.review_status === "withdrawn" ? "You withdrew this application." : isSubmitted ? "The club’s latest decision is reflected in your tracker." : "Pick up where you left off."}</p>
+                    <div className="flex flex-wrap items-center justify-end gap-3">
+                      <Link href={`/clubs/${club.slug}/apply`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">{isSubmitted ? "View" : "Continue"} <span aria-hidden="true">→</span></Link>
+                      {isSubmitted && application.review_status === "applied" && (deadlinesByClub.get(application.club_id) ?? 0) > Date.now() && <form action={withdrawClubApplication}><input type="hidden" name="applicationId" value={application.id} /><button type="submit" className="text-[14px] font-medium text-danger-700 hover:underline">Withdraw application</button></form>}
+                    </div>
                   </div>
                 </article>
               );
@@ -137,5 +145,5 @@ export default async function ApplicantPortalPage() {
 }
 
 function decisionLabel(status: string) {
-  return ({ applied: "Submitted", coffee_chat: "Coffee chat", interview: "Interview", accepted: "Accepted", waitlisted: "Waitlisted", rejected: "Not selected" } as Record<string, string>)[status] ?? "Submitted";
+  return ({ applied: "Submitted", coffee_chat: "Coffee chat", interview: "Interview", accepted: "Accepted", waitlisted: "Waitlisted", rejected: "Not selected", withdrawn: "Withdrawn" } as Record<string, string>)[status] ?? "Submitted";
 }

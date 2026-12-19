@@ -121,6 +121,28 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
   return ok({ status, saved: true });
 }
 
+/** Applicants may withdraw a pending submission until the club's application deadline. */
+export async function withdrawClubApplication(formData: FormData): Promise<void> {
+  const session = await requireUser();
+  if ("error" in session) return;
+  const applicationId = String(formData.get("applicationId") ?? "").trim();
+  if (!applicationId) return;
+  const { data: application } = await session.supabase
+    .from("club_applications")
+    .select("id, club_id, status, review_status")
+    .eq("id", applicationId)
+    .eq("user_id", session.user.id)
+    .maybeSingle();
+  if (!application || application.status !== "submitted" || application.review_status !== "applied") return;
+  const { data: club } = await session.supabase.from("clubs").select("application_deadline_at").eq("id", application.club_id).maybeSingle();
+  const deadline = club?.application_deadline_at ? new Date(club.application_deadline_at).getTime() : NaN;
+  if (!Number.isFinite(deadline) || Date.now() >= deadline) return;
+  await session.supabase.from("club_applications").update({ review_status: "withdrawn" }).eq("id", application.id).eq("user_id", session.user.id);
+  revalidatePath("/applications");
+  revalidatePath("/club/applications");
+  refresh();
+}
+
 /** Add a club-specific prompt. Existing prompt IDs stay stable so saved answers remain attached. */
 export async function addClubApplicationPrompt(_previousState: ActionResult<null>, formData: FormData): Promise<ActionResult<null>> {
   const session = await requireUser();

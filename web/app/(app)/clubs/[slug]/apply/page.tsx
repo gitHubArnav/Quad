@@ -24,8 +24,9 @@ export default async function ClubApplyPage({ params }: PageProps<"/clubs/[slug]
     return <div className="mx-auto max-w-2xl py-12"><h1 className="h1">Applications aren’t open here yet</h1><p className="mt-3 text-ink-3">{club.name} hasn’t added application questions.</p></div>;
   }
   if (application?.status === "submitted") {
-    const statusLabel = ({ applied: "Application received", coffee_chat: "Coffee chat", interview: "Interview", accepted: "Accepted", waitlisted: "Waitlisted", rejected: "Not selected" } as Record<string, string>)[String(application.review_status)] ?? "Application received";
-    return <div className="mx-auto max-w-2xl py-12"><p className="eyebrow">{club.name}</p><h1 className="h1 mt-2">Application submitted</h1><p className="mt-3 text-ink-3">The club’s latest update is <strong className="text-ink">{statusLabel}</strong>. Your tracker shows the same status.</p><Link href="/tracker" className="mt-5 inline-flex h-10 items-center rounded-sm bg-blue-700 px-4 text-[14px] font-semibold text-white hover:bg-blue-800">Open tracker</Link></div>;
+    const withdrawn = application.review_status === "withdrawn";
+    const statusLabel = ({ applied: "Application received", coffee_chat: "Coffee chat", interview: "Interview", accepted: "Accepted", waitlisted: "Waitlisted", rejected: "Not selected", withdrawn: "Withdrawn" } as Record<string, string>)[String(application.review_status)] ?? "Application received";
+    return <div className="mx-auto max-w-2xl py-12"><p className="eyebrow">{club.name}</p><h1 className="h1 mt-2">{withdrawn ? "Application withdrawn" : "Application submitted"}</h1><p className="mt-3 text-ink-3">{withdrawn ? "You withdrew this application. It is marked as withdrawn in your tracker." : <>The club’s latest update is <strong className="text-ink">{statusLabel}</strong>. Your tracker shows the same status.</>}</p><Link href="/tracker" className="mt-5 inline-flex h-10 items-center rounded-sm bg-blue-700 px-4 text-[14px] font-semibold text-white hover:bg-blue-800">Open tracker</Link></div>;
   }
   const [{ data: answerRows }, { data: fileRows }] = application ? await Promise.all([
     supabase.from("club_application_answers").select("prompt_id, answer").eq("application_id", application.id),

@@ -46,7 +46,7 @@ export default async function ClubApplicationsPage() {
                     return (
                       <article key={app.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
                         <div className="min-w-0"><h3 className="truncate font-semibold text-ink">{profile?.display_name || "Applicant"}</h3><p className="meta mt-1 truncate text-ink-3">{profile?.email ?? "Email unavailable"} · Submitted {new Date(app.created_at).toLocaleDateString()}</p></div>
-                        <ApplicationDecisionForm applicationId={String(app.id)} applicantName={profile?.display_name || "applicant"} initialValue={String(app.review_status ?? "applied")} />
+                        {app.review_status === "withdrawn" ? <span className="rounded-full bg-surface-sunken px-3 py-1 text-[13px] font-semibold text-ink-3">Withdrawn</span> : <ApplicationDecisionForm applicationId={String(app.id)} applicantName={profile?.display_name || "applicant"} initialValue={String(app.review_status ?? "applied")} />}
                       </article>
                     );
                   })}
