@@ -34,6 +34,7 @@ export default async function ApplicantPortalPage() {
     ? await supabase.from("clubs").select("id, application_deadline_at").in("id", [...new Set(applications.map((a) => a.club_id))])
     : { data: [] };
   const deadlinesByClub = new Map((deadlineRows ?? []).map((row) => [String(row.id), row.application_deadline_at ? new Date(row.application_deadline_at).getTime() : null]));
+  if (!deadlinesByClub.get("quad")) deadlinesByClub.set("quad", Date.parse("2027-01-02T07:59:59.000Z"));
   const trackedClubs = (trackerResult.data ?? []) as TrackerRow[];
   const promptRows = promptResult.data ?? [];
   const promptCounts = new Map<string, number>();

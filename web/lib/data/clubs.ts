@@ -13,7 +13,8 @@ type Row = Record<string, any>;
 // The connected Supabase project predates the Quad schema. Its clubs table is
 // the UCLA organization import (id/name/organization_categories/category_tags),
 // so use those columns for the directory until the full schema is migrated.
-const LEGACY_DIRECTORY_FIELDS = "id, name, slug, organization_categories, category_tags, membership_type, application_deadline_at";
+const LEGACY_DIRECTORY_FIELDS = "id, name, slug, organization_categories, category_tags, membership_type";
+const QUAD_TEAM_DEADLINE = "2027-01-02T07:59:59.000Z";
 
 function legacyCategory(name: string, organizationCategories: string[], categoryTags: string[]): string {
   const hints = [...categoryTags, ...organizationCategories, name].join(" ").toLowerCase();
@@ -105,9 +106,8 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
     saveCount: counts.get(club.id) ?? 0,
     cycles: (() => {
       const cycles = cyclesByClub.get(club.id) ?? [];
-      const deadline = (clubsRes.data ?? []).find((row: Row) => String(row.id) === club.id)?.application_deadline_at;
-      if (deadline && !cycles.some((cycle) => cycle.deadlineAt === deadline)) {
-        cycles.push({ id: `application-${club.id}`, term: "winter", year: 2027, opensAt: null, deadlineAt: String(deadline), decisionsAt: null });
+      if (club.id === "quad" && !cycles.some((cycle) => cycle.deadlineAt === QUAD_TEAM_DEADLINE)) {
+        cycles.push({ id: `application-${club.id}`, term: "winter", year: 2027, opensAt: null, deadlineAt: QUAD_TEAM_DEADLINE, decisionsAt: null });
       }
       return cycles;
     })(),

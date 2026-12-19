@@ -135,7 +135,9 @@ export async function withdrawClubApplication(formData: FormData): Promise<void>
     .maybeSingle();
   if (!application || application.status !== "submitted" || application.review_status !== "applied") return;
   const { data: club } = await session.supabase.from("clubs").select("application_deadline_at").eq("id", application.club_id).maybeSingle();
-  const deadline = club?.application_deadline_at ? new Date(club.application_deadline_at).getTime() : NaN;
+  const deadline = club?.application_deadline_at
+    ? new Date(club.application_deadline_at).getTime()
+    : application.club_id === "quad" ? Date.parse("2027-01-02T07:59:59.000Z") : NaN;
   if (!Number.isFinite(deadline) || Date.now() >= deadline) return;
   await session.supabase.from("club_applications").update({ review_status: "withdrawn" }).eq("id", application.id).eq("user_id", session.user.id);
   revalidatePath("/applications");
