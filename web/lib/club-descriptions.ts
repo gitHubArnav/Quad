@@ -64,7 +64,6 @@ const descriptions: Record<string, string> = {
   "Bruin Supermileage": "Fuel efficient vehicle engineering",
   "Creative Labs at UCLA": "Creative technology and media",
   "CruX @ UCLA": "Neurotechnology projects and education",
-  "Cyber": "Cybersecurity education and community",
   "Design Build Fly at UCLA": "Aircraft design and construction",
   "DevX": "Student product development",
   "Hack at UCLA": "Student hackathons and technology",

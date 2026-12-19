@@ -64,7 +64,6 @@ const APPLICATION_CLUB_NAMES = new Set([
   'Bruin Supermileage',
   'Creative Labs at UCLA',
   'CruX @ UCLA',
-  'Cyber',
   'Design Build Fly at UCLA',
   'DevX',
   'Hack at UCLA',
