@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { setClubApplicationDecision } from "@/app/(app)/actions/applications";
+import { useToast } from "@/components/ui/Toast";
 import type { ActionResult } from "@/lib/types";
 
 const initial: ActionResult<{ saved: boolean }> = { ok: true, data: { saved: false } };
@@ -17,7 +18,16 @@ const decisions = [
 export function ApplicationDecisionForm({ applicationId, applicantName, initialValue }: { applicationId: string; applicantName: string; initialValue: string }) {
   const [state, action, pending] = useActionState(setClubApplicationDecision, initial);
   const [selectedDecision, setSelectedDecision] = useState(initialValue);
-  useEffect(() => setSelectedDecision(initialValue), [initialValue]);
+  const toast = useToast();
+
+  useEffect(() => {
+    if (!state.ok) {
+      toast({ message: state.error, tone: "error" });
+    } else if (state.data.saved) {
+      toast({ message: "Stage updated. The applicant’s tracker now reflects this decision.", tone: "success" });
+    }
+  }, [state, toast]);
+
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="applicationId" value={applicationId} />
@@ -26,7 +36,6 @@ export function ApplicationDecisionForm({ applicationId, applicantName, initialV
         {decisions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
       <button type="submit" disabled={pending} className="h-9 rounded-sm bg-blue-700 px-3 text-[13px] font-semibold text-white hover:bg-blue-800 disabled:opacity-60">{pending ? "Updating…" : "Update stage"}</button>
-      {!state.ok ? <p role="alert" className="w-full text-[13px] text-red-800">{state.error}</p> : state.data.saved ? <p role="status" className="w-full text-[13px] text-green-800">Stage updated. The applicant’s tracker now reflects this decision.</p> : null}
     </form>
   );
 }
