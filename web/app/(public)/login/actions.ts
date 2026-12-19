@@ -5,11 +5,26 @@ import { emailSchema, firstError, otpSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
 
 /** Validate the email on the server before calling Supabase. */
-export async function sendCode(email: string): Promise<ActionResult> {
+export async function sendCode(email: string, isClub = false): Promise<ActionResult> {
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const supabase = await createClient();
   if (!supabase) return { ok: false, error: "Sign-in isn't configured on this server." };
+
+  if (isClub) {
+    const { data: isRegistered, error: checkError } = await supabase.rpc(
+      "is_club_registered",
+      { check_email: parsed.data }
+    );
+    if (checkError) {
+      console.error("Club registration check failed", checkError);
+      return { ok: false, error: "Something went wrong. Please try again." };
+    }
+    if (!isRegistered) {
+      return { ok: false, error: "Club not registered with Quad" };
+    }
+  }
+
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data,
     options: {
@@ -18,8 +33,6 @@ export async function sendCode(email: string): Promise<ActionResult> {
     },
   });
   if (error) {
-    // Keep provider details in server logs so SMTP/redirect failures can be
-    // diagnosed without exposing email addresses or provider responses to users.
     console.error("Supabase sign-in email request failed", {
       status: error.status,
       code: error.code,
@@ -32,11 +45,22 @@ export async function sendCode(email: string): Promise<ActionResult> {
   return { ok: true, data: null };
 }
 
-export async function verifyCode(email: string, token: string): Promise<ActionResult<{ onboarded: boolean }>> {
+export async function verifyCode(email: string, token: string, isClub = false): Promise<ActionResult<{ onboarded: boolean }>> {
   const parsed = otpSchema.safeParse({ email, token });
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const supabase = await createClient();
   if (!supabase) return { ok: false, error: "Sign-in isn't configured on this server." };
+
+  if (isClub) {
+    const { data: isRegistered, error: checkError } = await supabase.rpc(
+      "is_club_registered",
+      { check_email: parsed.data.email }
+    );
+    if (checkError || !isRegistered) {
+      return { ok: false, error: "Club not registered with Quad" };
+    }
+  }
+
   const { data, error } = await supabase.auth.verifyOtp({ email: parsed.data.email, token: parsed.data.token, type: "email" });
   if (error || !data.user) {
     if (error?.status === 429) return { ok: false, error: "Too many attempts. Wait a minute and try again." };
