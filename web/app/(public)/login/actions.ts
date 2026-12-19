@@ -5,7 +5,7 @@ import { emailSchema, firstError, otpSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
 
 /** Validate the email on the server before calling Supabase. */
-export async function sendCode(email: string, isClub = false): Promise<ActionResult> {
+export async function sendCode(email: string, isClub = false, isRegistration = false): Promise<ActionResult> {
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const supabase = await createClient();
@@ -25,20 +25,20 @@ export async function sendCode(email: string, isClub = false): Promise<ActionRes
     }
   }
 
-  // Sign-in must not create accounts implicitly. Registration is handled by
-  // the dedicated create-account flow.
-  const { data: existingUser, error: lookupError } = await supabase
-    .from("profiles")
-    .select("id")
-    .eq("email", parsed.data)
-    .maybeSingle();
-  if (lookupError) return { ok: false, error: "Something went wrong. Please try again." };
-  if (!existingUser) return { ok: false, error: "Account not created. Create an account first." };
+  if (!isRegistration) {
+    const { data: existingUser, error: lookupError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("email", parsed.data)
+      .maybeSingle();
+    if (lookupError) return { ok: false, error: "Something went wrong. Please try again." };
+    if (!existingUser) return { ok: false, error: "Account not created. Create an account first." };
+  }
 
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data,
     options: {
-      shouldCreateUser: false,
+      shouldCreateUser: isRegistration,
       emailRedirectTo: `${env.siteUrl}/auth/confirm`,
     },
   });

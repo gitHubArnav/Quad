@@ -39,7 +39,7 @@ export function LoginForm({ configured, mode = "signin", club = false }: { confi
     }
     setBusy(true);
     setError(null);
-    const res = await sendCode(email.trim(), club);
+    const res = await sendCode(email.trim(), club, mode === "register");
     setBusy(false);
     if (!res.ok) {
       setError(res.error);
