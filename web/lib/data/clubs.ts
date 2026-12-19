@@ -4,6 +4,7 @@ import { createPublicClient } from "@/lib/supabase/server";
 import { deriveTags } from "@/lib/taxonomy";
 import { uniqueSlug } from "@/lib/slug";
 import { isApplicationClubName } from "@/lib/application-clubs";
+import { clubDescription } from "@/lib/club-descriptions";
 import type { Club, ClubEvent, ClubSummary, CycleSummary, RecruitmentCycle } from "@/lib/types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -44,7 +45,7 @@ function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
       tags: [...new Set([...deriveTags({ name, category, sole1: categoryTags[0], sole2: categoryTags[1] }), ...categoryTags])],
       majors: [], memberType,
       commitmentMin: null, commitmentMax: null,
-      meetingDays: [], shortDescription: null, logoUrl: null, saveCount: 0,
+      meetingDays: [], shortDescription: clubDescription(name), logoUrl: null, saveCount: 0,
       cycles: [], nextEventAt: null,
     };
   });
@@ -66,7 +67,7 @@ export function mapClubBase(r: Row) {
     commitmentMin: r.commitment_min_hours ?? null,
     commitmentMax: r.commitment_max_hours ?? null,
     meetingDays: (r.meeting_days ?? []) as number[],
-    shortDescription: r.short_description ?? null,
+    shortDescription: clubDescription(r.name, r.short_description),
     logoUrl: r.logo_url ?? null,
   };
 }

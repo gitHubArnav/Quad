@@ -121,9 +121,10 @@ export function ClubCard({ club, reasons, from }: { club: ClubSummary; reasons?:
       <div className="mt-1 min-h-5">
         {reasons ? (
           <WhyLine reasons={reasons} />
-        ) : club.shortDescription ? (
-          <p className="truncate text-[14px] leading-5 text-ink-2">{club.shortDescription}</p>
         ) : null}
+        {club.shortDescription && (
+          <p className="line-clamp-2 text-[14px] leading-5 text-ink-2">{club.shortDescription}</p>
+        )}
       </div>
       <div className="mt-auto flex items-center justify-between gap-2">
         <RecruitmentStatusBadge cycles={club.cycles} />
