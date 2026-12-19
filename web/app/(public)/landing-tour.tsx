@@ -58,11 +58,11 @@ function DashboardScreenshot() {
           <div className="landing-demo-controls" aria-label="Product demo controls"><div className="landing-demo-dots">{demoScreens.map((label, index) => <button type="button" key={label} aria-label={`Show ${label}`} aria-pressed={active === index} className={active === index ? "active" : ""} onClick={() => goTo(index)}><span /></button>)}</div><div className="landing-demo-control-actions"><span className="landing-demo-current" aria-live="polite">{demoScreens[active]}</span><button type="button" aria-label="Previous screen" onClick={() => goTo(active - 1)}><ChevronLeft size={15} /></button><button type="button" aria-label={playing ? "Pause demo" : "Play demo"} onClick={() => { setPlaying((value) => !value); setProgress(0); }}>
             {playing ? <Pause size={14} /> : <Play size={14} />}
           </button><button type="button" aria-label="Next screen" onClick={() => goTo(active + 1)}><ChevronRight size={15} /></button></div></div>
-          <div className="landing-demo-timeline" aria-hidden="true"><span style={{ transform: `scaleX(${progress})` }} /></div>
         </div>
       </div>
     </div>
     <div className="landing-laptop-base"><span /></div>
+    <div className="landing-demo-timeline" aria-hidden="true"><span style={{ transform: `scaleX(${progress})` }} /></div>
   </div>;
 }
 
