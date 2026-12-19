@@ -49,6 +49,7 @@ export default function LandingPage() {
           <a className="landing-scroll-cue" href="#tour-explore" aria-label="Scroll to see how Quad works"><span />Scroll to explore</a>
         </section>
         <LandingTour mode="story" />
+        <section className="landing-events" aria-labelledby="for-clubs"><div className="landing-events-heading"><p className="landing-kicker">For club leaders</p><h2 id="for-clubs">Manage your club applications.</h2><p>Sign in to access your club’s application workspace on Quad.</p><a href="/login?next=%2Fclub%2Fapplications">Club sign in <span aria-hidden="true">→</span></a></div></section>
         <Suspense fallback={null}><ComingUp /></Suspense>
         <section className="landing-close" aria-labelledby="landing-close-title"><p className="landing-kicker">Your next step starts here</p><h2 id="landing-close-title">Stop juggling spreadsheets.<br/>Start applying.</h2><div className="landing-actions"><a className="landing-pill landing-pill-primary" href="/login">Sign in</a><a className="landing-pill landing-pill-inverse" href="/explore">Browse clubs</a></div></section>
       </div>

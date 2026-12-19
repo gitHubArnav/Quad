@@ -33,6 +33,7 @@ export function PublicHeader() {
             <Link href={`/login${path !== "/" && path !== "/login" ? `?next=${encodeURIComponent(path)}` : ""}`} className={buttonClass("secondary", "sm")}>
               Sign in
             </Link>
+            <Link href="/login?next=%2Fclub%2Fapplications" className={buttonClass("secondary", "sm")}>Club sign in</Link>
           </nav>
         </div>
       </header>
