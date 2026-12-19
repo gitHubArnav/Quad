@@ -1,10 +1,17 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CalendarItem } from "@/lib/types";
 import { toCalendarItem } from "./user";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
+const QUAD_TEAM_DEADLINE = "2027-01-02T07:59:59.000Z";
+
+function syntheticCalendarId(value: string) {
+  const hex = createHash("sha256").update(value).digest("hex").slice(0, 32);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
 
 /**
  * Part 10.5 calendar inclusion rules for any user, using a service-role client
@@ -77,15 +84,42 @@ export async function computeUserCalendar(
   if (appClubIds.length) {
     const { data } = await db
       .from("recruitment_cycles")
-      .select("id, club_id, deadline_at, apply_url, updated_at")
-      .in("club_id", appClubIds)
-      .not("deadline_at", "is", null)
-      .gte("deadline_at", from.toISOString())
-      .lt("deadline_at", to.toISOString());
-    for (const c of data ?? []) {
+      .select("id, club_id, opens_at, deadline_at, decisions_at, apply_url, updated_at")
+      .in("club_id", appClubIds);
+    const cycleRows = (data ?? []) as Row[];
+    for (const c of cycleRows) {
+      const cycleDates = [
+        { date: c.opens_at, type: "recruitment_event", title: "Applications open", kind: "club_event" },
+        { date: c.deadline_at, type: "deadline", title: "Application deadline", kind: "deadline" },
+        { date: c.decisions_at, type: "recruitment_event", title: "Decisions announced", kind: "club_event" },
+      ];
+      for (const event of cycleDates) {
+        if (!event.date || new Date(event.date) < from || new Date(event.date) >= to) continue;
+        const duplicate = rows.some((row) => row.club_id === c.club_id && row.starts_at === event.date && row.type === event.type && row.kind === event.kind);
+        if (duplicate) continue;
+        rows.push({
+          kind: event.kind,
+          source_id: syntheticCalendarId(`${c.id}:${event.title}`),
+          type: event.type,
+          title: event.title,
+          starts_at: event.date,
+          ends_at: null,
+          all_day: false,
+          location: null,
+          url: c.apply_url,
+          description: null,
+          club_id: c.club_id,
+          inclusion: "auto",
+          updated_at: c.updated_at,
+        });
+      }
+    }
+    if (appClubIds.includes("quad") && new Date(QUAD_TEAM_DEADLINE) >= from && new Date(QUAD_TEAM_DEADLINE) < to
+      && !cycleRows.some((cycle) => cycle.club_id === "quad" && cycle.deadline_at === QUAD_TEAM_DEADLINE)) {
       rows.push({
-        kind: "deadline", source_id: c.id, type: "deadline", title: "Application deadline", starts_at: c.deadline_at,
-        ends_at: null, all_day: false, location: null, url: c.apply_url, description: null, club_id: c.club_id, updated_at: c.updated_at,
+        kind: "deadline", source_id: syntheticCalendarId("quad:application-deadline:2027-01-01"), type: "deadline", title: "Application deadline",
+        starts_at: QUAD_TEAM_DEADLINE, ends_at: null, all_day: false, location: null, url: null, description: null,
+        club_id: "quad", inclusion: "auto", updated_at: null,
       });
     }
   }

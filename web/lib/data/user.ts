@@ -160,25 +160,12 @@ export async function getRecentViews(limit = 5): Promise<string[]> {
   return (data ?? []).map((r: Row) => r.club_id);
 }
 
-/** Calendar items for the session user in [from, to) via the get_user_calendar RPC (Part 10.5). */
+/** Calendar items for the session user in [from, to), computed from current tracked-club data. */
 export async function getCalendar(from: Date, to: Date): Promise<CalendarItem[]> {
   const supabase = await createClient();
   if (!supabase) return [];
-  const { data, error } = await supabase.rpc("get_user_calendar", { p_from: from.toISOString(), p_to: to.toISOString() });
-  // Older connected projects may not have the calendar RPC yet. Compute the
-  // same result from the user's RLS-protected tables until migrations are applied.
-  if (error) {
-    const userId = (await supabase.auth.getUser()).data.user?.id;
-    return userId ? computeUserCalendar(supabase, userId, from, to) : [];
-  }
-  const rows = (data ?? []) as Row[];
-  const clubIds = [...new Set(rows.map((r) => r.club_id).filter(Boolean))];
-  const clubs = new Map<string, { name: string; slug: string }>();
-  if (clubIds.length) {
-    const { data: c } = await supabase.from("clubs").select("id, name, slug").in("id", clubIds);
-    for (const r of (c ?? []) as Row[]) clubs.set(r.id, { name: r.name, slug: r.slug });
-  }
-  return rows.map((r) => toCalendarItem(r, clubs));
+  const userId = (await supabase.auth.getUser()).data.user?.id;
+  return userId ? computeUserCalendar(supabase, userId, from, to) : [];
 }
 
 export function toCalendarItem(r: Row, clubs: Map<string, { name: string; slug: string }>): CalendarItem {
