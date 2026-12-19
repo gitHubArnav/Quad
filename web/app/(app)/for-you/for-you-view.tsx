@@ -328,5 +328,5 @@ export function ForYouView({
 }
 
 export function ForYouSkeleton() {
-  return <LoadingScreen label="Loading your recommendations…" />;
+  return <LoadingScreen />;
 }

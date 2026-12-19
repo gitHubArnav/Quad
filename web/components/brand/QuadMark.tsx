@@ -26,7 +26,7 @@ export function QuadMark({ size = 24, twoTone = false, className, title = "Quad"
 
 /** Mark + lowercase wordmark. Sizes: mark 24/wordmark 20, mark 32/wordmark 26 (gap 8px at 24). */
 export function QuadLockup({ mark = 24, twoTone = false, className }: { mark?: number; twoTone?: boolean; className?: string }) {
-  const word = mark >= 32 ? 26 : mark <= 22 ? Math.round(mark * 0.86) : Math.round(mark * (20 / 24));
+  const word = mark >= 32 ? Math.round(mark * (26 / 32)) : mark <= 22 ? Math.round(mark * 0.86) : Math.round(mark * (20 / 24));
   return (
     <span className={cn("inline-flex items-end text-ink", className)} style={{ gap: Math.round(mark / 3) }}>
       <QuadMark size={mark} twoTone={twoTone} title={null} />

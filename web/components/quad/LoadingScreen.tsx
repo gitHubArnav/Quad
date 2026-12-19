@@ -3,11 +3,11 @@ import { Spinner } from "@/components/ui/Button";
 
 export function LoadingScreen({ label = "Loading Quad…" }: { label?: string }) {
   return (
-    <div role="status" aria-live="polite" aria-busy="true" className="flex min-h-[55vh] flex-col items-center justify-center text-center">
-      <QuadLockup mark={40} className="text-ink" />
-      <div className="mt-6 flex items-center gap-2 text-ink-3">
-        <Spinner className="text-ink-3" />
-        <span className="text-[14px]">{label}</span>
+    <div role="status" aria-live="polite" aria-busy="true" className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-paper px-4 text-center">
+      <QuadLockup mark={64} className="text-ink" />
+      <div className="mt-8 flex items-center gap-3 text-ink-3">
+        <Spinner className="h-5 w-5 text-ink-3" />
+        <span className="text-lg">{label}</span>
       </div>
     </div>
   );
