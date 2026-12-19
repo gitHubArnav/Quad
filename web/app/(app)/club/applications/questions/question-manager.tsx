@@ -25,7 +25,32 @@ function PromptEditor({ value }: { value?: string }) {
     if (!node || !editor.current?.contains(node) || (selection?.isCollapsed && node === editor.current)) { setActive([]); return; }
     setActive(["bold", "italic", "underline", "insertUnorderedList", "insertOrderedList"].filter((cmd) => document.queryCommandState(cmd)));
   };
-  const run = (cmd: string, arg?: string) => { editor.current?.focus(); document.execCommand(cmd, false, arg); sync(); refreshActive(); };
+  const run = (cmd: string, arg?: string) => {
+    const node = editor.current;
+    if (!node) return;
+    node.focus();
+    const selection = window.getSelection();
+    if (savedRange.current && node.contains(savedRange.current.startContainer)) {
+      selection?.removeAllRanges();
+      selection?.addRange(savedRange.current);
+    }
+    if ((cmd === "insertUnorderedList" || cmd === "insertOrderedList") && !node.textContent?.trim() && !node.querySelector("ul, ol")) {
+      const list = document.createElement(cmd === "insertUnorderedList" ? "ul" : "ol");
+      const item = document.createElement("li");
+      item.append(document.createElement("br"));
+      list.append(item);
+      node.replaceChildren(list);
+      const range = document.createRange();
+      range.selectNodeContents(item);
+      range.collapse(true);
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      savedRange.current = range.cloneRange();
+    } else {
+      document.execCommand(cmd, false, arg);
+    }
+    sync(); refreshActive(); saveSelection();
+  };
   const addLink = () => {
     const url = window.prompt("Paste a link (https://…)");
     if (!url || !/^https?:\/\//i.test(url)) return;
