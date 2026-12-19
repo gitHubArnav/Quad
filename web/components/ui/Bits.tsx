@@ -37,14 +37,14 @@ export function initialsOf(name: string | null | undefined, email?: string): str
 }
 
 /** User avatar: circle, initials on blue-100. */
-export function Avatar({ name, email, size = 24 }: { name: string | null | undefined; email?: string; size?: 24 | 32 | 40 }) {
+export function Avatar({ name, email, src, size = 24 }: { name: string | null | undefined; email?: string; src?: string | null; size?: 24 | 32 | 40 }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center rounded-[999px] bg-blue-100 font-bold text-blue-900"
+      className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[999px] bg-blue-100 font-bold text-blue-900"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}
     >
-      {initialsOf(name, email)}
+      {src ? <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" /> : initialsOf(name, email)}
     </span>
   );
 }

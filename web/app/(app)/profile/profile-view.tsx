@@ -2,7 +2,7 @@
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { resetDismissals, updateProfileSection } from "@/app/(app)/actions/profile";
+import { resetDismissals, updateProfileSection, uploadProfilePhoto } from "@/app/(app)/actions/profile";
 import { SettingsSection } from "@/components/quad/SettingsSection";
 import { Avatar } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
@@ -11,11 +11,11 @@ import { Combobox } from "@/components/ui/Combobox";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
-import { GOALS, hasRequiredInterests, INTEREST_GROUPS, supportedInterests, YEARS } from "@/lib/taxonomy";
+import { GOALS, hasRequiredInterests, INTEREST_GROUPS, supportedGoals, supportedInterests, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
 import { UCLA_MAJORS, UCLA_MINORS } from "@/lib/ucla-programs";
 
-type SectionKey = "basics" | "interests" | "goals" | "recs";
+type SectionKey = "basics" | "interests" | "goals";
 
 function SaveRow({ dirty, saving, saved, onSave }: { dirty: boolean; saving: boolean; saved: boolean; onSave: () => void }) {
   return (
@@ -44,8 +44,7 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
     minors: profile.minors,
     undeclared: profile.undeclared,
     interests: supportedInterests(profile.interests),
-    goals: profile.goals,
-    includeGradClubs: profile.includeGradClubs,
+    goals: supportedGoals(profile.goals),
   };
   const [v, setV] = useState(initial);
   const [base, setBase] = useState(initial);
@@ -53,13 +52,14 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
   const [saved, setSaved] = useState<SectionKey | null>(null);
   const [interestError, setInterestError] = useState<string | null>(null);
   const [hidden, setHidden] = useState(hiddenCount);
+  const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   const dirty: Record<SectionKey, boolean> = {
     basics: !eq([v.displayName, v.year, v.majors, v.minors, v.undeclared], [base.displayName, base.year, base.majors, base.minors, base.undeclared]),
     interests: !eq(v.interests, base.interests),
     goals: !eq(v.goals, base.goals),
-    recs: v.includeGradClubs !== base.includeGradClubs,
   };
   const anyDirty = Object.values(dirty).some(Boolean);
 
@@ -84,10 +84,23 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
     if (affectsMatches) toast({ message: "Profile saved. Your matches are updated.", action: { label: "View matches", onClick: () => router.push("/for-you") } });
   };
 
+  const uploadPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingPhoto(true);
+    const formData = new FormData();
+    formData.set("photo", file);
+    const result = await uploadProfilePhoto(formData);
+    setUploadingPhoto(false);
+    if (result.ok) {
+      setAvatarUrl(result.data.url);
+      toast({ message: "Profile photo updated." });
+    } else toast({ message: result.error, tone: "error" });
+  };
+
   return (
     <>
       <header className="mb-8 flex items-center gap-4">
-        <Avatar name={v.displayName || null} email={email} size={40} />
+        <Avatar name={v.displayName || null} email={email} src={avatarUrl} size={40} />
         <div className="min-w-0">
           <h1 className="display-m truncate" tabIndex={-1}>
             {base.displayName || email}
@@ -98,6 +111,24 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
 
       <SettingsSection id="basics" title="Basics" footer={<SaveRow dirty={dirty.basics} saving={saving === "basics"} saved={saved === "basics"} onSave={() => save("basics", { displayName: v.displayName.trim() || undefined, year: (v.year || undefined) as never, majors: v.undeclared ? [] : v.majors, minors: v.minors, undeclared: v.undeclared })} />}>
         <div className="grid gap-4">
+          <div className="flex items-center gap-3">
+            <Avatar name={v.displayName || null} email={email} src={avatarUrl} size={40} />
+            <label className="cursor-pointer text-[14px] font-medium text-blue-700 hover:underline">
+              {uploadingPhoto ? "Uploading…" : avatarUrl ? "Change profile photo" : "Upload profile photo"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                disabled={uploadingPhoto}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  void uploadPhoto(file);
+                }}
+              />
+              <span className="mt-1 block text-[12px] font-normal text-ink-3">JPG, PNG, or WebP · up to 5 MB</span>
+            </label>
+          </div>
           <Field label="Display name">{({ id }) => <Input id={id} value={v.displayName} maxLength={60} onChange={(e) => setV({ ...v, displayName: e.target.value })} />}</Field>
           <Field label="Year">
             {({ id }) => (
@@ -164,7 +195,7 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
         </div>
       </SettingsSection>
 
-      <SettingsSection id="goals" title="Goals" footer={<SaveRow dirty={dirty.goals} saving={saving === "goals"} saved={saved === "goals"} onSave={() => v.goals.length && save("goals", { goals: v.goals })} />}>
+      <SettingsSection id="goals" title="What you want from a club" footer={<SaveRow dirty={dirty.goals} saving={saving === "goals"} saved={saved === "goals"} onSave={() => v.goals.length && save("goals", { goals: v.goals })} />}>
         <div className="flex flex-wrap gap-2">
           {GOALS.map((g) => (
             <Chip key={g.key} selected={v.goals.includes(g.key)} onClick={() => setV({ ...v, goals: toggle(v.goals, g.key) })}>
@@ -174,12 +205,8 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
         </div>
       </SettingsSection>
 
-      <SettingsSection id="recommendations" title="Recommendations" footer={<SaveRow dirty={dirty.recs} saving={saving === "recs"} saved={saved === "recs"} onSave={() => save("recs", { includeGradClubs: v.includeGradClubs })} />}>
+      <SettingsSection id="recommendations" title="Recommendations">
         <div className="grid gap-4">
-          <label className="flex items-center gap-3 text-[14px] text-ink-2">
-            <Toggle label="Include graduate-only clubs" checked={v.includeGradClubs} onChange={(g) => setV({ ...v, includeGradClubs: g })} />
-            Include graduate-only clubs
-          </label>
           <div className="flex items-center gap-3">
             <Button
               variant="secondary"
@@ -208,7 +235,6 @@ function pick(v: Record<string, unknown>, key: SectionKey): Record<string, unkno
     basics: ["displayName", "year", "majors", "minors", "undeclared"],
     interests: ["interests"],
     goals: ["goals"],
-    recs: ["includeGradClubs"],
   };
   return Object.fromEntries(map[key].map((k) => [k, v[k]]));
 }

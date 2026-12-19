@@ -96,6 +96,7 @@ export type Profile = {
   id: string;
   email: string;
   displayName: string | null;
+  avatarUrl: string | null;
   role: "student" | "admin";
   year: string | null;
   majors: string[];
@@ -105,7 +106,6 @@ export type Profile = {
   goals: string[];
   hoursBucket: "lt3" | "3to5" | "6to10" | "10plus" | null;
   availableDays: number[];
-  includeGradClubs: boolean;
   autoAddTrackedEvents: boolean;
   googleIncludeReminders: boolean;
   emailReminders: boolean;

@@ -9,6 +9,8 @@ import { firstError, onboardingStepSchema, profileSectionSchema } from "@/lib/va
 import type { ActionResult } from "@/lib/types";
 
 type ProfileInput = z.input<typeof profileSectionSchema>;
+const PROFILE_PHOTO_TYPES = new Map([["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"]]);
+const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
 function toColumns(v: z.output<typeof profileSectionSchema>): Record<string, unknown> {
   const map: Record<string, string> = {
@@ -21,7 +23,6 @@ function toColumns(v: z.output<typeof profileSectionSchema>): Record<string, unk
     goals: "goals",
     hoursBucket: "hours_bucket",
     availableDays: "available_days",
-    includeGradClubs: "include_grad_clubs",
     autoAddTrackedEvents: "auto_add_tracked_events",
     googleIncludeReminders: "google_include_reminders",
     emailReminders: "email_reminders",
@@ -43,6 +44,29 @@ export async function updateProfileSection(input: ProfileInput): Promise<ActionR
   if (parsed.data.autoAddTrackedEvents !== undefined || parsed.data.googleIncludeReminders !== undefined) scheduleCalendarSync(s.user.id);
   refresh();
   return ok(null);
+}
+
+export async function uploadProfilePhoto(formData: FormData): Promise<ActionResult<{ url: string }>> {
+  const s = await requireUser();
+  if ("error" in s) return fail(s.error);
+  const file = formData.get("photo");
+  if (!(file instanceof File) || file.size === 0) return fail("Choose a photo to upload.");
+  if (file.size > PROFILE_PHOTO_MAX_BYTES) return fail("Choose an image under 5 MB.");
+  const extension = PROFILE_PHOTO_TYPES.get(file.type);
+  if (!extension) return fail("Upload a JPG, PNG, or WebP image.");
+
+  const path = `${s.user.id}/avatar.${extension}`;
+  const { error: uploadError } = await s.supabase.storage.from("profile-avatars").upload(path, file, {
+    contentType: file.type,
+    upsert: true,
+  });
+  if (uploadError) return fail("Couldn't upload your photo. Try again.");
+  const publicUrl = s.supabase.storage.from("profile-avatars").getPublicUrl(path).data.publicUrl;
+  const url = `${publicUrl}?v=${Date.now()}`;
+  const { error } = await s.supabase.from("profiles").update({ avatar_url: url }).eq("id", s.user.id);
+  if (error) return fail("Couldn't save your photo. Try again.");
+  refresh();
+  return ok({ url });
 }
 
 export async function completeOnboardingStep(input: z.input<typeof onboardingStepSchema>): Promise<ActionResult> {

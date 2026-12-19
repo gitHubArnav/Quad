@@ -16,7 +16,7 @@ import { AppearanceView } from "@/app/(app)/appearance/appearance-view";
 import { cn } from "@/lib/cn";
 import { DEFAULT_APPEARANCE } from "@/lib/appearance";
 import type { Recommendation } from "@/lib/recommendations";
-import { DAY_LABELS, GOALS, hasRequiredInterests, INTEREST_GROUPS, supportedInterests, YEARS } from "@/lib/taxonomy";
+import { DAY_LABELS, GOALS, hasRequiredInterests, INTEREST_GROUPS, supportedGoals, supportedInterests, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
 import { UCLA_MAJORS, UCLA_MINORS } from "@/lib/ucla-programs";
 
@@ -31,7 +31,7 @@ type Values = {
   availableDays: number[];
 };
 
-const QUESTIONS = ["What's your name and year?", "What are you studying?", "What are you into?", "What do you want from clubs?", "Make Quad yours"];
+const QUESTIONS = ["What's your name and year?", "What are you studying?", "What are you into?", "What do you want from a club?", "Make Quad yours"];
 
 export function firstNameFrom(displayName: string | null, email: string): string | null {
   if (displayName) return displayName.split(" ")[0];
@@ -83,7 +83,7 @@ export function OnboardingFlow({
     minors: profile.minors,
     undeclared: profile.undeclared,
     interests: supportedInterests(profile.interests),
-    goals: profile.goals,
+    goals: supportedGoals(profile.goals),
     availableDays: profile.availableDays.length ? profile.availableDays : [1, 2, 3, 4, 5, 6, 7],
   });
   const [saving, setSaving] = useState(false);

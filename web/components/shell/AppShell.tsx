@@ -74,7 +74,7 @@ export function AppShell({
   googleConfigured,
 }: {
   children: ReactNode;
-  user: { name: string | null; email: string; isAdmin: boolean };
+  user: { name: string | null; email: string; avatarUrl: string | null; isAdmin: boolean };
   counts: ShellCounts;
   sync: SyncInfo;
   googleConfigured: boolean;
@@ -215,7 +215,7 @@ function Sidebar({
   from,
 }: {
   counts: ShellCounts;
-  user: { name: string | null; email: string; isAdmin: boolean };
+  user: { name: string | null; email: string; avatarUrl: string | null; isAdmin: boolean };
   isMac: boolean;
   onSearch: () => void;
   onHelp: () => void;
@@ -336,7 +336,7 @@ function Sidebar({
               aria-label="Account menu"
               className="flex h-10 w-full items-center justify-center gap-2.5 rounded-sm px-1 text-[14px] font-medium text-ink-2 hover:bg-hover-tint lg:justify-start lg:px-2"
             >
-              <Avatar name={user.name} email={user.email} size={24} />
+              <Avatar name={user.name} email={user.email} src={user.avatarUrl} size={24} />
               <span className="hidden min-w-0 flex-1 truncate text-left lg:inline">{user.name ?? user.email}</span>
               <ChevronUp size={14} strokeWidth={1.75} className="hidden text-ink-3 lg:inline" aria-hidden="true" />
             </button>
@@ -382,7 +382,7 @@ export function SyncStatusPill({ sync }: { sync: SyncInfo }) {
   );
 }
 
-function TopBar({ scrolled, sync, onSearch, user }: { scrolled: boolean; sync: SyncInfo; onSearch: () => void; user: { name: string | null; email: string; isAdmin: boolean } }) {
+function TopBar({ scrolled, sync, onSearch, user }: { scrolled: boolean; sync: SyncInfo; onSearch: () => void; user: { name: string | null; email: string; avatarUrl: string | null; isAdmin: boolean } }) {
   const path = usePathname();
   const search = useSearchParams();
   const router = useRouter();
@@ -438,7 +438,7 @@ function TopBar({ scrolled, sync, onSearch, user }: { scrolled: boolean; sync: S
           ]}
           trigger={(p) => (
             <button {...p} type="button" aria-label="Account menu" className="inline-flex size-11 items-center justify-center">
-              <Avatar name={user.name} email={user.email} size={24} />
+              <Avatar name={user.name} email={user.email} src={user.avatarUrl} size={24} />
             </button>
           )}
         />

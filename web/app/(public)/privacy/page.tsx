@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="h2 mb-2 text-ink">What we store</h2>
           <p>
-            Your email address, your profile answers (year, majors, interests, goals and availability), the clubs you save and track, your
+            Your email address, profile photo and profile answers (year, majors, interests, club preferences and availability), the clubs you save and track, your
             notes, reminders and personal calendar events. We also log which club pages you view so we can show them under
             &ldquo;Recently viewed&rdquo;.
           </p>

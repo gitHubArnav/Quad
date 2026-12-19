@@ -5,9 +5,11 @@ import { emailSchema, firstError, otpSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
 
 /** Validate the email on the server before calling Supabase. */
-export async function sendCode(email: string, isClub = false, isRegistration = false): Promise<ActionResult> {
+export async function sendCode(email: string, isClub = false, isRegistration = false, displayName = ""): Promise<ActionResult> {
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const safeDisplayName = displayName.trim();
+  if (isRegistration && (!safeDisplayName || safeDisplayName.length > 60)) return { ok: false, error: "Enter a name up to 60 characters." };
   const supabase = await createClient();
   if (!supabase) return { ok: false, error: "Sign-in isn't configured on this server." };
 
@@ -29,6 +31,7 @@ export async function sendCode(email: string, isClub = false, isRegistration = f
     email: parsed.data,
     options: {
       shouldCreateUser: isRegistration,
+      ...(isRegistration ? { data: { display_name: safeDisplayName } } : {}),
       emailRedirectTo: `${env.siteUrl}/auth/confirm`,
     },
   });
@@ -49,7 +52,7 @@ export async function sendCode(email: string, isClub = false, isRegistration = f
   return { ok: true, data: null };
 }
 
-export async function verifyCode(email: string, token: string, isClub = false): Promise<ActionResult<{ onboarded: boolean }>> {
+export async function verifyCode(email: string, token: string, isClub = false, displayName?: string): Promise<ActionResult<{ onboarded: boolean }>> {
   const parsed = otpSchema.safeParse({ email, token });
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const supabase = await createClient();
@@ -69,6 +72,11 @@ export async function verifyCode(email: string, token: string, isClub = false): 
   if (error || !data.user) {
     if (error?.status === 429) return { ok: false, error: "Too many attempts. Wait a minute and try again." };
     return { ok: false, error: "That code didn't work. Check it or resend." };
+  }
+  const cleanName = displayName?.trim().slice(0, 60);
+  if (cleanName) {
+    const { error: nameError } = await supabase.from("profiles").update({ display_name: cleanName }).eq("id", data.user.id);
+    if (nameError) return { ok: false, error: "Your account was created, but we couldn't save your name. Update it in your profile." };
   }
   const { data: profile } = await supabase.from("profiles").select("onboarding_completed_at").eq("id", data.user.id).maybeSingle();
   return { ok: true, data: { onboarded: Boolean(profile?.onboarding_completed_at) } };

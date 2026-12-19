@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { supportedGoals } from "@/lib/taxonomy";
 import { computeUserCalendar } from "@/lib/data/calendar";
 import type {
   CalendarItem,
@@ -20,16 +21,16 @@ export function mapProfile(r: Row): Profile {
     id: r.id,
     email: r.email,
     displayName: r.display_name ?? null,
+    avatarUrl: r.avatar_url ?? null,
     role: r.role,
     year: r.year ?? null,
     majors: r.majors ?? [],
     minors: r.minors ?? [],
     undeclared: r.undeclared,
     interests: r.interests ?? [],
-    goals: r.goals ?? [],
+    goals: supportedGoals(r.goals ?? []),
     hoursBucket: r.hours_bucket ?? null,
     availableDays: r.available_days ?? [],
-    includeGradClubs: r.include_grad_clubs,
     autoAddTrackedEvents: r.auto_add_tracked_events,
     googleIncludeReminders: r.google_include_reminders,
     emailReminders: r.email_reminders,

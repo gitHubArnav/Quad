@@ -36,7 +36,7 @@ async function ExploreData() {
       majors={majors}
       signedIn={Boolean(viewer)}
       profileMajor={profile?.majors[0] ?? null}
-      excludeGradByDefault={!(profile?.year === "graduate" || profile?.includeGradClubs)}
+      excludeGradByDefault={profile?.year !== "graduate"}
       scores={scores}
     />
   );

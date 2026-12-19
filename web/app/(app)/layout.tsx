@@ -40,7 +40,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         googleConnected={sync.connected}
       >
         <AppShell
-          user={{ name: viewer.profile?.displayName ?? null, email: viewer.email, isAdmin: viewer.profile?.role === "admin" }}
+          user={{ name: viewer.profile?.displayName ?? null, email: viewer.email, avatarUrl: viewer.profile?.avatarUrl ?? null, isAdmin: viewer.profile?.role === "admin" }}
           counts={counts}
           sync={{ connected: sync.connected, status: sync.status, lastSyncedAt: sync.lastSyncedAt }}
           googleConfigured={isGoogleConfigured()}

@@ -35,26 +35,6 @@ export const INTEREST_GROUPS: { key: string; label: string; items: { key: Intere
       { key: "marketing", label: "Marketing" },
     ],
   },
-  {
-    key: "community",
-    label: "Community",
-    items: [
-      { key: "cultural", label: "Cultural" },
-      { key: "religious", label: "Religious" },
-      { key: "service", label: "Service" },
-      { key: "lgbtq", label: "LGBTQ+" },
-      { key: "international", label: "International students" },
-    ],
-  },
-  {
-    key: "lifestyle",
-    label: "Lifestyle",
-    items: [
-      { key: "sports", label: "Sports" },
-      { key: "music", label: "Music" },
-      { key: "film", label: "Film" },
-    ],
-  },
 ];
 
 export function hasRequiredInterests(interests: string[]): boolean {
@@ -66,11 +46,17 @@ export function supportedInterests(interests: string[]): string[] {
   return [...new Set(interests)].filter((interest) => supported.has(interest));
 }
 
+const LEGACY_GOAL_KEYS: Record<string, string> = {
+  career: "career_development",
+  friends: "making_friends",
+  community: "community",
+  giving_back: "giving_back",
+  hobbies: "exploring_hobbies",
+};
+
 export const INTEREST_LABELS: Record<string, string> = Object.fromEntries(
   INTEREST_GROUPS.flatMap((g) => g.items.map((i) => [i.key, i.label])),
 );
-
-export const LIFESTYLE_INTERESTS = new Set(INTEREST_GROUPS[2].items.map((i) => i.key));
 
 /** Interest → club category (+3 each). */
 export const INTEREST_CATEGORIES: Partial<Record<InterestKey, string[]>> = {
@@ -242,12 +228,24 @@ export const MAJORS: MajorMapping[] = [
 export const MAJOR_BY_NAME = new Map(MAJORS.map((m) => [m.name, m]));
 
 export const GOALS = [
-  { key: "career", label: "Career development" },
-  { key: "friends", label: "Making friends" },
+  { key: "hands_on_projects", label: "Hands-on projects" },
+  { key: "investing_trading", label: "Investing & trading" },
+  { key: "case_competitions", label: "Case competitions" },
+  { key: "networking_recruiting", label: "Networking & recruiting" },
+  { key: "mentorship", label: "Mentorship" },
+  { key: "professional_development", label: "Professional development" },
+  { key: "social_community", label: "Social & community" },
+  { key: "career_development", label: "Career development" },
+  { key: "making_friends", label: "Making friends" },
   { key: "community", label: "Community" },
   { key: "giving_back", label: "Giving back" },
-  { key: "hobbies", label: "Exploring hobbies" },
+  { key: "exploring_hobbies", label: "Exploring hobbies" },
 ] as const;
+
+export function supportedGoals(goals: string[]): string[] {
+  const supported = new Set<string>(GOALS.map((goal) => goal.key));
+  return [...new Set(goals.map((goal) => LEGACY_GOAL_KEYS[goal] ?? goal))].filter((goal) => supported.has(goal));
+}
 
 export const YEARS = [
   { key: "first", label: "First-year" },

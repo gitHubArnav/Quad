@@ -35,7 +35,7 @@ export function profileCompletion(p: Profile): { pct: number; missing: { label: 
     [Boolean(p.year), "Add your year", "/profile"],
     [p.undeclared || p.majors.length > 0, "Add your major", "/profile"],
     [hasRequiredInterests(p.interests), "Pick a Career interest", "/profile#interests"],
-    [p.goals.length >= 1, "Pick a goal", "/profile"],
+    [p.goals.length >= 1, "Choose what you want from clubs", "/profile#goals"],
     [Boolean(p.displayName), "Add your name", "/profile"],
   ];
   const done = checks.filter((c) => c[0]).length;

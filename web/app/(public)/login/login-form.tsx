@@ -19,11 +19,13 @@ export function LoginForm({ configured, mode = "signin", club = false }: { confi
   const next = club ? "/club/applications" : safeNext(params.get("next"));
   const [stage, setStage] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [digits, setDigits] = useState<string[]>(Array(8).fill(""));
   const [resendIn, setResendIn] = useState(30);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const nameError = error === "Tell us what to call you." || error === "Keep your name under 60 characters.";
 
   useEffect(() => {
     if (stage !== "code" || resendIn <= 0) return;
@@ -33,13 +35,21 @@ export function LoginForm({ configured, mode = "signin", club = false }: { confi
 
   const submitEmail = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (mode === "register" && !displayName.trim()) {
+      setError("Tell us what to call you.");
+      return;
+    }
+    if (displayName.trim().length > 60) {
+      setError("Keep your name under 60 characters.");
+      return;
+    }
     if (!EMAIL_RE.test(email.trim())) {
       setError("Enter a valid email address.");
       return;
     }
     setBusy(true);
     setError(null);
-    const res = await sendCode(email.trim(), club, mode === "register");
+    const res = await sendCode(email.trim(), club, mode === "register", displayName.trim());
     setBusy(false);
     if (!res.ok) {
       setError(res.error);
@@ -58,7 +68,7 @@ export function LoginForm({ configured, mode = "signin", club = false }: { confi
     }
     setBusy(true);
     setError(null);
-    const res = await verifyCode(email.trim(), code, club);
+    const res = await verifyCode(email.trim(), code, club, mode === "register" ? displayName.trim() : undefined);
     setBusy(false);
     if (!res.ok) {
       setError(res.error);
@@ -102,7 +112,24 @@ export function LoginForm({ configured, mode = "signin", club = false }: { confi
           <h1 className="display-s" tabIndex={-1}>
             {mode === "register" ? "Create account" : "Sign in"}
           </h1>
-          <Field label="Email" error={error} className="mt-6">
+          {mode === "register" && (
+            <Field label="What should we call you?" error={nameError ? error : undefined} className="mt-6">
+              {({ id, describedBy }) => (
+                <Input
+                  id={id}
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Your name"
+                  value={displayName}
+                  maxLength={60}
+                  invalid={nameError}
+                  aria-describedby={describedBy}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                />
+              )}
+            </Field>
+          )}
+          <Field label="Email" error={mode === "register" && nameError ? undefined : error} className={mode === "register" ? "mt-4" : "mt-6"}>
             {({ id, describedBy }) => (
               <Input
                 id={id}
@@ -111,8 +138,8 @@ export function LoginForm({ configured, mode = "signin", club = false }: { confi
                 inputMode="email"
                 placeholder="you@example.com"
                 value={email}
-                invalid={Boolean(error)}
-                aria-describedby={describedBy}
+                invalid={Boolean(error) && !(mode === "register" && nameError)}
+                aria-describedby={mode === "register" && nameError ? undefined : describedBy}
                 onChange={(e) => setEmail(e.target.value)}
                 onBlur={() => {
                   if (email && !EMAIL_RE.test(email.trim())) setError("Enter a valid email address.");

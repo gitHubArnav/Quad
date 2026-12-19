@@ -2,7 +2,6 @@ import { getRecruitmentStatus, type RecruitmentStatus } from "./recruitment";
 import {
   INTEREST_CATEGORIES,
   INTEREST_LABELS,
-  LIFESTYLE_INTERESTS,
   MAJOR_BY_NAME,
   TAG_INTERESTS,
   type InterestKey,
@@ -32,6 +31,23 @@ export const SOCIAL_PROOF_THRESHOLD = 5;
 const CAREER_CATEGORIES = new Set([
   "Finance", "Consulting", "Business", "Entrepreneurship", "Technology", "Engineering", "Pre-Med", "Pre-Law",
 ]);
+const HOBBY_TAGS = new Set(["sports", "music", "media", "dance", "outdoors", "food", "gaming", "film"]);
+const SOCIAL_TAGS = new Set(["community", "cultural", "religious", "service", "lgbtq", "international", "social_impact", "sports", "music", "media", "dance", "outdoors", "food", "gaming"]);
+
+function goalMatchesClub(goal: string, club: ScoringClub): boolean {
+  const tags = new Set(club.tags);
+  const name = club.name.toLowerCase();
+  if (goal === "hands_on_projects") return ["project", "projects", "hands_on", "robotics", "hardware", "research", "design", "software", "engineering"].some((t) => tags.has(t)) || /project|robot|build|engineering/i.test(name);
+  if (goal === "investing_trading") return ["investing", "quant", "real_estate", "venture"].some((t) => tags.has(t)) || /hedge|invest|trading/i.test(name);
+  if (goal === "case_competitions") return ["case", "case_competition"].some((t) => tags.has(t)) || /case competition/i.test(name);
+  if (goal === "networking_recruiting") return ["networking", "recruiting", "alumni", "professional_development"].some((t) => tags.has(t)) || /ascend|network|recruit/i.test(name);
+  if (goal === "mentorship") return ["mentor", "mentorship", "mentoring", "alumni"].some((t) => tags.has(t)) || /mentor/i.test(name);
+  if (goal === "professional_development" || goal === "career_development") return CAREER_CATEGORIES.has(club.category) || ["career", "internship", "professional_development", "recruiting"].some((t) => tags.has(t));
+  if (goal === "social_community" || goal === "making_friends" || goal === "community") return [...tags].some((t) => SOCIAL_TAGS.has(t)) || /community|cultural|social|student association/i.test(name);
+  if (goal === "giving_back") return ["service", "social_impact", "sustainability"].some((t) => tags.has(t)) || /180 degrees|pro bono|net impact|volunteer/i.test(name);
+  if (goal === "exploring_hobbies") return [...tags].some((t) => HOBBY_TAGS.has(t)) || /sports|music|film|dance|outdoors|gaming/i.test(name);
+  return false;
+}
 
 export function tierFor(score: number): 1 | 2 | 3 | 4 {
   if (score >= 9) return 4;
@@ -83,13 +99,8 @@ export function scoreClub(profile: ScoringProfile, club: ScoringClub, signals: S
     }
   }
 
-  // Goal fit.
-  const isLifestyle = club.tags.some((tag) => (TAG_INTERESTS[tag] ?? []).some((i) => LIFESTYLE_INTERESTS.has(i)));
-  for (const goal of profile.goals) {
-    if (goal === "career" && CAREER_CATEGORIES.has(club.category)) score += 2;
-    if (goal === "giving_back" && club.tags.some((t) => t === "service" || t === "social_impact")) score += 2;
-    if (goal === "hobbies" && isLifestyle) score += 2;
-  }
+  // Add a small match boost for each outcome the applicant wants from a club.
+  score += Math.min(6, profile.goals.filter((goal) => goalMatchesClub(goal, club)).length * 2);
 
   // Availability fit.
   if (club.meetingDays.length > 0 && profile.availableDays.length > 0) {

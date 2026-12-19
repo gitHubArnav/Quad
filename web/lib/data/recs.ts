@@ -10,7 +10,7 @@ export function scoringProfile(p: Profile): ScoringProfile {
     interests: p.interests,
     goals: p.goals,
     availableDays: p.availableDays,
-    includeGrad: p.includeGradClubs,
+    includeGrad: false,
     isGraduate: p.year === "graduate",
   };
 }
