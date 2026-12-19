@@ -25,10 +25,20 @@ export async function sendCode(email: string, isClub = false): Promise<ActionRes
     }
   }
 
+  // Sign-in must not create accounts implicitly. Registration is handled by
+  // the dedicated create-account flow.
+  const { data: existingUser, error: lookupError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("email", parsed.data)
+    .maybeSingle();
+  if (lookupError) return { ok: false, error: "Something went wrong. Please try again." };
+  if (!existingUser) return { ok: false, error: "Account not created. Create an account first." };
+
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data,
     options: {
-      shouldCreateUser: true,
+      shouldCreateUser: false,
       emailRedirectTo: `${env.siteUrl}/auth/confirm`,
     },
   });

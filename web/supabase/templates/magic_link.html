@@ -1,4 +1,15 @@
-<p>Your Quad sign-in code is:</p>
-<p style="font-family: monospace; font-size: 24px; letter-spacing: 4px;">{{ .Token }}</p>
-<p>Or <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">sign in with this link</a>.</p>
-<p>If you didn't ask for this, ignore this email.</p>
+<div style="margin:0;padding:40px 16px;background:#f5f3ed;font-family:Arial,Helvetica,sans-serif;color:#172033;">
+  <div style="max-width:520px;margin:0 auto;padding:36px;background:#ffffff;border:1px solid #dedbd2;border-radius:12px;">
+    <div style="margin-bottom:28px;font-size:22px;font-weight:700;letter-spacing:-0.5px;">
+      <span style="display:inline-block;width:12px;height:12px;margin-right:9px;background:#f4c542;border:2px solid #172033;border-radius:3px;vertical-align:1px;"></span>quad
+    </div>
+    <p style="margin:0 0 10px;color:#667085;font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;">Email verification</p>
+    <h1 style="margin:0 0 12px;font-size:26px;line-height:1.25;">Your sign-in code</h1>
+    <p style="margin:0 0 24px;color:#596273;font-size:15px;line-height:1.6;">Enter this one-time code in Quad to finish signing in. It expires shortly and can only be used once.</p>
+    <div style="padding:20px 12px;background:#f5f3ed;border:1px solid #e4e0d7;border-radius:8px;text-align:center;">
+      <span style="font-family:Arial,Helvetica,sans-serif;font-size:32px;font-weight:700;letter-spacing:9px;color:#172033;">{{ .Token }}</span>
+    </div>
+    <p style="margin:24px 0 0;color:#737b89;font-size:13px;line-height:1.6;">If you didn’t request this code, you can safely ignore this email.</p>
+    <div style="margin-top:28px;padding-top:18px;border-top:1px solid #e4e0d7;color:#737b89;font-size:12px;">Quad · Built for UCLA students</div>
+  </div>
+</div>

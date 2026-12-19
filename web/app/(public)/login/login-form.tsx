@@ -122,7 +122,7 @@ export function LoginForm({ configured, mode = "signin", club = false }: { confi
             )}
           </Field>
           <Button type="submit" variant="primary" size="lg" className="mt-5 w-full" loading={busy}>
-            {mode === "register" ? "Send verification email" : "Send sign-in email"}
+            {mode === "register" ? "Send verification code" : "Send verification code"}
           </Button>
           {!club && <p className="mt-4 text-[14px] text-ink-3">
             {mode === "register" ? "Already have an account? " : "New to Quad? "}
@@ -147,7 +147,7 @@ export function LoginForm({ configured, mode = "signin", club = false }: { confi
             Check your email
           </h1>
           <p className="mt-2 text-[14px] leading-5 text-ink-2">
-            We sent a sign-in email to {email.trim()}. Enter the 8-digit code below, or use the sign-in link in the email.
+            We sent a verification code to {email.trim()}. Enter the 8-digit code below to continue.
           </p>
           <fieldset className="mt-6">
             <legend className="sr-only">8-digit code</legend>
