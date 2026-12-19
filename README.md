@@ -1,39 +1,77 @@
 # Quad
 
-Find your people. Find your place. Club discovery, recruitment tracking and a self-updating calendar for UCLA students.
+Quad helps UCLA students discover student organizations, follow recruitment dates, track applications, and manage application materials. Clubs can manage applicant questions and review submissions through the club portal.
 
-The app lives in `web/` (Next.js 16, React 19, Tailwind CSS 4, Supabase).
+The Next.js application is in `web/`. It uses Next.js 16, React 19, Tailwind CSS 4, and Supabase.
 
-## Running Quad locally
+## Features
 
-Prerequisites (the owner sets these up; the code reads them from `web/.env.local` and degrades honestly when any are missing):
+- Explore clubs by category and search, and view recruitment information.
+- Track clubs and application stages with reminders and calendar integration.
+- Create an applicant account, maintain a profile, and complete club applications in the Applicant Portal.
+- Clubs can add and edit essay prompts, optional instructions, word limits, and an optional requested-document label such as “Resume”. Requested documents are PDF uploads stored in the private `application-resumes` Supabase Storage bucket. The current application form supports one requested document per application.
+- Club staff can review applications and manage decisions in the club portal.
+- The landing page includes an interactive product demo.
 
-1. **Supabase project** with Email auth using a **6-digit OTP code**. Add `http://localhost:3000` and the production URL to the redirect URLs.
-   Env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
-2. **Google Cloud project** with the Google Calendar API enabled, an OAuth consent screen (External, Testing mode, test users added) and a Web client with redirect URIs `http://localhost:3000/api/google/callback` and `https://<prod-domain>/api/google/callback`.
-   Env: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`. While in Testing mode only listed test users (max 100) can connect; Google verification is needed before public launch.
-3. `TOKEN_ENCRYPTION_KEY`: 32 random bytes, base64 (`openssl rand -base64 32`).
-4. `CRON_SECRET`: a random secret for the cron endpoints.
-5. Optional: a Resend account and verified sender: `RESEND_API_KEY`, `REMINDER_FROM_EMAIL`. Without them, email reminders are hidden.
-6. `NEXT_PUBLIC_SITE_URL`: the production URL.
-7. UCLA logo: only after UCLA Trademarks & Licensing permission, place the official file at `web/public/brand/ucla/ucla-wordmark.svg` and set `NEXT_PUBLIC_UCLA_MARK_ENABLED=true`. Otherwise the plain text "UCLA" is shown.
-8. After your first sign-in, make yourself admin in the Supabase SQL editor:
-   `update profiles set role = 'admin' where email = '<your email>';`
+## Requirements
 
-Then:
+- Node.js and npm
+- A Supabase project with email authentication enabled
+- Google Cloud OAuth credentials for Google Calendar integration (optional)
+- Resend credentials for reminder email (optional)
+
+## Configuration
+
+Create `web/.env.local` and set the values used by the features you want enabled:
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public Supabase client key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side administrative operations. Keep secret. |
+| `NEXT_PUBLIC_SITE_URL` | App origin used for redirects and links. Use `http://localhost:3000` locally. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google Calendar OAuth |
+| `TOKEN_ENCRYPTION_KEY` | Base64-encoded 32-byte key for encrypted OAuth tokens. Generate with `openssl rand -base64 32`. |
+| `RESEND_API_KEY`, `REMINDER_FROM_EMAIL` | Reminder email delivery |
+| `CRON_SECRET` | Authorization for scheduled endpoints |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Optional contact address |
+| `NEXT_PUBLIC_UCLA_MARK_ENABLED` | Set to `true` only when approved UCLA brand artwork is installed. |
+
+Supabase email sign-in uses email verification codes. Configure the Supabase Auth email template and SMTP provider to deliver the expected code format, and add local and production origins to the allowed redirect URLs. Email, Google Calendar, and other integrations require their corresponding credentials.
+
+## Run locally
 
 ```bash
 cd web
-cp .env.example .env.local      # fill in the values
 npm install
-# apply the schema: run the files in supabase/migrations/ in order in the SQL editor,
-# or with the Supabase CLI: npx supabase link && npx supabase db push
-npm run db:seed                 # loads the 102 clubs and the majors list
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push
+npm run db:seed
 npm run dev
 ```
 
-Checks: `npm run lint`, `npx tsc --noEmit`, `npm run test`, `npm run build`.
+Open [http://localhost:3000](http://localhost:3000). Apply all migrations in `web/supabase/migrations/` to the linked project before using the latest features. The migrations create the application tables, access policies, storage bucket, and fields used by application instructions and requested documents.
 
-Crons are defined in `web/vercel.json` (calendar sync every 15 minutes, reminders daily at 15:00 UTC). Vercel Hobby only allows daily crons: there, set calendar-sync to daily; changes still sync immediately after each action.
+To make an account a Quad administrator, update its profile role in Supabase after signing in:
 
-`npm run db:types` regenerates `lib/database.types.ts` from a local Supabase (needs the Supabase CLI and Docker).
+```sql
+update public.profiles
+set role = 'admin'
+where email = 'your-email@example.com';
+```
+
+Admin access is sensitive. Only grant it to trusted maintainers.
+
+## Development commands
+
+Run these from `web/`:
+
+```bash
+npm run dev
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+```
+
+The scheduled endpoints are configured in `web/vercel.json`. Calendar sync and reminder delivery also depend on the required integrations being configured.
