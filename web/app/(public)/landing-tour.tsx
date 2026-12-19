@@ -20,15 +20,28 @@ const demoImages = [
   "/landing/demo-calendar.png",
 ] as const;
 
+function firstVisit(key: string) {
+  try {
+    if (localStorage.getItem(key)) return false;
+    localStorage.setItem(key, "1");
+  } catch {
+    // The demo still works when browser storage is unavailable.
+  }
+  return true;
+}
+
 function DashboardScreenshot() {
   const [active, setActive] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const reducedMotion = useRef(false);
   useEffect(() => {
+    const first = firstVisit("quad-landing-demo-seen");
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => { reducedMotion.current = media.matches; if (media.matches) setPlaying(false); };
-    update(); media.addEventListener("change", update);
+    update();
+    if (first && !media.matches) setPlaying(true);
+    media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
   useEffect(() => {
@@ -47,7 +60,7 @@ function DashboardScreenshot() {
     return () => cancelAnimationFrame(frame);
   }, [active, playing]);
   const goTo = (index: number) => { setActive((index + demoScreens.length) % demoScreens.length); setProgress(0); };
-  return <div className="landing-laptop-stage" role="region" aria-label="Interactive Quad product demo">
+  return <div className={playing ? "landing-laptop-stage landing-demo-autoplay" : "landing-laptop-stage"} role="region" aria-label="Interactive Quad product demo">
     <div className="landing-laptop-frame">
       <div className="landing-demo-app">
         <div className="landing-demo-screen" key={active}>
@@ -115,10 +128,13 @@ function Visual({ step }: { step: number }) {
 
 export function LandingTour({ mode }: { mode: "hero" | "story" }) {
   const root = useRef<HTMLDivElement>(null);
+  const showStoryReveal = useRef<boolean | null>(null);
   const [active, setActive] = useState(0);
   const [navVisible, setNavVisible] = useState(false);
   useEffect(() => {
     if (mode !== "story") return;
+    showStoryReveal.current ??= firstVisit("quad-landing-story-seen");
+    if (!showStoryReveal.current) root.current?.classList.add("skip-reveal");
     const elements = root.current?.querySelectorAll<HTMLElement>("[data-tour-step]");
     if (!elements?.length) return;
     const io = new IntersectionObserver((entries) => {

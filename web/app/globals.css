@@ -763,7 +763,8 @@ body:has(.landing-wrap) > div > footer a { color: var(--ink-3); text-decoration:
 
 /* The laptop demo uses captures of the actual Quad pages, including their own app shell. */
 .landing-demo-app { position: relative; display: block; overflow: hidden; background: #f4f2ec; }
-.landing-demo-screen { position: absolute; inset: 0; display: block; overflow: hidden; padding: 0; animation: landing-demo-in 350ms ease both; }
+.landing-demo-screen { position: absolute; inset: 0; display: block; overflow: hidden; padding: 0; }
+.landing-demo-autoplay .landing-demo-screen { animation: landing-demo-in 350ms ease both; }
 .landing-demo-screen img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .landing-demo-content { position: absolute; inset: 0; display: block; padding: 0; pointer-events: none; }
 .landing-demo-controls { right: 12px; bottom: 10px; left: 12px; pointer-events: none; }
@@ -796,3 +797,6 @@ body:has(.landing-wrap) > div > footer a { color: var(--ink-3); text-decoration:
   :root[data-theme="system"] .landing-demo-screen .landing-demo-light { display: none; }
   :root[data-theme="system"] .landing-demo-screen .landing-demo-dark { display: block; }
 }
+
+.landing-tour.skip-reveal .landing-story-visual, .landing-tour.skip-reveal .landing-story-copy { opacity: 1; transform: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .landing-demo-autoplay .landing-demo-screen { animation: none; } }
