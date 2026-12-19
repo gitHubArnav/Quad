@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ClipboardList, Pause, Play, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ClipboardList, Pause, Play, ChevronLeft, ChevronRight, MousePointer2 } from "lucide-react";
 import { ApplicationProgress } from "@/components/applications/ApplicationProgress";
 
 const steps = [
@@ -67,6 +67,7 @@ function DashboardScreenshot() {
           <img className="landing-demo-light" src={demoImages[active]} alt={`${demoScreens[active]} page in Quad`} />
           <img className="landing-demo-dark" src={demoImages[active].replace(".png", "-dark.png")} alt={`${demoScreens[active]} page in Quad`} />
         </div>
+        {playing && <div className="landing-demo-cursor" aria-hidden="true"><MousePointer2 size={19} fill="white" strokeWidth={2.2} /></div>}
         <div className="landing-demo-content">
           <div className="landing-demo-controls" aria-label="Product demo controls"><div className="landing-demo-dots">{demoScreens.map((label, index) => <button type="button" key={label} aria-label={`Show ${label}`} aria-pressed={active === index} className={active === index ? "active" : ""} onClick={() => goTo(index)}><span /></button>)}</div><div className="landing-demo-control-actions"><span className="landing-demo-current" aria-live="polite">{demoScreens[active]}</span><button type="button" aria-label="Previous screen" onClick={() => goTo(active - 1)}><ChevronLeft size={15} /></button><button type="button" aria-label={playing ? "Pause demo" : "Play demo"} onClick={() => { setPlaying((value) => !value); setProgress(0); }}>
             {playing ? <Pause size={14} /> : <Play size={14} />}
