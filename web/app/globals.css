@@ -569,6 +569,7 @@
   }
 }
 
+
 @media (pointer: coarse) {
   .touch-target {
     min-height: 44px;
@@ -759,3 +760,27 @@ body:has(.landing-wrap) > div > footer a { color: var(--ink-3); text-decoration:
   :root[data-theme="system"] .hover\:bg-blue-700:hover { background-color: #1b2537; }
   :root[data-theme="system"] .active\:bg-blue-900:active { background-color: #141b2c; }
 }
+
+/* The laptop demo uses captures of the actual Quad pages, including their own app shell. */
+.landing-demo-app { position: relative; display: block; overflow: hidden; background: #f4f2ec; }
+.landing-demo-screen { position: absolute; inset: 0; display: block; overflow: hidden; padding: 0; animation: landing-demo-in 350ms ease both; }
+.landing-demo-screen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.landing-demo-content { position: absolute; inset: 0; display: block; padding: 0; pointer-events: none; }
+.landing-demo-controls { right: 12px; bottom: 10px; left: 12px; pointer-events: none; }
+.landing-demo-dots,.landing-demo-control-actions { border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(18,25,39,.84); padding: 3px 6px; color: #fff; backdrop-filter: blur(8px); pointer-events: auto; }
+.landing-demo-dots button span { background: rgba(255,255,255,.52); }
+.landing-demo-dots button.active span { background: #fff; }
+.landing-demo-control-actions button { border-color: rgba(255,255,255,.35); background: transparent; color: #fff; }
+.landing-demo-control-actions button:hover { background: rgba(255,255,255,.18); }
+.landing-demo-current { color: #fff; }
+.landing-demo-timeline { background: rgba(18,25,39,.2); }
+.landing-demo-timeline span { background: #d5a300; }
+@media (max-width: 620px) {
+  .landing-demo-app { grid-template-columns: none; }
+  .landing-demo-screen { padding: 0; }
+  .landing-demo-content { padding: 0; }
+  .landing-demo-controls { right: 5px; bottom: 5px; left: 5px; }
+  .landing-demo-current { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .landing-demo-screen { animation: none; } }
+
