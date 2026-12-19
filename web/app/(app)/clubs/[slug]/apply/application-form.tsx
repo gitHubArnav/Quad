@@ -9,7 +9,7 @@ import { countWords } from "@/lib/application-progress";
 import { Button } from "@/components/ui/Button";
 import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
 
-type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null; instructions?: string | null; documentLabel?: string | null };
+type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null; instructions?: string | null };
 const initial: ActionResult<{ status: "draft" | "submitted"; saved: boolean }> = { ok: true, data: { status: "draft", saved: false } };
 
 export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: { club: ClubSummary; prompts: Prompt[]; initialAnswers: Record<string, string>; resumeName: string | null }) {
@@ -20,7 +20,7 @@ export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: {
   const submitting = useRef(false);
   const submitButton = useRef<HTMLButtonElement>(null);
   const submitted = state.ok && state.data.saved && state.data.status === "submitted";
-  const progress = countRequiredAnswers(prompts.filter((p) => !p.documentLabel), answers);
+  const progress = countRequiredAnswers(prompts, answers);
   const overWordLimit = prompts.some((prompt) => prompt.maxWords !== null && countWords(answers[prompt.id] ?? "") > prompt.maxWords);
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -48,16 +48,6 @@ export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: {
       <section className="grid gap-3">
         <div><p className="eyebrow">YOUR WRITING</p><h2 className="h2 mt-1">Essays and questions</h2></div>
         {prompts.map((prompt, index) => {
-          if (prompt.documentLabel) return (
-            <label key={prompt.id} className="grid gap-2 rounded-md border border-rule bg-surface p-5">
-              <span className="font-semibold text-ink">{index + 1}. {prompt.documentLabel}{prompt.required ? " *" : ""}</span>
-              <span className="text-[14px] text-ink-3" dangerouslySetInnerHTML={{ __html: prompt.prompt.replace(/<\/?(?!strong\b|b\b|em\b|i\b|u\b|br\b|p\b|ul\b|ol\b|li\b)[a-z][^>]*>/gi, "").replace(/<(strong|b|em|i|u|br|p|ul|ol|li)\b[^>]*>/gi, "<$1>").replace(/<\/(strong|b|em|i|u|p|ul|ol|li)\s*>/gi, "</$1>") }} />
-              {prompt.instructions && <span className="text-[14px] text-ink-3">{prompt.instructions}</span>}
-              <span className="text-[14px] text-ink-3">Upload a PDF, up to 10 MB.</span>
-              <input type="file" name="resume" accept="application/pdf,.pdf" required={prompt.required && !resumeName} />
-              {resumeName && <span className="meta">Current file: {resumeName}</span>}
-            </label>
-          );
           const count = countWords(answers[prompt.id] ?? "");
           const overLimit = prompt.maxWords !== null && count > prompt.maxWords;
           return (
@@ -81,7 +71,7 @@ export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: {
           );
         })}
       </section>
-      {!prompts.some((p) => p.documentLabel) && <section className="grid gap-2 rounded-md border border-rule bg-surface p-5"><h2 className="h3">Resume <span className="font-normal text-ink-3">(PDF)</span></h2><p className="text-[14px] text-ink-3">Optional. PDF only, up to 10 MB. Only this club’s authorized reviewers can download it.</p><input type="file" name="resume" accept="application/pdf,.pdf" className="block w-full text-[14px] file:mr-3 file:rounded-sm file:border file:border-rule file:bg-surface file:px-3 file:py-2" />{resumeName ? <p className="meta text-ink-3">Current file: {resumeName} (upload another PDF to replace)</p> : null}</section>}
+      <section className="grid gap-2 rounded-md border border-rule bg-surface p-5"><h2 className="h3">Resume <span className="font-normal text-ink-3">(PDF)</span></h2><p className="text-[14px] text-ink-3">Optional. PDF only, up to 10 MB. Only this club’s authorized reviewers can download it.</p><input type="file" name="resume" accept="application/pdf,.pdf" className="block w-full text-[14px] file:mr-3 file:rounded-sm file:border file:border-rule file:bg-surface file:px-3 file:py-2" />{resumeName ? <p className="meta text-ink-3">Current file: {resumeName} (upload another PDF to replace)</p> : null}</section>
       {!state.ok ? <p role="alert" className="rounded-sm bg-red-50 p-3 text-[14px] text-red-800">{state.error}</p> : null}
       {state.ok && state.data.saved ? <p role="status" className="rounded-sm bg-green-50 p-3 text-[14px] text-green-800">{state.data.status === "submitted" ? "Application submitted." : "Draft saved. You can return to it from your Applicant Portal."}</p> : null}
       <div className="flex flex-wrap items-start justify-end gap-3">

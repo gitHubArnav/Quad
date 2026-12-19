@@ -29,12 +29,12 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
 
   const { data: prompts, error: promptsError } = await supabase
     .from("club_application_prompts")
-    .select("id, prompt, required, max_words, document_label")
+    .select("id, prompt, required, max_words")
     .eq("club_id", clubId)
     .order("sort_order");
   if (promptsError || !prompts?.length) return fail("This club's application questions are not set up yet.");
 
-  const answers = prompts.filter((prompt) => !prompt.document_label).map((prompt) => ({
+  const answers = prompts.map((prompt) => ({
     prompt,
     answer: String(formData.get(`answer:${prompt.id}`) ?? "").trim(),
   }));
@@ -61,13 +61,6 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
     .eq("club_id", clubId)
     .maybeSingle();
   if (findError) return fail(findError.message);
-  const requestedDocument = prompts.find((prompt) => prompt.document_label && prompt.required);
-  if (intent === "submitted" && requestedDocument && !resume) {
-    const { data: existingFile } = existing
-      ? await supabase.from("club_application_files").select("application_id").eq("application_id", existing.id).limit(1)
-      : { data: [] };
-    if (!existingFile?.length) return fail(`Please upload your ${requestedDocument.document_label}.`);
-  }
   if (existing?.status === "submitted") return fail("This application has already been submitted.");
 
   let applicationId = existing?.id as string | undefined;
@@ -141,8 +134,6 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
   const required = formData.get("required") === "on";
   const promptId = String(formData.get("promptId") ?? "").trim();
   const instructions = String(formData.get("instructions") ?? "").trim();
-  const documentLabel = String(formData.get("documentLabel") ?? "").trim();
-  if (documentLabel.length > 100) return fail("Document label must be 100 characters or fewer.");
   if (instructions.length > 2000) return fail("Instructions must be 2,000 characters or fewer.");
   if (!clubId || plainPrompt.length < 8 || plainPrompt.length > 500) return fail("Write a question between 8 and 500 characters.");
   if (maxWords !== null && (!Number.isInteger(maxWords) || maxWords < 1 || maxWords > 2000)) return fail("Word limit must be between 1 and 2,000.");
@@ -151,11 +142,7 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
   if (!assignment && profile?.role !== "admin") return fail("You are not assigned to manage this club.");
   const { data: current } = await session.supabase.from("club_application_prompts").select("sort_order").eq("club_id", clubId).order("sort_order", { ascending: false }).limit(1);
   const sortOrder = Number(current?.[0]?.sort_order ?? 0) + 1;
-  if (documentLabel) {
-    const { data: documents } = await session.supabase.from("club_application_prompts").select("id").eq("club_id", clubId).not("document_label", "is", null);
-    if (documents?.some((document) => String(document.id) !== promptId)) return fail("This application already requests a document. Edit that request first.");
-  }
-  const values = { prompt, required, max_words: documentLabel ? null : maxWords, instructions: instructions || null, document_label: documentLabel || null };
+  const values = { prompt, required, max_words: maxWords, instructions: instructions || null };
   const { error } = promptId
     ? await session.supabase.from("club_application_prompts").update(values).eq("id", promptId).eq("club_id", clubId)
     : await session.supabase.from("club_application_prompts").insert({ club_id: clubId, ...values, sort_order: sortOrder });

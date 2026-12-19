@@ -16,7 +16,7 @@ export default async function ClubApplyPage({ params }: PageProps<"/clubs/[slug]
   if (!supabase) redirect("/login");
 
   const [{ data: promptRows }, { data: applicationRows }] = await Promise.all([
-    supabase.from("club_application_prompts").select("id, prompt, required, max_words, instructions, document_label").eq("club_id", club.id).order("sort_order"),
+    supabase.from("club_application_prompts").select("id, prompt, required, max_words, instructions").eq("club_id", club.id).order("sort_order"),
     supabase.from("club_applications").select("id, status, review_status").eq("club_id", club.id).eq("user_id", viewer.userId).limit(1),
   ]);
   const application = applicationRows?.[0] ?? null;
@@ -31,5 +31,5 @@ export default async function ClubApplyPage({ params }: PageProps<"/clubs/[slug]
     supabase.from("club_application_answers").select("prompt_id, answer").eq("application_id", application.id),
     supabase.from("club_application_files").select("file_name").eq("application_id", application.id).limit(1),
   ]) : [{ data: [] }, { data: [] }];
-  return <ApplicationForm club={club} prompts={(promptRows ?? []).map((row) => ({ id: String(row.id), prompt: String(row.prompt), required: Boolean(row.required), instructions: row.instructions ?? null, documentLabel: row.document_label ?? null, maxWords: row.max_words ? Number(row.max_words) : null }))} initialAnswers={Object.fromEntries((answerRows ?? []).map((row) => [String(row.prompt_id), String(row.answer)]))} resumeName={fileRows?.[0]?.file_name ?? null} />;
+  return <ApplicationForm club={club} prompts={(promptRows ?? []).map((row) => ({ id: String(row.id), prompt: String(row.prompt), required: Boolean(row.required), instructions: row.instructions ?? null, maxWords: row.max_words ? Number(row.max_words) : null }))} initialAnswers={Object.fromEntries((answerRows ?? []).map((row) => [String(row.prompt_id), String(row.answer)]))} resumeName={fileRows?.[0]?.file_name ?? null} />;
 }

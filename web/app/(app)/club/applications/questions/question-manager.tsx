@@ -4,7 +4,7 @@ import { addClubApplicationPrompt } from "@/app/(app)/actions/applications";
 import type { ActionResult } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 
-type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null; instructions: string; documentLabel: string };
+type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null; instructions: string };
 const initial: ActionResult<null> = { ok: true, data: null };
 
 const formatting = [
@@ -41,10 +41,6 @@ function QuestionForm({ clubId, question, onClose }: { clubId: string; question?
       <label className="grid gap-1 text-[14px] font-medium"><span className="italic">Optional instructions</span>
         <textarea name="instructions" defaultValue={question?.instructions} maxLength={2000} rows={2} className="rounded-sm border border-rule p-3 font-normal" placeholder="For example, describe one specific experience and what you learned from it." />
       </label>
-      <label className="grid gap-1 text-[14px] font-medium">Requested document (optional)
-        <input name="documentLabel" defaultValue={question?.documentLabel ?? ""} maxLength={100} className="h-9 rounded-sm border border-rule px-3 font-normal" placeholder="For example, Resume" />
-        <span className="text-[12px] font-normal text-ink-3">Leave blank for an essay question. One PDF can be requested per application.</span>
-      </label>
       <label className="grid max-w-48 gap-1 text-[14px] font-medium">Word limit (optional)
         <input name="maxWords" defaultValue={question?.maxWords ?? ""} type="number" min={1} max={2000} className="h-9 rounded-sm border border-rule px-3 font-normal" />
       </label>
@@ -70,7 +66,6 @@ export function QuestionManager({ clubId, prompts }: { clubId: string; prompts: 
           {prompts.map((p, i) => <li key={p.id}>
             <div className="rounded-sm border border-rule bg-surface p-4">
               <p className="font-medium">{i + 1}. {p.prompt}</p>
-              {p.documentLabel && <p className="meta text-ink-3">Document: {p.documentLabel}</p>}
               {p.instructions && <p className="mt-1 text-[14px] text-ink-2">{p.instructions}</p>}
               <p className="meta mt-1 text-ink-3">{p.required ? "Required" : "Optional"}{p.maxWords ? ` · ${p.maxWords} word limit` : ""}</p>
               <Button variant="secondary" className="mt-3" onClick={() => setEditing(editing === p.id ? null : p.id)}>{editing === p.id ? "Close editor" : "Edit question"}</Button>
