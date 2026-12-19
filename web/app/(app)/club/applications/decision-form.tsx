@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useState, type FormEvent } from "react";
 import { setClubApplicationDecision } from "@/app/(app)/actions/applications";
 import { useToast } from "@/components/ui/Toast";
 import type { ActionResult } from "@/lib/types";
@@ -16,27 +16,41 @@ const decisions = [
 ] as const;
 
 export function ApplicationDecisionForm({ applicationId, applicantName, initialValue }: { applicationId: string; applicantName: string; initialValue: string }) {
-  const [state, action, pending] = useActionState(setClubApplicationDecision, initial);
+  const [pending, setPending] = useState(false);
   const [selectedDecision, setSelectedDecision] = useState(initialValue);
   const toast = useToast();
 
-  useEffect(() => {
-    if (!state.ok) {
-      toast({ message: state.error, tone: "error" });
-    } else if (state.data.saved) {
-      setSelectedDecision(state.data.reviewStatus);
-      const label = decisions.find(([value]) => value === state.data.reviewStatus)?.[1] ?? "selected stage";
-      const message = !state.data.changed
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (pending) return;
+    const formData = new FormData(event.currentTarget);
+    const select = event.currentTarget.elements.namedItem("reviewStatus");
+    const submittedDecision = select instanceof HTMLSelectElement ? select.value : selectedDecision;
+    formData.set("reviewStatus", submittedDecision);
+    setPending(true);
+    try {
+      const result = await setClubApplicationDecision(initial, formData);
+      if (!result.ok) {
+        toast({ message: result.error, tone: "error" });
+        return;
+      }
+      setSelectedDecision(result.data.reviewStatus);
+      const label = decisions.find(([value]) => value === result.data.reviewStatus)?.[1] ?? "selected stage";
+      const message = !result.data.changed
         ? "This application already has that stage."
-        : state.data.emailSent
+        : result.data.emailSent
           ? `Stage updated to ${label.toLowerCase()}. The applicant was notified by email.`
           : `Stage updated to ${label.toLowerCase()}, but the applicant email could not be sent.`;
-      toast({ message, tone: state.data.changed ? "success" : "info" });
+      toast({ message, tone: result.data.changed ? "success" : "info" });
+    } catch {
+      toast({ message: "Couldn't update this application. Try again.", tone: "error" });
+    } finally {
+      setPending(false);
     }
-  }, [state, toast]);
+  };
 
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
+    <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="applicationId" value={applicationId} />
       <label className="sr-only" htmlFor={`decision-${applicationId}`}>Decision for {applicantName}</label>
       <select id={`decision-${applicationId}`} name="reviewStatus" value={selectedDecision} onChange={(event) => setSelectedDecision(event.target.value)} className="h-9 rounded-sm border border-rule-strong bg-surface px-2 text-[13px]">
