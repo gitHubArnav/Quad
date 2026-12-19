@@ -51,7 +51,7 @@ export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: {
           if (prompt.documentLabel) return (
             <label key={prompt.id} className="grid gap-2 rounded-md border border-rule bg-surface p-5">
               <span className="font-semibold text-ink">{index + 1}. {prompt.documentLabel}{prompt.required ? " *" : ""}</span>
-              <span className="text-[14px] text-ink-3">{prompt.prompt}</span>
+              <span className="text-[14px] text-ink-3" dangerouslySetInnerHTML={{ __html: prompt.prompt.replace(/<\/?(?!strong\b|b\b|em\b|i\b|u\b|br\b|p\b|ul\b|ol\b|li\b)[a-z][^>]*>/gi, "").replace(/<(strong|b|em|i|u|br|p|ul|ol|li)\b[^>]*>/gi, "<$1>").replace(/<\/(strong|b|em|i|u|p|ul|ol|li)\s*>/gi, "</$1>") }} />
               {prompt.instructions && <span className="text-[14px] text-ink-3">{prompt.instructions}</span>}
               <span className="text-[14px] text-ink-3">Upload a PDF, up to 10 MB.</span>
               <input type="file" name="resume" accept="application/pdf,.pdf" required={prompt.required && !resumeName} />
@@ -62,7 +62,7 @@ export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: {
           const overLimit = prompt.maxWords !== null && count > prompt.maxWords;
           return (
             <label key={prompt.id} className="grid gap-2 rounded-md border border-rule bg-surface p-5">
-              <span className="font-semibold text-ink">{index + 1}. {prompt.prompt}{prompt.required ? <span className="text-danger-700"> *</span> : null}</span>
+              <span className="font-semibold text-ink">{index + 1}. <span dangerouslySetInnerHTML={{ __html: prompt.prompt.replace(/<\/?(?!strong\b|b\b|em\b|i\b|u\b|br\b|p\b|ul\b|ol\b|li\b)[a-z][^>]*>/gi, "").replace(/<(strong|b|em|i|u|br|p|ul|ol|li)\b[^>]*>/gi, "<$1>").replace(/<\/(strong|b|em|i|u|p|ul|ol|li)\s*>/gi, "</$1>") }} />{prompt.required ? <span className="text-danger-700"> *</span> : null}</span>
               {prompt.instructions && <span className="text-[14px] text-ink-3">{prompt.instructions}</span>}
               <textarea
                 name={`answer:${prompt.id}`}

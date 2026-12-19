@@ -133,7 +133,9 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
   const session = await requireUser();
   if ("error" in session) return fail(session.error);
   const clubId = String(formData.get("clubId") ?? "").trim();
-  const prompt = String(formData.get("prompt") ?? "").trim();
+  const rawPrompt = String(formData.get("prompt") ?? "").trim();
+  const prompt = rawPrompt.replace(/<\/?(?!strong\b|b\b|em\b|i\b|u\b|br\b|p\b|ul\b|ol\b|li\b)[a-z][^>]*>/gi, "").replace(/<(strong|b|em|i|u|br|p|ul|ol|li)\b[^>]*>/gi, "<$1>").replace(/<\/(strong|b|em|i|u|p|ul|ol|li)\s*>/gi, "</$1>");
+  const plainPrompt = prompt.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").trim();
   const maxWordsRaw = String(formData.get("maxWords") ?? "").trim();
   const maxWords = maxWordsRaw ? Number(maxWordsRaw) : null;
   const required = formData.get("required") === "on";
@@ -142,7 +144,7 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
   const documentLabel = String(formData.get("documentLabel") ?? "").trim();
   if (documentLabel.length > 100) return fail("Document label must be 100 characters or fewer.");
   if (instructions.length > 2000) return fail("Instructions must be 2,000 characters or fewer.");
-  if (!clubId || prompt.length < 8 || prompt.length > 500) return fail("Write a question between 8 and 500 characters.");
+  if (!clubId || plainPrompt.length < 8 || plainPrompt.length > 500) return fail("Write a question between 8 and 500 characters.");
   if (maxWords !== null && (!Number.isInteger(maxWords) || maxWords < 1 || maxWords > 2000)) return fail("Word limit must be between 1 and 2,000.");
   const { data: assignment } = await session.supabase.from("club_admins").select("club_id").eq("club_id", clubId).eq("user_id", session.user.id).maybeSingle();
   const { data: profile } = await session.supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle();

@@ -1,11 +1,32 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { addClubApplicationPrompt } from "@/app/(app)/actions/applications";
 import type { ActionResult } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 
 type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null; instructions: string; documentLabel: string };
 const initial: ActionResult<null> = { ok: true, data: null };
+
+const formatting = [
+  ["bold", "Bold", "B"], ["italic", "Italic", "I"], ["underline", "Underline", "U"],
+  ["insertUnorderedList", "Bulleted list", "•"], ["insertOrderedList", "Numbered list", "1."],
+] as const;
+
+function formatPrompt(value: string) {
+  return value.replace(/<\/?(?!strong\b|b\b|em\b|i\b|u\b|br\b|p\b|ul\b|ol\b|li\b)[a-z][^>]*>/gi, "");
+}
+
+function PromptEditor({ value }: { value?: string }) {
+  const editor = useRef<HTMLDivElement>(null);
+  const [html, setHtml] = useState(value ?? "");
+  return <div className="overflow-hidden rounded-sm border border-rule-strong bg-white">
+    <div role="toolbar" aria-label="Prompt formatting" className="flex flex-wrap gap-1 border-b border-rule bg-surface-sunken p-2">
+      {formatting.map(([command, label, text]) => <button key={command} type="button" title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={() => { editor.current?.focus(); document.execCommand(command); setHtml(editor.current?.innerHTML ?? ""); }} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">{text}</button>)}
+    </div>
+    <div ref={editor} contentEditable role="textbox" aria-multiline="true" aria-label="Question prompt" suppressContentEditableWarning onInput={(e) => setHtml(e.currentTarget.innerHTML)} dangerouslySetInnerHTML={{ __html: formatPrompt(value ?? "") }} className="min-h-24 p-3 outline-none" data-placeholder="What would you contribute to our club?" />
+    <input type="hidden" name="prompt" value={html} />
+  </div>;
+}
 
 function QuestionForm({ clubId, question, onClose }: { clubId: string; question?: Prompt; onClose?: () => void }) {
   const [state, action, pending] = useActionState(addClubApplicationPrompt, initial);
@@ -15,7 +36,7 @@ function QuestionForm({ clubId, question, onClose }: { clubId: string; question?
       {question && <input type="hidden" name="promptId" value={question.id} />}
       <h2 className="h3">{question ? "Edit question" : "Add a question"}</h2>
       <label className="grid gap-1 text-[14px] font-medium">Question
-        <textarea name="prompt" defaultValue={question?.prompt} required minLength={8} maxLength={500} rows={3} className="rounded-sm border border-rule p-3 font-normal" placeholder="What would you contribute to our club?" />
+        <PromptEditor value={question?.prompt} />
       </label>
       <label className="grid gap-1 text-[14px] font-medium"><span className="italic">Optional instructions</span>
         <textarea name="instructions" defaultValue={question?.instructions} maxLength={2000} rows={2} className="rounded-sm border border-rule p-3 font-normal" placeholder="For example, describe one specific experience and what you learned from it." />
