@@ -3,7 +3,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { fail, ok, requireUser, scheduleCalendarSync } from "@/lib/actions";
 import { firstError, keyDateSchema, reorderSchema, setStatusSchema, trackSchema, uuid } from "@/lib/validation";
-import type { ActionResult, TrackerStatus } from "@/lib/types";
+import type { ActionResult, ResultOutcome, TrackerStatus } from "@/lib/types";
 
 /** Track a club: creates the entry (Interested) and saves the club (Part 10.1). */
 export async function trackClub(input: { clubId: string }): Promise<ActionResult<{ entryId: string }>> {
@@ -16,21 +16,34 @@ export async function trackClub(input: { clubId: string }): Promise<ActionResult
   // Application entries always begin at Interested. Submission and club
   // decisions advance them from the application workflow, never from the client.
   const status = "interested" as const;
-  const { data: existing } = await s.supabase.from("tracker_entries").select("id").eq("user_id", s.user.id).eq("club_id", clubId).maybeSingle();
+  const [{ data: existing }, { data: application }] = await Promise.all([
+    s.supabase.from("tracker_entries").select("id").eq("user_id", s.user.id).eq("club_id", clubId).maybeSingle(),
+    s.supabase.from("club_applications").select("status, review_status").eq("user_id", s.user.id).eq("club_id", clubId).eq("status", "submitted").maybeSingle(),
+  ]);
   let entry = existing;
   if (!entry) {
+    let entryStatus: TrackerStatus = application ? "applied" : status;
+    let resultOutcome: ResultOutcome | null = null;
+    const decision = String(application?.review_status ?? "applied");
+    if (decision === "coffee_chat" || decision === "interview") entryStatus = decision;
+    else if (decision === "accepted" || decision === "waitlisted" || decision === "rejected" || decision === "withdrawn") {
+      entryStatus = "result";
+      resultOutcome = decision;
+    }
     const { data: created, error } = await s.supabase
       .from("tracker_entries")
-      .insert({ user_id: s.user.id, club_id: clubId, pipeline, status, result_outcome: null })
+      .insert({ user_id: s.user.id, club_id: clubId, pipeline, status: entryStatus, result_outcome: resultOutcome })
       .select("id")
       .single();
     if (error || !created) return fail(error?.message ?? "Couldn't track this club.");
     entry = created;
-    await s.supabase.from("tracker_status_history").insert({ entry_id: entry.id, from_status: null, to_status: status });
+    const { error: historyError } = await s.supabase.from("tracker_status_history").insert({ entry_id: entry.id, from_status: null, to_status: entryStatus, outcome: resultOutcome });
+    if (historyError) return fail(historyError.message);
   }
-  await s.supabase
+  const { error: saveError } = await s.supabase
     .from("user_clubs")
     .upsert({ user_id: s.user.id, club_id: clubId, saved: true, saved_at: new Date().toISOString() }, { onConflict: "user_id,club_id" });
+  if (saveError) return fail(saveError.message);
   scheduleCalendarSync(s.user.id);
   refresh();
   return ok({ entryId: entry.id });
