@@ -177,7 +177,7 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
 }
 
 /** Only the assigned club team (or a platform admin) may update a submitted applicant's decision. */
-export async function setClubApplicationDecision(_previousState: ActionResult<{ saved: boolean }>, formData: FormData): Promise<ActionResult<{ saved: boolean }>> {
+export async function setClubApplicationDecision(_previousState: ActionResult<{ saved: boolean; reviewStatus: string }>, formData: FormData): Promise<ActionResult<{ saved: boolean; reviewStatus: string }>> {
   const session = await requireUser();
   if ("error" in session) return fail(session.error);
   const applicationId = String(formData.get("applicationId") ?? "").trim();
@@ -198,11 +198,17 @@ export async function setClubApplicationDecision(_previousState: ActionResult<{ 
   ]);
   if (!assignment && profile?.role !== "admin") return fail("You are not assigned to review this club's applications.");
 
-  const { error } = await session.supabase.from("club_applications").update({ review_status: reviewStatus }).eq("id", applicationId).eq("status", "submitted");
-  if (error) return fail("Couldn't update this application. Try again.");
+  const { data: updated, error } = await session.supabase
+    .from("club_applications")
+    .update({ review_status: reviewStatus })
+    .eq("id", applicationId)
+    .eq("status", "submitted")
+    .select("review_status")
+    .maybeSingle();
+  if (error || !updated) return fail("Couldn't update this application. Refresh the page and try again.");
   revalidatePath("/club/applications");
   revalidatePath("/applications");
   revalidatePath("/tracker");
   refresh();
-  return ok({ saved: true });
+  return ok({ saved: true, reviewStatus: String(updated.review_status) });
 }
