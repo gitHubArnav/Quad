@@ -11,7 +11,7 @@ export default function LoginPage() {
   return (
     <div className="mx-auto max-w-[400px] px-4 pb-16 pt-12 md:pt-[120px]">
       <div className="mb-6 flex justify-center">
-        <QuadLockup mark={28} />
+        <QuadLockup mark={28} /> <span className="ml-2 self-center text-[14px] font-medium text-ink-3">Applicant</span>
       </div>
       <Suspense fallback={<div className="h-[280px] rounded-lg border border-rule bg-surface" />}>
         <LoginForm configured={isSupabaseConfigured()} />

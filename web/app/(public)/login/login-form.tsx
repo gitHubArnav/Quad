@@ -13,10 +13,10 @@ function safeNext(next: string | null): string | null {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : null;
 }
 
-export function LoginForm({ configured, mode = "signin" }: { configured: boolean; mode?: "signin" | "register" }) {
+export function LoginForm({ configured, mode = "signin", club = false }: { configured: boolean; mode?: "signin" | "register"; club?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
-  const next = safeNext(params.get("next"));
+  const next = club ? "/club/applications" : safeNext(params.get("next"));
   const [stage, setStage] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -124,12 +124,12 @@ export function LoginForm({ configured, mode = "signin" }: { configured: boolean
           <Button type="submit" variant="primary" size="lg" className="mt-5 w-full" loading={busy}>
             {mode === "register" ? "Send verification email" : "Send sign-in email"}
           </Button>
-          <p className="mt-4 text-[14px] text-ink-3">
+          {!club && <p className="mt-4 text-[14px] text-ink-3">
             {mode === "register" ? "Already have an account? " : "New to Quad? "}
             <Link className="font-semibold text-ink underline underline-offset-4" href={mode === "register" ? "/login" : "/register"}>
               {mode === "register" ? "Sign in" : "Create account"}
             </Link>
-          </p>
+          </p>}
           <p className="mt-6 flex items-center gap-1.5 border-t border-rule pt-4 text-[14px] text-ink-3">
             Built for <UclaMark height={14} /> students
           </p>
