@@ -1,4 +1,4 @@
-/*! Quad logo intro (3D). Drop-in, zero dependencies. Plays on every page load.
+/*! Quad logo intro (3D). Plays once per browser tab session by default.
  *  Options (on the <script> tag):  data-theme="dark|light|auto" (default dark)
  *                                  data-once="session|daily" -> limited playback
  *                                  data-manual          -> don't auto-play; call QuadIntro.play()
@@ -103,11 +103,10 @@ html.qi-lock{overflow:hidden}
   function play(opts) {
     opts = opts || {};
     if (document.getElementById("quad-intro")) return;
-    var once = opts.once || ds.once || (document.documentElement.dataset.authenticated === "true" ? "daily" : "always");
+    var once = opts.once || ds.once || "session";
     try {
       if (once === "session") {
         if (sessionStorage.getItem("quad-intro")) return;
-        sessionStorage.setItem("quad-intro", "1");
       } else if (once === "daily") {
         var day = new Date().toLocaleDateString();
         if (localStorage.getItem("quad-intro-day") === day) return;
@@ -141,6 +140,9 @@ html.qi-lock{overflow:hidden}
     function finish() {
       if (done) return;
       done = true;
+      if (once === "session") {
+        try { sessionStorage.setItem("quad-intro", "1"); } catch (e) {}
+      }
       clearTimeout(timer);
       removeEventListener("keydown", onKey);
       removeEventListener("pointermove", onMove);
