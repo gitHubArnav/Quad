@@ -16,6 +16,11 @@ type Row = Record<string, any>;
 const LEGACY_DIRECTORY_FIELDS = "id, name, slug, organization_categories, category_tags, membership_type";
 const QUAD_TEAM_DEADLINE = "2027-01-02T07:59:59.000Z";
 
+function withQuadTeamDeadline<T extends CycleSummary>(clubId: string, cycles: T[], extend: (cycle: CycleSummary) => T): T[] {
+  if (clubId !== "quad" || cycles.some((cycle) => cycle.deadlineAt === QUAD_TEAM_DEADLINE)) return cycles;
+  return [...cycles, extend({ id: "application-quad", term: "winter", year: 2027, opensAt: null, deadlineAt: QUAD_TEAM_DEADLINE, decisionsAt: null })];
+}
+
 function legacyCategory(name: string, organizationCategories: string[], categoryTags: string[]): string {
   const hints = [...categoryTags, ...organizationCategories, name].join(" ").toLowerCase();
   if (hints.includes("consult")) return "Consulting";
@@ -113,13 +118,7 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const clubs: ClubSummary[] = mapLegacyDirectory((directoryRows ?? []).filter((r: Row) => isApplicationClubName(r.name)) as Row[]).map((club) => ({
     ...club,
     saveCount: counts.get(club.id) ?? 0,
-    cycles: (() => {
-      const cycles = cyclesByClub.get(club.id) ?? [];
-      if (club.id === "quad" && !cycles.some((cycle) => cycle.deadlineAt === QUAD_TEAM_DEADLINE)) {
-        cycles.push({ id: `application-${club.id}`, term: "winter", year: 2027, opensAt: null, deadlineAt: QUAD_TEAM_DEADLINE, decisionsAt: null });
-      }
-      return cycles;
-    })(),
+    cycles: withQuadTeamDeadline(club.id, cyclesByClub.get(club.id) ?? [], (cycle) => cycle),
     nextEventAt: nextEvent.get(club.id) ?? null,
   }));
   return { ok: true, clubs };
@@ -212,7 +211,16 @@ export async function getClubCycles(clubId: string): Promise<RecruitmentCycle[]>
     .select("*, essay_prompts(*)")
     .eq("club_id", clubId)
     .order("year", { ascending: true });
-  return (data ?? []).map(mapCycle);
+  return withQuadTeamDeadline(clubId, (data ?? []).map(mapCycle), (cycle) => ({
+    ...cycle,
+    clubId,
+    applyUrl: null,
+    hasInfoSession: false,
+    hasCoffeeChats: false,
+    hasInterviews: false,
+    requirements: [],
+    prompts: [],
+  }));
 }
 
 export async function getClubEvents(clubId: string): Promise<ClubEvent[]> {
