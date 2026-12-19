@@ -37,7 +37,7 @@ export default function LandingPage() {
         <section className="landing-hero" aria-labelledby="landing-title">
           <div className="landing-hero-copy">
             <p className="landing-kicker">A better way to find your next club</p>
-            <h1 id="landing-title">Your next club is already <em>recruiting.</em></h1>
+            <h1 id="landing-title">Your next club is <span className="landing-headline-pair">already <em>recruiting.</em></span></h1>
             <p className="landing-lede">Your clubs in one place, with recruitment dates, your applications, and a calendar that keeps itself up to date.</p>
             <div className="landing-actions">
               <a className="landing-pill landing-pill-primary" href="/login">Sign in</a>
