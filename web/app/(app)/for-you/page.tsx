@@ -11,7 +11,7 @@ import { addDays, dayKey } from "@/lib/dates";
 import type { CalendarItem } from "@/lib/types";
 import { ForYouSkeleton, ForYouView } from "./for-you-view";
 
-export const metadata: Metadata = { title: "For You" };
+export const metadata: Metadata = { title: "Dashboard" };
 
 async function ForYouData() {
   const viewer = await getViewer();

@@ -67,7 +67,7 @@ export function CommandPalette({
       }));
     if (mode === "track") return clubRows;
     const pages: Row[] = [
-      { key: "p-fy", group: "Pages", label: "For You", icon: <Sparkle size={16} strokeWidth={1.75} />, run: () => go("/for-you") },
+      { key: "p-fy", group: "Pages", label: "Dashboard", icon: <Sparkle size={16} strokeWidth={1.75} />, run: () => go("/for-you") },
       { key: "p-ex", group: "Pages", label: "Explore", icon: <Compass size={16} strokeWidth={1.75} />, run: () => go("/explore") },
       { key: "p-ap", group: "Pages", label: "Applicant Portal", icon: <ClipboardList size={16} strokeWidth={1.75} />, run: () => go("/applications") },
       { key: "p-tr", group: "Pages", label: "Tracker", icon: <KanbanSquare size={16} strokeWidth={1.75} />, run: () => go("/tracker") },

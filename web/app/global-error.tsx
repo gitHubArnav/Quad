@@ -11,7 +11,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
               Try again
             </button>
             <a href="/for-you" style={{ height: 36, padding: "0 14px", display: "inline-flex", alignItems: "center", color: "#3E4657" }}>
-              Go to For You
+              Go to Dashboard
             </a>
           </p>
         </div>

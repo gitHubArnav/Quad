@@ -11,7 +11,7 @@ import { submitFeedback } from "@/app/(app)/actions/suggestions";
 
 const SHORTCUTS: [string[], string][] = [
   [["⌘K", "/"], "Command palette"],
-  [["g", "f"], "For You"],
+  [["g", "f"], "Dashboard"],
   [["g", "e"], "Explore"],
   [["g", "t"], "Tracker"],
   [["g", "c"], "Calendar"],

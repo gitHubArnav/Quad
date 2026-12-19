@@ -17,7 +17,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           Try again
         </Button>
         <Link href="/for-you" className={buttonClass("ghost")}>
-          Go to For You
+          Go to Dashboard
         </Link>
       </div>
     </div>

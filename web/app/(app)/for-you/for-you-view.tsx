@@ -162,7 +162,7 @@ export function ForYouView({
     <section aria-labelledby="for-you-feed">
       <SectionHeader
         id="for-you-feed"
-        title="For you"
+        title="Dashboard"
         action={
           <SegmentedControl
             label="Recommendation filter"

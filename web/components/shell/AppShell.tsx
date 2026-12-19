@@ -41,7 +41,7 @@ const ShellCtx = createContext<ShellApi>({ inShell: false, openPalette: () => un
 export const useShell = () => useContext(ShellCtx);
 
 const NAV: { href: string; label: string; shortLabel?: string; icon: LucideIcon; key: keyof ShellCounts | null }[] = [
-  { href: "/for-you", label: "For You", icon: Sparkle, key: null },
+  { href: "/for-you", label: "Dashboard", icon: Sparkle, key: null },
   { href: "/explore", label: "Explore", icon: Compass, key: null },
   { href: "/tracker", label: "Tracker", icon: KanbanSquare, key: "tracker" },
   { href: "/applications", label: "Applicant Portal", shortLabel: "Apply", icon: ClipboardList, key: null },
@@ -256,7 +256,7 @@ function Sidebar({
   };
   return (
     <nav aria-label="Main" className="fixed inset-y-0 left-0 z-30 hidden w-16 flex-col border-r border-rule bg-surface-sunken p-3 md:flex lg:w-[232px] xl:w-[248px]">
-      <Link href="/for-you" className="flex h-12 items-center justify-center rounded-sm lg:justify-start lg:pl-2.5" aria-label="Quad, For You">
+      <Link href="/for-you" className="flex h-12 items-center justify-center rounded-sm lg:justify-start lg:pl-2.5" aria-label="Quad, Dashboard">
         <span className="lg:hidden">
           <QuadMark size={22} title={null} />
         </span>
@@ -343,7 +343,7 @@ function Sidebar({
 }
 
 const PAGE_TITLES: Record<string, string> = {
-  "/for-you": "For You",
+  "/for-you": "Dashboard",
   "/explore": "Explore",
   "/applications": "Applicant Portal",
   "/saved": "Saved",
@@ -388,7 +388,7 @@ function TopBar({ scrolled, sync, onSearch, user }: { scrolled: boolean; sync: S
   const nestedAdmin = path.startsWith("/admin/");
   return (
     <header className={cn("sticky top-0 z-20 flex h-14 items-center gap-3 bg-paper px-4 md:px-6 lg:px-8 xl:px-10", scrolled && "border-b border-rule")}>
-      <Link href="/for-you" className="md:hidden" aria-label="Quad, For You">
+      <Link href="/for-you" className="md:hidden" aria-label="Quad, Dashboard">
         <QuadMark size={22} title={null} />
       </Link>
       <div className="min-w-0 flex-1">

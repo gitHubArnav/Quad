@@ -120,7 +120,7 @@ export type Recommendation = {
   status: RecruitmentStatus;
 };
 
-/** Rank clubs for For You. Excludes dismissed, tracked and graduate-only (unless allowed). */
+/** Rank clubs for Dashboard. Excludes dismissed, tracked and graduate-only (unless allowed). */
 export function rankRecommendations(
   profile: ScoringProfile,
   clubs: ClubSummary[],

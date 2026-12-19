@@ -151,13 +151,13 @@ export function OnboardingFlow({
           {recs.length > 0 && (
             <div className="mt-10 grid gap-3 md:grid-cols-3">
               {recs.map((r) => (
-                <ClubCard key={r.club.id} club={r.club} reasons={r.reasons} tier={r.tier} from="For You" />
+                <ClubCard key={r.club.id} club={r.club} reasons={r.reasons} tier={r.tier} from="Dashboard" />
               ))}
             </div>
           )}
           <div className="mt-10 flex items-center gap-4">
             <Link href="/for-you" className={buttonClass("primary", "lg")}>
-              Go to For You
+              Go to Dashboard
             </Link>
             <Link href="/onboarding?edit=1" className="text-[14px] font-medium text-blue-700 hover:underline">
               Edit answers

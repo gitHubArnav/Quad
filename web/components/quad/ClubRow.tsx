@@ -104,7 +104,7 @@ function RowMenu({ items, name }: { items: MenuItem[]; name: string }) {
   );
 }
 
-/** Grid card (Explore grid, welcome screen, For You "Recommended"). Fixed 196px. */
+/** Grid card (Explore grid, welcome screen, Dashboard "Recommended"). Fixed 196px. */
 export function ClubCard({ club, reasons, from }: { club: ClubSummary; reasons?: string[]; tier?: number; from?: string; animateMeter?: boolean }) {
   return (
     <div className="group relative flex h-[196px] flex-col rounded-md border border-rule bg-surface p-4 transition-[border-color,transform] duration-[var(--dur-fast)] hover:-translate-y-px hover:border-ink-3">
@@ -132,14 +132,14 @@ export function ClubCard({ club, reasons, from }: { club: ClubSummary; reasons?:
   );
 }
 
-/** For You feed row (96px). */
+/** Dashboard feed row (96px). */
 export function FeedItem({ club, reasons, onDismiss }: { club: ClubSummary; reasons: string[]; tier: number; animateMeter?: boolean; onDismiss: () => void }) {
   return (
     <div data-club-id={club.id} className="group relative flex gap-3 px-4 py-4 hover:bg-surface-hover md:h-24 md:items-center md:py-0">
       <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={48} />
       <div className="min-w-0 flex-1">
         <p className="eyebrow text-ink-3">{club.category}</p>
-        <Link href={clubHref(club.slug, "For You")} className="block truncate text-[16px] font-bold leading-[22px] text-ink after:absolute after:inset-0">
+        <Link href={clubHref(club.slug, "Dashboard")} className="block truncate text-[16px] font-bold leading-[22px] text-ink after:absolute after:inset-0">
           {club.name}
         </Link>
         <WhyLine reasons={reasons} />
