@@ -51,7 +51,6 @@ export function scoreClub(profile: ScoringProfile, club: ScoringClub, signals: S
   let score = 0;
   const interestReasons: string[] = [];
   const majorReasons: string[] = [];
-  const socialReasons: string[] = [];
 
   // Interest match: +3 per interest mapping to the category, +2 per interest mapping to a tag. Cap +9.
   let interestPoints = 0;
@@ -76,12 +75,11 @@ export function scoreClub(profile: ScoringProfile, club: ScoringClub, signals: S
   const directMajor = profile.majors.find((m) => club.majors.includes(m));
   if (directMajor) {
     score += 3;
-    majorReasons.push(`For ${directMajor} majors`);
+    majorReasons.push(`Matches ${directMajor}`);
   } else {
     const mapped = profile.majors.find((m) => MAJOR_BY_NAME.get(m)?.categories.includes(club.category));
     if (mapped) {
       score += 2;
-      majorReasons.push(`Fits ${mapped}`);
     }
   }
 
@@ -105,10 +103,9 @@ export function scoreClub(profile: ScoringProfile, club: ScoringClub, signals: S
   const popularMajor = profile.majors.find((m) => (saves[m] ?? 0) >= SOCIAL_PROOF_THRESHOLD);
   if (popularMajor) {
     score += 1;
-    socialReasons.push(`Popular with ${popularMajor} majors`);
   }
 
-  const reasons = [...interestReasons, ...majorReasons, ...socialReasons];
+  const reasons = [...interestReasons, ...majorReasons];
   return { score, tier: tierFor(score), reasons, excluded: false };
 }
 
