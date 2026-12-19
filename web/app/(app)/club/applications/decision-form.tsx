@@ -5,7 +5,7 @@ import { setClubApplicationDecision } from "@/app/(app)/actions/applications";
 import { useToast } from "@/components/ui/Toast";
 import type { ActionResult } from "@/lib/types";
 
-const initial: ActionResult<{ saved: boolean; reviewStatus: string }> = { ok: true, data: { saved: false, reviewStatus: "" } };
+const initial: ActionResult<{ saved: boolean; reviewStatus: string; changed: boolean; emailSent: boolean }> = { ok: true, data: { saved: false, reviewStatus: "", changed: false, emailSent: false } };
 const decisions = [
   ["applied", "Application received"],
   ["coffee_chat", "Invite to coffee chat"],
@@ -26,7 +26,12 @@ export function ApplicationDecisionForm({ applicationId, applicantName, initialV
     } else if (state.data.saved) {
       setSelectedDecision(state.data.reviewStatus);
       const label = decisions.find(([value]) => value === state.data.reviewStatus)?.[1] ?? "selected stage";
-      toast({ message: `Stage updated to ${label.toLowerCase()}. The applicant’s tracker now reflects this decision.`, tone: "success" });
+      const message = !state.data.changed
+        ? "This application already has that stage."
+        : state.data.emailSent
+          ? `Stage updated to ${label.toLowerCase()}. The applicant was notified by email.`
+          : `Stage updated to ${label.toLowerCase()}, but the applicant email could not be sent.`;
+      toast({ message, tone: state.data.changed ? "success" : "info" });
     }
   }, [state, toast]);
 
