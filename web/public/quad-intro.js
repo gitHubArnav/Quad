@@ -1,4 +1,4 @@
-/*! Quad logo intro (3D). Plays once per browser tab session by default.
+/*! Quad logo intro (3D). Plays once per local calendar day by default.
  *  Options (on the <script> tag):  data-theme="dark|light|auto" (default dark)
  *                                  data-once="session|daily" -> limited playback
  *                                  data-manual          -> don't auto-play; call QuadIntro.play()
@@ -103,7 +103,7 @@ html.qi-lock{overflow:hidden}
   function play(opts) {
     opts = opts || {};
     if (document.getElementById("quad-intro")) return;
-    var once = opts.once || ds.once || "session";
+    var once = opts.once || ds.once || "daily";
     try {
       if (once === "session") {
         if (sessionStorage.getItem("quad-intro")) return;
