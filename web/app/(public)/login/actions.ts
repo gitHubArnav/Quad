@@ -1,6 +1,5 @@
 "use server";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { emailSchema, firstError, otpSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
@@ -26,20 +25,6 @@ export async function sendCode(email: string, isClub = false, isRegistration = f
     }
   }
 
-  if (!isRegistration) {
-    // This runs before the visitor has a session, so the anon client cannot
-    // read profiles under RLS. Keep the check server-side with the admin client.
-    const admin = createAdminClient();
-    if (!admin) return { ok: false, error: "Sign-in isn't fully configured on this server." };
-    const { data: existingUser, error: lookupError } = await admin
-      .from("profiles")
-      .select("id")
-      .eq("email", parsed.data)
-      .maybeSingle();
-    if (lookupError) return { ok: false, error: "Something went wrong. Please try again." };
-    if (!existingUser) return { ok: false, error: "Account not created. Create an account first." };
-  }
-
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data,
     options: {
@@ -55,6 +40,10 @@ export async function sendCode(email: string, isClub = false, isRegistration = f
       message: error.message.replace(/https?:\/\/[^\s?]+(?:\?[^\s]*)?/g, "[url]").slice(0, 240),
     });
     if (error.status === 429) return { ok: false, error: "Too many attempts. Wait a minute and try again." };
+    const authMessage = error.message.toLowerCase();
+    if (!isRegistration && (authMessage.includes("user not found") || authMessage.includes("signups not allowed"))) {
+      return { ok: false, error: "Account not created. Create an account first." };
+    }
     return { ok: false, error: "Couldn't send the code. Try again." };
   }
   return { ok: true, data: null };
