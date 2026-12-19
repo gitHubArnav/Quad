@@ -650,7 +650,7 @@ body:has(.landing-wrap) > div > footer a { color: var(--ink-3); text-decoration:
 .landing-preview-wrap .scroll-fade-x button { flex: 0 0 auto; border: 1px solid var(--rule); border-radius: 999px; background: transparent; padding: 6px 11px; color: var(--ink-2); font: 12px Helvetica,Arial,sans-serif; }
 .landing-preview-wrap .scroll-fade-x button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .landing-preview-wrap section.border-b { border-bottom: 1px solid var(--rule); }
-.landing-preview-wrap button.flex { display: flex; width: 100%; min-height: 56px; align-items: center; gap: 10px; border: 0; background: transparent; padding: 10px 0; color: var(--ink); text-align: left; }
+.landing-preview-wrap button.flex { display: flex; width: 100%; min-height: 56px; align-items: center; gap: 10px; border: 0; background: transparent; padding: 10px 20px; color: var(--ink); text-align: left; }
 .landing-preview-wrap button.flex:hover { background: var(--surface-hover); }
 .landing-preview-wrap .truncate { overflow: hidden; flex: 1; color: var(--ink); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .landing-preview-wrap .rounded-full { border-radius: 999px; background: var(--surface-sunken); padding: 5px 8px; color: var(--ink-3); font-size: 10px; }
@@ -658,7 +658,7 @@ body:has(.landing-wrap) > div > footer a { color: var(--ink-3); text-decoration:
 .landing-preview-wrap .grid-rows-\[1fr\] { grid-template-rows: 1fr; opacity: 1; }
 .landing-preview-wrap .min-h-0 { min-height: 0; overflow: hidden; }
 .landing-preview-wrap .bg-surface-hover { background: var(--surface-hover); }
-.landing-preview-wrap .px-4.py-4 { display: flex; gap: 14px; padding: 14px 0; }
+.landing-preview-wrap .px-4.py-4 { display: flex; gap: 14px; padding: 14px 20px; }
 .landing-preview-wrap .line-clamp-2 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .landing-preview-wrap a.mt-2 { display: inline-block; margin-top: 8px; color: var(--ink); font-size: 12px; font-weight: 600; }
 .landing-preview-wrap .border-t { border-top: 1px solid var(--rule); }
