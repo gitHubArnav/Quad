@@ -8,21 +8,12 @@ export type ExploreFilters = {
   cat: string;
   major: string;
   interests: string[];
-  time: string[];
   day: number[];
   status: RecruitmentStatusKind[];
   mem: string[];
   grad: boolean;
-  sort: "match" | "deadline" | "saved" | "time" | "az";
+  sort: "match" | "deadline" | "saved" | "az";
 };
-
-export const TIME_FILTERS = [
-  { key: "lt3", label: "Under 3 hrs" },
-  { key: "3to5", label: "3–5 hrs" },
-  { key: "6to10", label: "6–10 hrs" },
-  { key: "10plus", label: "10+ hrs" },
-  { key: "unknown", label: "Unknown" },
-] as const;
 
 export const MEMBER_FILTERS = [
   { key: "undergraduate", label: "Undergraduate" },
@@ -34,19 +25,8 @@ export const SORTS = [
   { key: "match", label: "Best match" },
   { key: "deadline", label: "Deadline soonest" },
   { key: "saved", label: "Most saved" },
-  { key: "time", label: "Least time" },
   { key: "az", label: "A–Z" },
 ] as const;
-
-/** The old 1–3 / 4–6 / 7+ filter remapped to the onboarding buckets, by commitment midpoint. */
-export function timeBucket(club: Pick<ClubSummary, "commitmentMin" | "commitmentMax">): string {
-  if (club.commitmentMin === null && club.commitmentMax === null) return "unknown";
-  const mid = ((club.commitmentMin ?? club.commitmentMax!) + (club.commitmentMax ?? club.commitmentMin!)) / 2;
-  if (mid < 3) return "lt3";
-  if (mid <= 5.5) return "3to5";
-  if (mid <= 10) return "6to10";
-  return "10plus";
-}
 
 export function clubMatchesMajor(club: ClubSummary, major: string): boolean {
   if (club.majors.length) return club.majors.includes(major);
@@ -56,7 +36,7 @@ export function clubMatchesMajor(club: ClubSummary, major: string): boolean {
 }
 
 export function activeFilterCount(f: ExploreFilters): number {
-  return (f.major ? 1 : 0) + f.interests.length + f.time.length + f.day.length + f.status.length + f.mem.length + (f.grad ? 1 : 0);
+  return (f.major ? 1 : 0) + f.interests.length + f.day.length + f.status.length + f.mem.length + (f.grad ? 1 : 0);
 }
 
 /**
@@ -73,7 +53,6 @@ export function applyFilters(
     if (ignore !== "cat" && f.cat && c.category !== f.cat) return false;
     if (f.major && !clubMatchesMajor(c, f.major)) return false;
     if (f.interests.length && !f.interests.some((i) => c.tags.includes(i))) return false;
-    if (f.time.length && !f.time.includes(timeBucket(c))) return false;
     if (f.day.length && !c.meetingDays.some((d) => f.day.includes(d))) return false;
     if (f.mem.length && !f.mem.includes(c.memberType)) return false;
     if (!f.mem.length && !f.grad && ctx.excludeGradByDefault && c.memberType === "graduate") return false;
@@ -86,14 +65,6 @@ export function applyFilters(
     az: byName,
     match: (a, b) => (ctx.scores[b.id] ?? -99) - (ctx.scores[a.id] ?? -99) || byName(a, b),
     saved: (a, b) => b.saveCount - a.saveCount || byName(a, b),
-    time: (a, b) => {
-      const am = a.commitmentMax ?? a.commitmentMin;
-      const bm = b.commitmentMax ?? b.commitmentMin;
-      if (am === null && bm === null) return byName(a, b);
-      if (am === null) return 1;
-      if (bm === null) return -1;
-      return am - bm || byName(a, b);
-    },
     deadline: (a, b) => {
       const ad = nextDeadline(a.cycles, ctx.now);
       const bd = nextDeadline(b.cycles, ctx.now);
@@ -116,7 +87,6 @@ export function parseFilters(params: URLSearchParams, signedIn: boolean): Explor
     cat: params.get("cat") ?? "",
     major: params.get("major") ?? "",
     interests: LIST(params.get("int")),
-    time: LIST(params.get("time")),
     day: LIST(params.get("day")).map(Number).filter((n) => n >= 1 && n <= 7),
     status: LIST(params.get("status")) as RecruitmentStatusKind[],
     mem: LIST(params.get("mem")),

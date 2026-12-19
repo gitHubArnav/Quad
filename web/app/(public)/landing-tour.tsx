@@ -38,9 +38,10 @@ function PortalVisual() {
 }
 
 function CalendarVisual() {
+  const events: Record<number, string> = { 10: "Info session", 25: "Application due", 32: "Coffee chat" };
   return <div className="landing-calendar-visual" aria-label="Calendar with club recruitment dates">
     <header><CalendarDays size={20} /><b>Calendar</b><span>Month</span></header>
-    <div className="landing-calendar-grid">{["M", "T", "W", "T", "F", "S", "S", ...Array.from({ length: 28 }, (_, i) => String(i + 1))].map((day, i) => <div key={`${day}-${i}`} className={[10, 17, 25].includes(i) ? "has-date" : ""}>{day}{i === 10 && <small>Info session</small>}{i === 25 && <small>Application due</small>}</div>)}</div>
+    <div className="landing-calendar-grid">{["M", "T", "W", "T", "F", "S", "S", ...Array.from({ length: 28 }, (_, i) => String(i + 1))].map((day, i) => <div key={`${day}-${i}`} className={events[i] ? "has-date" : ""}>{day}{events[i] && <small>{events[i]}</small>}</div>)}</div>
   </div>;
 }
 
