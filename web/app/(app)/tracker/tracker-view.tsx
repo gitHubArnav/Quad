@@ -13,7 +13,7 @@ import {
 } from "@dnd-kit/core";
 import { BellRing, KanbanSquare, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useOptimistic, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import { setStatus } from "@/app/(app)/actions/tracker";
 import { ClubAvatar } from "@/components/quad/ClubBits";
 import { PageHeader } from "@/components/quad/PageHeader";
@@ -155,7 +155,15 @@ export function TrackerView({
   );
   const rows: Row[] = optimistic.map((entry) => ({ entry, club: clubById.get(entry.clubId)! })).filter((r) => r.club);
   const rowByEntryId = new Map(rows.map((row) => [row.entry.id, row]));
-  const latestUpdates = [...history].reverse().filter((item) => item.source === "club" || item.source === "application").filter((item) => rowByEntryId.has(item.entryId)).slice(0, 5);
+  const [clearedUpdates, setClearedUpdates] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("quad-cleared-application-updates") ?? "[]");
+      if (Array.isArray(saved)) setClearedUpdates(saved.filter((id): id is string => typeof id === "string"));
+    } catch { /* Storage may be unavailable. */ }
+  }, []);
+  const allUpdates = [...history].reverse().filter((item) => item.source === "club" || item.source === "application").filter((item) => rowByEntryId.has(item.entryId) && !clearedUpdates.includes(item.id));
+  const latestUpdates = allUpdates.slice(0, 5);
 
   const entryId = params.get("entry");
   const openEntry = (id: string) => {
@@ -306,7 +314,13 @@ export function TrackerView({
 
       {latestUpdates.length > 0 && (
         <section aria-label="Application updates" className="mb-6 rounded-md border border-blue-200 bg-blue-50/70 p-4 md:p-5">
-          <div className="flex items-center gap-2"><BellRing size={17} className="text-blue-700" aria-hidden="true" /><h2 className="text-[15px] font-semibold text-ink">Application updates</h2></div>
+          <div className="flex items-center gap-2"><BellRing size={17} className="text-blue-700" aria-hidden="true" /><h2 className="text-[15px] font-semibold text-ink">Application updates</h2>
+            <button type="button" className="ml-auto text-[13px] font-medium text-ink-2 underline" onClick={() => {
+              const next = [...new Set([...clearedUpdates, ...allUpdates.map((item) => item.id)])];
+              setClearedUpdates(next);
+              try { localStorage.setItem("quad-cleared-application-updates", JSON.stringify(next)); } catch { /* Storage may be unavailable. */ }
+            }}>Clear updates</button>
+          </div>
           <ul className="mt-3 grid gap-2">
             {latestUpdates.map((item) => {
               const row = rowByEntryId.get(item.entryId)!;
