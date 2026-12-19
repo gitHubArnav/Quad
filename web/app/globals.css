@@ -639,7 +639,7 @@ body:has(.landing-wrap) > div > header nav a.public-sign-in { display: inline-fl
 .landing-club-section > div { min-width: 0; flex: 1 1 280px; }
 .landing-club-section .landing-story-copy { opacity: 1; transform: none; flex: 1 1 280px; }
 .landing-club-section .landing-story-copy { max-width: 620px; }
-.landing-club-section h2, .landing-club-section .landing-kicker { color: var(--club-ink); }
+.landing-club-section .landing-story-copy h2, .landing-club-section .landing-kicker { color: var(--club-ink); }
 .landing-club-section .landing-story-copy > p:not(.landing-kicker) { color: var(--club-muted); }
 .landing-club-section > a { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; background: var(--club-ink); color: var(--club-bg); }
 :root[data-theme="dark"] .landing-club-section { --club-bg: #f4e5b8; --club-ink: #172235; --club-muted: #384459; }
