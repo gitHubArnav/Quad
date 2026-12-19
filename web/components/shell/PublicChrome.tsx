@@ -30,7 +30,7 @@ export function PublicHeader() {
             <Link href="/explore" aria-current={path === "/explore" ? "page" : undefined} className="text-[14px] font-medium text-ink-2 hover:text-ink">
               Explore
             </Link>
-            <Link href={`/login${path !== "/" && path !== "/login" ? `?next=${encodeURIComponent(path)}` : ""}`} className={cn(buttonClass("secondary", "sm"), "public-sign-in")}>
+            <Link href={`/login${path !== "/" && path !== "/login" ? `?next=${encodeURIComponent(path)}` : ""}`} className={cn(buttonClass("secondary", "sm"), "public-sign-in public-applicant-sign-in")}>
               Sign in
             </Link>
             <Link href="/club-login" className={cn(buttonClass("secondary", "sm"), "public-sign-in")}>Club sign in</Link>

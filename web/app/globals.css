@@ -953,3 +953,32 @@ body:has(a[href="/privacy"]) :is(.rounded-lg, .rounded-md).border.bg-surface {
 @media (prefers-reduced-motion: reduce) {
   .quad-loading-dots > span { animation: none; }
 }
+
+/* Applicant sign-in in the public header. */
+:root {
+  --applicant-sign-in-bg: #202a3d;
+  --applicant-sign-in-ink: #ffffff;
+  --applicant-sign-in-hover: #29354b;
+}
+:root[data-theme="dark"] {
+  --applicant-sign-in-bg: #f4e5b8;
+  --applicant-sign-in-ink: #141b2c;
+  --applicant-sign-in-hover: #ead79e;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --applicant-sign-in-bg: #f4e5b8;
+    --applicant-sign-in-ink: #141b2c;
+    --applicant-sign-in-hover: #ead79e;
+  }
+}
+header nav a.public-sign-in.public-applicant-sign-in,
+body:has(.landing-wrap) > div > header nav a.public-sign-in.public-applicant-sign-in {
+  background: var(--applicant-sign-in-bg);
+  border-color: var(--applicant-sign-in-bg);
+  color: var(--applicant-sign-in-ink);
+}
+header nav a.public-sign-in.public-applicant-sign-in:hover,
+body:has(.landing-wrap) > div > header nav a.public-sign-in.public-applicant-sign-in:hover {
+  background: var(--applicant-sign-in-hover);
+}
