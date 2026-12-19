@@ -74,24 +74,23 @@ export default async function ApplicantPortalPage() {
       </div>
 
       <section id="tracked-clubs" className="mt-10 scroll-mt-20">
-        <h2 className="h2">Tracked clubs</h2>
-        {trackedClubs.length ? (
+        <h2 className="h2">In progress</h2>
+        {trackedClubs.filter((tracked) => appByClub.get(tracked.club_id)?.status !== "submitted").length ? (
           <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {trackedClubs.map((tracked) => {
+            {trackedClubs.filter((tracked) => appByClub.get(tracked.club_id)?.status !== "submitted").map((tracked) => {
               const club = clubsById.get(tracked.club_id);
               if (!club) return null;
               const application = appByClub.get(tracked.club_id);
               const hasForm = (promptCounts.get(tracked.club_id) ?? 0) > 0;
-              const isSubmitted = application?.status === "submitted";
-              const statusText = isSubmitted ? decisionLabel(application.review_status) : application ? "Draft in progress" : "Not submitted";
+              const statusText = application ? "Draft in progress" : "Not submitted";
               const progress = application ? countRequiredAnswers(promptsByClub.get(tracked.club_id) ?? [], answersByApplication.get(application.id) ?? {}) : null;
               const href = hasForm ? `/clubs/${club.slug}/apply` : `/clubs/${club.slug}`;
-              const actionText = hasForm ? (isSubmitted ? "View application" : application ? "Continue application" : "Start application") : "View club";
+              const actionText = hasForm ? (application ? "Continue application" : "Start application") : "View club";
               return (
                 <article key={tracked.club_id} className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-rule bg-surface p-5">
                   <div className="min-w-0"><p className="eyebrow">{club.category}</p><h3 className="mt-1 truncate text-[17px] font-semibold text-ink">{club.name}</h3><p className="meta mt-1 text-ink-3">{statusText}</p></div>
-                  {progress && <ApplicationProgress {...progress} submitted={isSubmitted} className="w-full p-3" />}
-                  <ButtonLink href={href} variant={isSubmitted ? "secondary" : "primary"}>{actionText}</ButtonLink>
+                  {progress && <ApplicationProgress {...progress} submitted={false} className="w-full p-3" />}
+                  <ButtonLink href={href} variant="primary">{actionText}</ButtonLink>
                   {!hasForm && <p className="w-full text-[13px] text-ink-3">This club hasn’t published application questions in Quad yet.</p>}
                 </article>
               );
