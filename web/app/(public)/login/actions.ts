@@ -1,5 +1,6 @@
 "use server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { emailSchema, firstError, otpSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
@@ -26,7 +27,11 @@ export async function sendCode(email: string, isClub = false, isRegistration = f
   }
 
   if (!isRegistration) {
-    const { data: existingUser, error: lookupError } = await supabase
+    // This runs before the visitor has a session, so the anon client cannot
+    // read profiles under RLS. Keep the check server-side with the admin client.
+    const admin = createAdminClient();
+    if (!admin) return { ok: false, error: "Sign-in isn't fully configured on this server." };
+    const { data: existingUser, error: lookupError } = await admin
       .from("profiles")
       .select("id")
       .eq("email", parsed.data)
