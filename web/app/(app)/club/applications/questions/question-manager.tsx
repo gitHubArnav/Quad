@@ -27,7 +27,7 @@ function PromptEditor({ value }: { value?: string }) {
     const selection = window.getSelection();
     const node = selection?.anchorNode;
     if (!node || !editor.current?.contains(node) || (selection?.isCollapsed && node === editor.current)) { setActive([]); return; }
-    setActive(["bold", "italic", "underline", "insertUnorderedList", "insertOrderedList"].filter((cmd) => document.queryCommandState(cmd)));
+    setActive(["bold", "italic", "underline"].filter((cmd) => document.queryCommandState(cmd)));
   };
   const run = (cmd: string, arg?: string) => {
     const node = editor.current;
@@ -38,49 +38,12 @@ function PromptEditor({ value }: { value?: string }) {
       selection?.removeAllRanges();
       selection?.addRange(savedRange.current);
     }
-    if ((cmd === "insertUnorderedList" || cmd === "insertOrderedList") && !node.textContent?.trim() && !node.querySelector("ul, ol")) {
-      const list = document.createElement(cmd === "insertUnorderedList" ? "ul" : "ol");
-      const item = document.createElement("li");
-      item.append(document.createElement("br"));
-      list.append(item);
-      node.replaceChildren(list);
-      const range = document.createRange();
-      range.selectNodeContents(item);
-      range.collapse(true);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-      savedRange.current = range.cloneRange();
-    } else {
-      execEditorCommand(cmd, arg);
-    }
+    execEditorCommand(cmd, arg);
     sync(); refreshActive(); saveSelection();
-  };
-  const addLink = () => {
-    const url = window.prompt("Paste a link (https://…)");
-    if (!url || !/^https?:\/\//i.test(url)) return;
-    const editorNode = editor.current;
-    if (!editorNode) return;
-    editorNode.focus();
-    const selection = window.getSelection();
-    selection?.removeAllRanges();
-    if (savedRange.current && editorNode.contains(savedRange.current.startContainer)) {
-      selection?.addRange(savedRange.current);
-    }
-    const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-    if (range && !range.collapsed) execEditorCommand("createLink", url);
-    else {
-      const label = window.prompt("Link text", url) || url;
-      const link = document.createElement("a");
-      link.href = url; link.textContent = label; link.target = "_blank"; link.rel = "noopener noreferrer";
-      if (range) { range.insertNode(link); range.setStartAfter(link); range.collapse(true); selection?.removeAllRanges(); selection?.addRange(range); }
-      else editorNode.append(link);
-    }
-    sync();
   };
   return <div className="overflow-hidden rounded-sm border border-rule-strong bg-white">
     <div role="toolbar" aria-label="Prompt formatting" className="flex flex-wrap gap-1 border-b border-rule bg-surface-sunken p-2">
-      {[["bold","Bold","B","⌘/Ctrl+B"],["italic","Italic","I","⌘/Ctrl+I"],["underline","Underline","U","⌘/Ctrl+U"],["insertUnorderedList","Bulleted list","•",""],["insertOrderedList","Numbered list","1.",""]] .map(([cmd,label,text,hint]) => <button key={cmd} type="button" title={`${label}${hint ? ` · ${hint}` : ""}`} aria-label={`${label}${hint ? ` (${hint})` : ""}`} aria-pressed={active.includes(cmd)} onMouseDown={(e) => e.preventDefault()} onClick={() => run(cmd)} className={`min-w-9 rounded-sm border border-rule px-2 py-1 text-sm ${active.includes(cmd) ? "bg-slate-200 font-bold" : "hover:bg-white"}`}>{text}</button>)}
-      <button type="button" title="Insert link" aria-label="Insert link" onMouseDown={(e) => { e.preventDefault(); saveSelection(); }} onClick={addLink} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">🔗</button>
+      {[["bold","Bold","B","⌘/Ctrl+B"],["italic","Italic","I","⌘/Ctrl+I"],["underline","Underline","U","⌘/Ctrl+U"]] .map(([cmd,label,text,hint]) => <button key={cmd} type="button" title={`${label}${hint ? ` · ${hint}` : ""}`} aria-label={`${label}${hint ? ` (${hint})` : ""}`} aria-pressed={active.includes(cmd)} onMouseDown={(e) => e.preventDefault()} onClick={() => run(cmd)} className={`min-w-9 rounded-sm border border-rule px-2 py-1 text-sm ${active.includes(cmd) ? "bg-slate-200 font-bold" : "hover:bg-white"}`}>{text}</button>)}
       <span className="mx-1 w-px bg-rule" />
       <button type="button" title="Undo" aria-label="Undo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("undo")} className="grid size-9 place-items-center rounded-sm border border-rule hover:bg-white"><Undo2 size={19} strokeWidth={2} /></button>
       <button type="button" title="Redo" aria-label="Redo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("redo")} className="grid size-9 place-items-center rounded-sm border border-rule hover:bg-white"><Redo2 size={19} strokeWidth={2} /></button>
