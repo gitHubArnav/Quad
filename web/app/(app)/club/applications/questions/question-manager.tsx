@@ -3,6 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { addClubApplicationPrompt } from "@/app/(app)/actions/applications";
 import type { ActionResult } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
+import { Redo2, Undo2 } from "lucide-react";
 
 type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null; instructions: string };
 const initial: ActionResult<null> = { ok: true, data: null };
@@ -25,8 +26,8 @@ function PromptEditor({ value }: { value?: string }) {
       <button type="button" title="Insert link" aria-label="Insert link" onMouseDown={(e) => e.preventDefault()} onClick={addLink} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">🔗</button>
       <button type="button" title="Clear formatting" aria-label="Clear formatting" onMouseDown={(e) => e.preventDefault()} onClick={() => run("removeFormat")} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">Tx</button>
       <span className="mx-1 w-px bg-rule" />
-      <button type="button" title="Undo" aria-label="Undo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("undo")} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">↶</button>
-      <button type="button" title="Redo" aria-label="Redo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("redo")} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">↷</button>
+      <button type="button" title="Undo" aria-label="Undo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("undo")} className="grid size-9 place-items-center rounded-sm border border-rule hover:bg-white"><Undo2 size={19} strokeWidth={2} /></button>
+      <button type="button" title="Redo" aria-label="Redo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("redo")} className="grid size-9 place-items-center rounded-sm border border-rule hover:bg-white"><Redo2 size={19} strokeWidth={2} /></button>
     </div>
     <div ref={editor} contentEditable role="textbox" aria-multiline="true" aria-label="Question prompt" suppressContentEditableWarning onInput={sync} onKeyUp={refreshActive} onMouseUp={refreshActive} onPaste={(e) => { e.preventDefault(); const text=e.clipboardData.getData("text/plain"); document.execCommand("insertText", false, text); sync(); }} dangerouslySetInnerHTML={{ __html: formatPrompt(value ?? "") }} className="min-h-24 p-3 outline-none" data-placeholder="What would you contribute to our club?" />
     <input type="hidden" name="prompt" value={html} />
