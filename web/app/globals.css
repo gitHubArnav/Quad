@@ -642,6 +642,8 @@ body:has(.landing-wrap) > div > header nav a.public-sign-in { display: inline-fl
 .landing-club-section .landing-story-copy h2, .landing-club-section .landing-kicker { color: var(--club-ink); }
 .landing-club-section .landing-story-copy > p:not(.landing-kicker) { color: var(--club-muted); }
 .landing-club-section > a { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; background: var(--club-ink); color: var(--club-bg); }
+.landing-club-section:has(+ .landing-close) { margin-bottom: 16px; }
+.landing-club-section + .landing-close { margin-top: 24px; }
 :root[data-theme="dark"] .landing-club-section { --club-bg: #f4e5b8; --club-ink: #172235; --club-muted: #384459; }
 @media (prefers-color-scheme: dark) { :root[data-theme="system"] .landing-club-section { --club-bg: #f4e5b8; --club-ink: #172235; --club-muted: #384459; } }
 .landing-close { background: linear-gradient(145deg, #202d41, #141b2c 65%); border: 1px solid rgba(180,195,220,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 14px 36px rgba(10,18,32,.18); }
