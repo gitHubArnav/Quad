@@ -86,7 +86,6 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
     if (affectsMatches) toast({ message: "Profile saved. Your matches are updated.", action: { label: "View matches", onClick: () => router.push("/for-you") } });
   };
 
-  const yearLabel = YEARS.find((y) => y.key === profile.year)?.label;
   return (
     <>
       <header className="mb-8 flex items-center gap-4">
@@ -96,7 +95,6 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
             {base.displayName || email}
           </h1>
           <p className="meta text-ink-3">{email}</p>
-          <p className="meta text-ink-3">{[yearLabel, profile.undeclared ? "Undeclared" : profile.majors.join(", ")].filter(Boolean).join(" · ")}</p>
         </div>
       </header>
 
