@@ -66,7 +66,7 @@ export function LivePreview({ clubs }: { clubs: ClubSummary[] | null }) {
           </div>
         )}
         {clubs ? (
-          <div className="-mx-4 mt-3 border-t border-rule" aria-live="polite">
+          <div className="mt-3 border-t border-rule" aria-live="polite">
             {results.length === 0 && <p className="px-4 py-4 text-[14px] text-ink-3">No clubs match “{q}”</p>}
             {results.map(({ c, deadline }) => {
               const isExpanded = expanded === c.id || (expanded === null && hovered === c.id);
