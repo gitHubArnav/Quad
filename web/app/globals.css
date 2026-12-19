@@ -670,7 +670,7 @@ body:has(.landing-wrap) > div > footer a { color: var(--ink-3); text-decoration:
 .landing-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, .78fr); align-items: center; gap: clamp(40px, 7vw, 100px); min-height: 650px; padding: 90px 0 38px; }
 .landing-hero-copy { max-width: 590px; }
 .landing-kicker { margin: 0; color: var(--ink-3); font-size: 11px; font-weight: 700; letter-spacing: .13em; line-height: 1.5; text-transform: uppercase; }
-.landing-hero h1 { max-width: 11ch; margin: 20px 0 0; color: var(--ink); font-size: clamp(52px, 7.4vw, 88px); font-weight: 700; letter-spacing: -.065em; line-height: .98; }
+.landing-hero h1 { max-width: 11ch; margin: 20px 0 0; color: var(--ink); font-size: clamp(52px, 7.4vw, 88px); font-weight: 400; letter-spacing: -.065em; line-height: .98; }
 .landing-hero h1 em { font-style: italic; font-weight: 400; }
 .landing-lede { max-width: 53ch; margin: 24px 0 0; color: var(--ink-2); font-size: 18px; line-height: 1.65; }
 .landing-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
