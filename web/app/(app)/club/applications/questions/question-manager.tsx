@@ -17,8 +17,8 @@ function QuestionForm({ clubId, question, onClose }: { clubId: string; question?
       <label className="grid gap-1 text-[14px] font-medium">Question
         <textarea name="prompt" defaultValue={question?.prompt} required minLength={8} maxLength={500} rows={3} className="rounded-sm border border-rule p-3 font-normal" placeholder="What would you contribute to our club?" />
       </label>
-      <label className="grid gap-1 text-[14px] font-medium">Instructions (optional)
-        <textarea name="instructions" defaultValue={question?.instructions} maxLength={2000} rows={2} className="rounded-sm border border-rule p-3 font-normal" placeholder="Add guidance for applicants" />
+      <label className="grid gap-1 text-[14px] font-medium"><span className="italic">Optional instructions</span>
+        <textarea name="instructions" defaultValue={question?.instructions} maxLength={2000} rows={2} className="rounded-sm border border-rule p-3 font-normal" placeholder="For example, describe one specific experience and what you learned from it." />
       </label>
       <label className="grid max-w-48 gap-1 text-[14px] font-medium">Word limit (optional)
         <input name="maxWords" defaultValue={question?.maxWords ?? ""} type="number" min={1} max={2000} className="h-9 rounded-sm border border-rule px-3 font-normal" />
