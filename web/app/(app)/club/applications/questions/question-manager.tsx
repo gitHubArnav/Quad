@@ -12,6 +12,10 @@ function formatPrompt(value: string) {
   return value.replace(/<\/?(?!strong\b|b\b|em\b|i\b|u\b|br\b|p\b|ul\b|ol\b|li\b|a\b)[a-z][^>]*>/gi, "").replace(/<a\b(?![^>]*href=["']https?:\/\/)[^>]*>/gi, "");
 }
 
+function execEditorCommand(command: string, value?: string) {
+  return Reflect.apply(document.execCommand, document, [command, false, value]) as boolean;
+}
+
 function PromptEditor({ value }: { value?: string }) {
   const editor = useRef<HTMLDivElement>(null);
   const savedRange = useRef<Range | null>(null);
@@ -47,7 +51,7 @@ function PromptEditor({ value }: { value?: string }) {
       selection?.addRange(range);
       savedRange.current = range.cloneRange();
     } else {
-      document.execCommand(cmd, false, arg);
+      execEditorCommand(cmd, arg);
     }
     sync(); refreshActive(); saveSelection();
   };
@@ -63,7 +67,7 @@ function PromptEditor({ value }: { value?: string }) {
       selection?.addRange(savedRange.current);
     }
     const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-    if (range && !range.collapsed) document.execCommand("createLink", false, url);
+    if (range && !range.collapsed) execEditorCommand("createLink", url);
     else {
       const label = window.prompt("Link text", url) || url;
       const link = document.createElement("a");
@@ -81,7 +85,7 @@ function PromptEditor({ value }: { value?: string }) {
       <button type="button" title="Undo" aria-label="Undo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("undo")} className="grid size-9 place-items-center rounded-sm border border-rule hover:bg-white"><Undo2 size={19} strokeWidth={2} /></button>
       <button type="button" title="Redo" aria-label="Redo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("redo")} className="grid size-9 place-items-center rounded-sm border border-rule hover:bg-white"><Redo2 size={19} strokeWidth={2} /></button>
     </div>
-    <div ref={editor} contentEditable role="textbox" aria-multiline="true" aria-label="Question prompt" suppressContentEditableWarning onInput={() => { sync(); saveSelection(); refreshActive(); }} onKeyUp={() => { refreshActive(); saveSelection(); }} onMouseUp={() => { refreshActive(); saveSelection(); }} onClick={(e) => { if (e.target === editor.current) { for (const cmd of ["bold", "italic", "underline"]) document.execCommand(cmd, false, "false"); setActive([]); } }} onPaste={(e) => { e.preventDefault(); const text=e.clipboardData.getData("text/plain"); document.execCommand("insertText", false, text); sync(); }} dangerouslySetInnerHTML={{ __html: formatPrompt(value ?? "") }} className="min-h-24 p-3 outline-none" data-placeholder="What would you contribute to our club?" />
+    <div ref={editor} contentEditable role="textbox" aria-multiline="true" aria-label="Question prompt" suppressContentEditableWarning onInput={() => { sync(); saveSelection(); refreshActive(); }} onKeyUp={() => { refreshActive(); saveSelection(); }} onMouseUp={() => { refreshActive(); saveSelection(); }} onClick={(e) => { if (e.target === editor.current) { for (const cmd of ["bold", "italic", "underline"]) execEditorCommand(cmd, "false"); setActive([]); } }} onPaste={(e) => { e.preventDefault(); const text=e.clipboardData.getData("text/plain"); execEditorCommand("insertText", text); sync(); }} dangerouslySetInnerHTML={{ __html: formatPrompt(value ?? "") }} className="min-h-24 p-3 outline-none" data-placeholder="What would you contribute to our club?" />
     <input type="hidden" name="prompt" value={html} />
   </div>;
 }
