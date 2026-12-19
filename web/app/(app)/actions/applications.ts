@@ -127,7 +127,7 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
   if ("error" in session) return fail(session.error);
   const clubId = String(formData.get("clubId") ?? "").trim();
   const rawPrompt = String(formData.get("prompt") ?? "").trim();
-  const prompt = rawPrompt.replace(/<\/?(?!strong\b|b\b|em\b|i\b|u\b|br\b|p\b|ul\b|ol\b|li\b)[a-z][^>]*>/gi, "").replace(/<(strong|b|em|i|u|br|p|ul|ol|li)\b[^>]*>/gi, "<$1>").replace(/<\/(strong|b|em|i|u|p|ul|ol|li)\s*>/gi, "</$1>");
+  const prompt = rawPrompt.replace(/<\/?(?!strong\b|b\b|em\b|i\b|u\b|br\b|p\b|ul\b|ol\b|li\b|a\b)[a-z][^>]*>/gi, "").replace(/<(strong|b|em|i|u|br|p|ul|ol|li)\b[^>]*>/gi, "<$1>").replace(/<a\b[^>]*href=["'](https?:\/\/[^"']+)["'][^>]*>/gi, (_tag, href: string) => `<a href="${href.replace(/&/g, "&amp;")}" target="_blank" rel="noopener noreferrer">`).replace(/<a\b(?![^>]*href=["']https?:\/\/)[^>]*>/gi, "").replace(/<\/(strong|b|em|i|u|p|ul|ol|li|a)\s*>/gi, "</$1>");
   const plainPrompt = prompt.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").trim();
   const maxWordsRaw = String(formData.get("maxWords") ?? "").trim();
   const maxWords = maxWordsRaw ? Number(maxWordsRaw) : null;

@@ -44,9 +44,9 @@ function QuestionForm({ clubId, question, onClose }: { clubId: string; question?
       <input type="hidden" name="clubId" value={clubId} />
       {question && <input type="hidden" name="promptId" value={question.id} />}
       <h2 className="h3">{question ? "Edit question" : "Add a question"}</h2>
-      <label className="grid gap-1 text-[14px] font-medium">Question
+      <div className="grid gap-1 text-[14px] font-medium"><span>Question</span>
         <PromptEditor value={question?.prompt} />
-      </label>
+      </div>
       <label className="grid gap-1 text-[14px] font-medium"><span className="italic">Optional instructions</span>
         <textarea name="instructions" defaultValue={question?.instructions} maxLength={2000} rows={2} className="rounded-sm border border-rule p-3 font-normal" placeholder="For example, describe one specific experience and what you learned from it." />
       </label>
