@@ -920,15 +920,15 @@ body:has(a[href="/privacy"]) :is(.rounded-lg, .rounded-md).border.bg-surface {
 
 /* Align audience labels with the Quad wordmark on both sign-in pages. */
 .quad-audience-label {
-  padding-bottom: 5px;
+  padding-bottom: 8px;
   color: #202a3d;
   font-size: 16px;
   font-weight: 600;
   line-height: 1;
 }
-:root[data-theme="dark"] .quad-audience-label { color: #ffd100; }
+:root[data-theme="dark"] .quad-audience-label { color: #ffffff; }
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] .quad-audience-label { color: #ffd100; }
+  :root[data-theme="system"] .quad-audience-label { color: #ffffff; }
 }
 
 .quad-loading-dots {
