@@ -19,7 +19,12 @@ function PromptEditor({ value }: { value?: string }) {
   const [active, setActive] = useState<string[]>([]);
   const sync = () => setHtml(editor.current?.innerHTML ?? "");
   const saveSelection = () => { const selection = window.getSelection(); if (selection?.rangeCount && editor.current?.contains(selection.anchorNode)) savedRange.current = selection.getRangeAt(0).cloneRange(); };
-  const refreshActive = () => setActive(["bold", "italic", "underline", "insertUnorderedList", "insertOrderedList"].filter((cmd) => document.queryCommandState(cmd)));
+  const refreshActive = () => {
+    const selection = window.getSelection();
+    const node = selection?.anchorNode;
+    if (!node || !editor.current?.contains(node) || (selection?.isCollapsed && node === editor.current)) { setActive([]); return; }
+    setActive(["bold", "italic", "underline", "insertUnorderedList", "insertOrderedList"].filter((cmd) => document.queryCommandState(cmd)));
+  };
   const run = (cmd: string, arg?: string) => { editor.current?.focus(); document.execCommand(cmd, false, arg); sync(); refreshActive(); };
   const addLink = () => {
     const url = window.prompt("Paste a link (https://…)");
@@ -51,7 +56,7 @@ function PromptEditor({ value }: { value?: string }) {
       <button type="button" title="Undo" aria-label="Undo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("undo")} className="grid size-9 place-items-center rounded-sm border border-rule hover:bg-white"><Undo2 size={19} strokeWidth={2} /></button>
       <button type="button" title="Redo" aria-label="Redo" onMouseDown={(e) => e.preventDefault()} onClick={() => run("redo")} className="grid size-9 place-items-center rounded-sm border border-rule hover:bg-white"><Redo2 size={19} strokeWidth={2} /></button>
     </div>
-    <div ref={editor} contentEditable role="textbox" aria-multiline="true" aria-label="Question prompt" suppressContentEditableWarning onInput={() => { sync(); saveSelection(); }} onKeyUp={() => { refreshActive(); saveSelection(); }} onMouseUp={() => { refreshActive(); saveSelection(); }} onPaste={(e) => { e.preventDefault(); const text=e.clipboardData.getData("text/plain"); document.execCommand("insertText", false, text); sync(); }} dangerouslySetInnerHTML={{ __html: formatPrompt(value ?? "") }} className="min-h-24 p-3 outline-none" data-placeholder="What would you contribute to our club?" />
+    <div ref={editor} contentEditable role="textbox" aria-multiline="true" aria-label="Question prompt" suppressContentEditableWarning onInput={() => { sync(); saveSelection(); refreshActive(); }} onKeyUp={() => { refreshActive(); saveSelection(); }} onMouseUp={() => { refreshActive(); saveSelection(); }} onClick={(e) => { if (e.target === editor.current) { for (const cmd of ["bold", "italic", "underline"]) document.execCommand(cmd, false, false); setActive([]); } }} onPaste={(e) => { e.preventDefault(); const text=e.clipboardData.getData("text/plain"); document.execCommand("insertText", false, text); sync(); }} dangerouslySetInnerHTML={{ __html: formatPrompt(value ?? "") }} className="min-h-24 p-3 outline-none" data-placeholder="What would you contribute to our club?" />
     <input type="hidden" name="prompt" value={html} />
   </div>;
 }

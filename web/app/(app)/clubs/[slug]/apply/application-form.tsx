@@ -20,7 +20,7 @@ export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: {
   const submitting = useRef(false);
   const submitButton = useRef<HTMLButtonElement>(null);
   const submitted = state.ok && state.data.saved && state.data.status === "submitted";
-  const progress = countRequiredAnswers(prompts, answers);
+  const progress = countRequiredAnswers(prompts, Object.fromEntries(Object.entries(answers).map(([id, html]) => [id, html.replace(/<[^>]*>/g, " ")])));
   const overWordLimit = prompts.some((prompt) => prompt.maxWords !== null && countWords(answers[prompt.id] ?? "") > prompt.maxWords);
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -48,26 +48,21 @@ export function ApplicationForm({ club, prompts, initialAnswers, resumeName }: {
       <section className="grid gap-3">
         <div><p className="eyebrow">YOUR WRITING</p><h2 className="h2 mt-1">Essays and questions</h2></div>
         {prompts.map((prompt, index) => {
-          const count = countWords(answers[prompt.id] ?? "");
+          const count = countWords((answers[prompt.id] ?? "").replace(/<[^>]*>/g, " "));
           const overLimit = prompt.maxWords !== null && count > prompt.maxWords;
           return (
-            <label key={prompt.id} className="grid gap-2 rounded-md border border-rule bg-surface p-5">
+            <div key={prompt.id} className="grid gap-2 rounded-md border border-rule bg-surface p-5">
               <span className="font-semibold text-ink">{index + 1}. <span dangerouslySetInnerHTML={{ __html: prompt.prompt.replace(/<\/?(?!strong\b|b\b|em\b|i\b|u\b|br\b|p\b|ul\b|ol\b|li\b|a\b)[a-z][^>]*>/gi, "").replace(/<(strong|b|em|i|u|br|p|ul|ol|li)\b[^>]*>/gi, "<$1>").replace(/<a\b[^>]*href=["'](https?:\/\/[^"']+)["'][^>]*>/gi, (_tag, href: string) => `<a href="${href.replace(/&/g, "&amp;")}" target="_blank" rel="noopener noreferrer">`).replace(/<a\b(?![^>]*href=["']https?:\/\/)[^>]*>/gi, "").replace(/<\/(strong|b|em|i|u|p|ul|ol|li|a)\s*>/gi, "</$1>") }} />{prompt.required ? <span className="text-danger-700"> *</span> : null}</span>
               {prompt.instructions && <span className="text-[14px] text-ink-3">{prompt.instructions}</span>}
-              <textarea
-                name={`answer:${prompt.id}`}
-                value={answers[prompt.id] ?? ""}
-                onChange={(event) => setAnswers((current) => ({ ...current, [prompt.id]: event.target.value }))}
-                rows={5}
-                required={prompt.required}
-                aria-invalid={overLimit || undefined}
-                placeholder="Write your response…"
-                className="w-full resize-y rounded-sm border border-rule bg-surface p-3 text-[14px] leading-6 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-              />
+              <div className="overflow-hidden rounded-sm border border-rule-strong bg-surface">
+                <div role="toolbar" aria-label={`Format answer to question ${index + 1}`} className="flex flex-wrap gap-1 border-b border-rule bg-surface-sunken p-2">{[["bold","B"],["italic","I"],["underline","U"],["insertUnorderedList","•"],["insertOrderedList","1."]].map(([cmd,label]) => <button key={cmd} type="button" aria-label={cmd === "bold" ? "Bold" : cmd === "italic" ? "Italic" : cmd === "underline" ? "Underline" : cmd === "insertUnorderedList" ? "Bulleted list" : "Numbered list"} title={cmd === "bold" ? "Bold (⌘/Ctrl+B)" : cmd === "italic" ? "Italic (⌘/Ctrl+I)" : cmd === "underline" ? "Underline (⌘/Ctrl+U)" : label} onMouseDown={(e) => e.preventDefault()} onClick={(e) => { const ed=e.currentTarget.closest(".overflow-hidden")?.querySelector<HTMLElement>("[contenteditable]"); ed?.focus(); document.execCommand(cmd); setAnswers((current) => ({...current,[prompt.id]:ed?.innerHTML ?? ""})); }} className="min-w-9 rounded-sm border border-rule px-2 py-1 text-sm hover:bg-white">{label}</button>)}</div>
+                <div contentEditable role="textbox" aria-label={`Answer to question ${index + 1}`} aria-multiline="true" suppressContentEditableWarning onInput={(e) => setAnswers((current) => ({...current,[prompt.id]:e.currentTarget.innerHTML}))} dangerouslySetInnerHTML={{__html:(answers[prompt.id] ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}} className="min-h-32 p-3 text-[14px] leading-6 outline-none" />
+                <input type="hidden" name={`answer:${prompt.id}`} value={answers[prompt.id] ?? ""} />
+              </div>
               <span className={overLimit ? "meta text-danger-700" : "meta text-ink-3"} aria-live="polite">
                 {count}{prompt.maxWords !== null ? ` / ${prompt.maxWords}` : ""} words{overLimit ? " · Over the limit" : ""}
               </span>
-            </label>
+            </div>
           );
         })}
       </section>
