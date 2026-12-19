@@ -58,9 +58,7 @@ export const INTEREST_GROUPS: { key: string; label: string; items: { key: Intere
 ];
 
 export function hasRequiredInterests(interests: string[]): boolean {
-  return interests.length <= 8 && INTEREST_GROUPS.slice(0, 2).every(
-    (group) => group.items.some((item) => interests.includes(item.key)),
-  );
+  return interests.length <= 8 && INTEREST_GROUPS[0].items.some((item) => interests.includes(item.key));
 }
 
 export function supportedInterests(interests: string[]): string[] {

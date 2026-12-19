@@ -231,7 +231,7 @@ export function OnboardingFlow({
                 <div className="grid gap-6">
                   {INTEREST_GROUPS.map((g) => (
                     <fieldset key={g.key}>
-                      <legend className="eyebrow mb-2 text-ink-3">{g.label.toUpperCase()} · {g.key === "lifestyle" ? "Optional" : "Pick at least one"}</legend>
+                      <legend className="eyebrow mb-2 text-ink-3">{g.label.toUpperCase()} · {g.key === "career" ? "Pick at least one" : "Optional"}</legend>
                       <div className="flex flex-wrap gap-2">
                         {g.items.map((i) => (
                           <Chip
@@ -285,7 +285,7 @@ export function OnboardingFlow({
               Back
             </Button>
             {step === 3 && !valid ? (
-              <Tooltip label="Pick at least one Career and one Community interest">
+              <Tooltip label="Pick at least one Career interest">
                 <span tabIndex={0}>
                   <Button variant="primary" size="lg" disabled>
                     Continue

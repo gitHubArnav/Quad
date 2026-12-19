@@ -74,7 +74,7 @@ export const profileSectionSchema = z.object({
   undeclared: z.boolean().optional(),
   interests: z.array(z.string().max(40)).max(8, "Pick up to 8.")
     .refine((items) => supportedInterests(items).length === items.length && hasRequiredInterests(items), {
-      message: "Pick at least one Career and one Community interest.",
+      message: "Pick at least one Career interest.",
     }).optional(),
   goals: z.array(z.string().max(40)).min(1).max(5).optional(),
   hoursBucket: z.enum(["lt3", "3to5", "6to10", "10plus"]).optional(),

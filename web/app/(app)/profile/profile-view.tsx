@@ -11,11 +11,11 @@ import { Combobox } from "@/components/ui/Combobox";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
-import { DAY_LABELS, GOALS, hasRequiredInterests, INTEREST_GROUPS, supportedInterests, YEARS } from "@/lib/taxonomy";
+import { GOALS, hasRequiredInterests, INTEREST_GROUPS, supportedInterests, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
 import { UCLA_MAJORS, UCLA_MINORS } from "@/lib/ucla-programs";
 
-type SectionKey = "basics" | "interests" | "goals" | "availability" | "recs";
+type SectionKey = "basics" | "interests" | "goals" | "recs";
 
 function SaveRow({ dirty, saving, saved, onSave }: { dirty: boolean; saving: boolean; saved: boolean; onSave: () => void }) {
   return (
@@ -45,7 +45,6 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
     undeclared: profile.undeclared,
     interests: supportedInterests(profile.interests),
     goals: profile.goals,
-    availableDays: profile.availableDays,
     includeGradClubs: profile.includeGradClubs,
   };
   const [v, setV] = useState(initial);
@@ -60,7 +59,6 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
     basics: !eq([v.displayName, v.year, v.majors, v.minors, v.undeclared], [base.displayName, base.year, base.majors, base.minors, base.undeclared]),
     interests: !eq(v.interests, base.interests),
     goals: !eq(v.goals, base.goals),
-    availability: !eq(v.availableDays, base.availableDays),
     recs: v.includeGradClubs !== base.includeGradClubs,
   };
   const anyDirty = Object.values(dirty).some(Boolean);
@@ -133,7 +131,7 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
             saving={saving === "interests"}
             saved={saved === "interests"}
             onSave={() => {
-              if (!hasRequiredInterests(v.interests)) return setInterestError("Pick at least one Career and one Community interest.");
+              if (!hasRequiredInterests(v.interests)) return setInterestError("Pick at least one Career interest.");
               void save("interests", { interests: v.interests });
             }}
           />
@@ -145,7 +143,7 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
         <div className="grid gap-5">
           {INTEREST_GROUPS.map((g) => (
             <fieldset key={g.key}>
-              <legend className="eyebrow mb-2 text-ink-3">{g.label.toUpperCase()} · {g.key === "lifestyle" ? "Optional" : "Pick at least one"}</legend>
+              <legend className="eyebrow mb-2 text-ink-3">{g.label.toUpperCase()} · {g.key === "career" ? "Pick at least one" : "Optional"}</legend>
               <div className="flex flex-wrap gap-2">
                 {g.items.map((i) => (
                   <Chip
@@ -173,32 +171,6 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
               {g.label}
             </Chip>
           ))}
-        </div>
-      </SettingsSection>
-
-      <SettingsSection
-        id="availability"
-        title="Availability"
-        footer={
-          <SaveRow
-            dirty={dirty.availability}
-            saving={saving === "availability"}
-            saved={saved === "availability"}
-            onSave={() => save("availability", { availableDays: v.availableDays })}
-          />
-        }
-      >
-        <div className="grid gap-6">
-          <div>
-            <p className="label mb-2 text-ink-2">Meeting days</p>
-            <div className="flex flex-wrap gap-2">
-              {DAY_LABELS.map((d, i) => (
-                <Chip key={d} selected={v.availableDays.includes(i + 1)} onClick={() => setV({ ...v, availableDays: toggle(v.availableDays, i + 1).sort() })}>
-                  {d}
-                </Chip>
-              ))}
-            </div>
-          </div>
         </div>
       </SettingsSection>
 
@@ -236,7 +208,6 @@ function pick(v: Record<string, unknown>, key: SectionKey): Record<string, unkno
     basics: ["displayName", "year", "majors", "minors", "undeclared"],
     interests: ["interests"],
     goals: ["goals"],
-    availability: ["availableDays"],
     recs: ["includeGradClubs"],
   };
   return Object.fromEntries(map[key].map((k) => [k, v[k]]));

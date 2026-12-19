@@ -12,7 +12,7 @@ export type ExploreFilters = {
   status: RecruitmentStatusKind[];
   mem: string[];
   grad: boolean;
-  sort: "match" | "deadline" | "saved" | "az";
+  sort: "match" | "deadline" | "az";
 };
 
 export const MEMBER_FILTERS = [
@@ -24,7 +24,6 @@ export const MEMBER_FILTERS = [
 export const SORTS = [
   { key: "match", label: "Best match" },
   { key: "deadline", label: "Deadline soonest" },
-  { key: "saved", label: "Most saved" },
   { key: "az", label: "A–Z" },
 ] as const;
 
