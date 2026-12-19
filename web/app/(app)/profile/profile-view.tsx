@@ -11,8 +11,9 @@ import { Combobox } from "@/components/ui/Combobox";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
-import { DAY_LABELS, GOALS, INTEREST_GROUPS, YEARS } from "@/lib/taxonomy";
+import { DAY_LABELS, GOALS, hasRequiredInterests, INTEREST_GROUPS, supportedInterests, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
+import { UCLA_MAJORS, UCLA_MINORS } from "@/lib/ucla-programs";
 
 type SectionKey = "basics" | "interests" | "goals" | "availability" | "recs";
 
@@ -33,7 +34,7 @@ function SaveRow({ dirty, saving, saved, onSave }: { dirty: boolean; saving: boo
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-export function ProfileView({ profile, email, majors, hiddenCount }: { profile: Profile; email: string; majors: string[]; hiddenCount: number }) {
+export function ProfileView({ profile, email, hiddenCount }: { profile: Profile; email: string; hiddenCount: number }) {
   const router = useRouter();
   const toast = useToast();
   const initial = {
@@ -42,7 +43,7 @@ export function ProfileView({ profile, email, majors, hiddenCount }: { profile: 
     majors: profile.majors,
     minors: profile.minors,
     undeclared: profile.undeclared,
-    interests: profile.interests,
+    interests: supportedInterests(profile.interests),
     goals: profile.goals,
     availableDays: profile.availableDays,
     includeGradClubs: profile.includeGradClubs,
@@ -116,8 +117,8 @@ export function ProfileView({ profile, email, majors, hiddenCount }: { profile: 
               </Select>
             )}
           </Field>
-          {!v.undeclared && <Combobox label="Majors" options={majors} value={v.majors} onChange={(m) => setV({ ...v, majors: m })} max={2} placeholder="Search majors" />}
-          <Combobox label="Minors" options={majors} value={v.minors} onChange={(m) => setV({ ...v, minors: m })} max={2} placeholder="Search minors" />
+          {!v.undeclared && <Combobox label="Majors" options={UCLA_MAJORS} value={v.majors} onChange={(m) => setV({ ...v, majors: m })} max={2} placeholder="Search majors" />}
+          <Combobox label="Minors (optional)" options={UCLA_MINORS} value={v.minors} onChange={(m) => setV({ ...v, minors: m })} max={2} placeholder="Search minors" />
           <label className="flex items-center gap-3 text-[14px] text-ink-2">
             <Toggle label="Undeclared" checked={v.undeclared} onChange={(u) => setV({ ...v, undeclared: u })} />
             Undeclared
@@ -134,19 +135,19 @@ export function ProfileView({ profile, email, majors, hiddenCount }: { profile: 
             saving={saving === "interests"}
             saved={saved === "interests"}
             onSave={() => {
-              if (v.interests.length < 3) return setInterestError("Pick at least 3.");
+              if (!hasRequiredInterests(v.interests)) return setInterestError("Pick at least one Career and one Community interest.");
               void save("interests", { interests: v.interests });
             }}
           />
         }
       >
         <p className={cn("meta mb-4", interestError ? "text-danger-700" : "text-ink-3")} aria-live="polite">
-          {v.interests.length} of 3–8 selected{interestError ? `. ${interestError}` : ""}
+          {v.interests.length} of 8 selected{interestError ? `. ${interestError}` : ""}
         </p>
         <div className="grid gap-5">
           {INTEREST_GROUPS.map((g) => (
             <fieldset key={g.key}>
-              <legend className="eyebrow mb-2 text-ink-3">{g.label.toUpperCase()}</legend>
+              <legend className="eyebrow mb-2 text-ink-3">{g.label.toUpperCase()} · {g.key === "lifestyle" ? "Optional" : "Pick at least one"}</legend>
               <div className="flex flex-wrap gap-2">
                 {g.items.map((i) => (
                   <Chip

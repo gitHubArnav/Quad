@@ -10,15 +10,18 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/Bits";
 import { Chip } from "@/components/ui/Chip";
 import { Combobox } from "@/components/ui/Combobox";
+import { Field, Input } from "@/components/ui/Field";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { AppearanceView } from "@/app/(app)/appearance/appearance-view";
 import { cn } from "@/lib/cn";
 import { DEFAULT_APPEARANCE } from "@/lib/appearance";
 import type { Recommendation } from "@/lib/recommendations";
-import { DAY_LABELS, GOALS, INTEREST_GROUPS, YEARS } from "@/lib/taxonomy";
+import { DAY_LABELS, GOALS, hasRequiredInterests, INTEREST_GROUPS, supportedInterests, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
+import { UCLA_MAJORS, UCLA_MINORS } from "@/lib/ucla-programs";
 
 type Values = {
+  displayName: string;
   year: string | null;
   majors: string[];
   minors: string[];
@@ -28,7 +31,7 @@ type Values = {
   availableDays: number[];
 };
 
-const QUESTIONS = ["What year are you?", "What are you studying?", "What are you into?", "What do you want from clubs?", "Make Quad yours"];
+const QUESTIONS = ["What's your name and year?", "What are you studying?", "What are you into?", "What do you want from clubs?", "Make Quad yours"];
 
 export function firstNameFrom(displayName: string | null, email: string): string | null {
   if (displayName) return displayName.split(" ")[0];
@@ -59,28 +62,27 @@ function OptionRow({ selected, onClick, children, multi = false }: { selected: b
 export function OnboardingFlow({
   profile,
   email,
-  majors,
   welcome,
   edit,
   recs,
 }: {
   profile: Profile;
   email: string;
-  majors: string[];
   welcome: boolean;
   edit: boolean;
   recs: Recommendation[];
 }) {
   const router = useRouter();
   const totalSteps = edit ? 4 : 5;
-  const startStep = edit ? 1 : Math.min(Math.max(profile.onboardingStep, 1), totalSteps);
+  const startStep = edit || !profile.displayName?.trim() ? 1 : Math.min(Math.max(profile.onboardingStep, 1), totalSteps);
   const [step, setStep] = useState(startStep);
   const [values, setValues] = useState<Values>({
+    displayName: profile.displayName ?? "",
     year: profile.year,
     majors: profile.majors,
     minors: profile.minors,
     undeclared: profile.undeclared,
-    interests: profile.interests,
+    interests: supportedInterests(profile.interests),
     goals: profile.goals,
     availableDays: profile.availableDays.length ? profile.availableDays : [1, 2, 3, 4, 5, 6, 7],
   });
@@ -90,15 +92,15 @@ export function OnboardingFlow({
   const [stuck, setStuck] = useState(false);
 
   const valid = step === 5 ? true : [
-    Boolean(values.year),
+    Boolean(values.year && values.displayName.trim()),
     values.undeclared || values.majors.length > 0,
-    values.interests.length >= 3 && values.interests.length <= 8,
+    hasRequiredInterests(values.interests),
     values.goals.length >= 1,
   ][step - 1];
 
   const stepValues = (s: number) =>
     [
-      { year: values.year ?? undefined },
+      { displayName: values.displayName.trim(), year: values.year ?? undefined },
       { majors: values.undeclared ? [] : values.majors, minors: values.minors, undeclared: values.undeclared },
       { interests: values.interests },
       { goals: values.goals },
@@ -151,7 +153,7 @@ export function OnboardingFlow({
           {recs.length > 0 && (
             <div className="mt-10 grid gap-3 md:grid-cols-3">
               {recs.map((r) => (
-                <ClubCard key={r.club.id} club={r.club} reasons={r.reasons} tier={r.tier} from="Dashboard" />
+                <ClubCard key={r.club.id} club={r.club} tier={r.tier} from="Dashboard" />
               ))}
             </div>
           )}
@@ -196,37 +198,40 @@ export function OnboardingFlow({
           </h1>
           <div className="mt-8">
             {step === 1 && (
-              <div role="radiogroup" aria-label={QUESTIONS[0]} className="grid gap-2">
-                {YEARS.map((y) => (
+              <div className="grid gap-5">
+                <Field label="Your name">{({ id }) => <Input id={id} value={values.displayName} maxLength={60} autoComplete="name" onChange={(e) => setValues({ ...values, displayName: e.target.value })} />}</Field>
+                <div role="radiogroup" aria-label="Your year" className="grid gap-2">
+                {YEARS.filter((y) => y.key !== "fourth_plus" && y.key !== "graduate").map((y) => (
                   <OptionRow key={y.key} selected={values.year === y.key} onClick={() => setValues({ ...values, year: y.key })}>
                     {y.label}
                   </OptionRow>
                 ))}
+                </div>
               </div>
             )}
             {step === 2 && (
               <div className="grid gap-5">
                 {!values.undeclared && (
-                  <Combobox label="Major" options={majors} value={values.majors} onChange={(v) => setValues({ ...values, majors: v })} max={2} placeholder="Search majors" />
+                  <Combobox label="Major" options={UCLA_MAJORS} value={values.majors} onChange={(v) => setValues({ ...values, majors: v })} max={2} placeholder="Search majors" />
                 )}
                 <div>
                   <Chip selected={values.undeclared} onClick={() => setValues({ ...values, undeclared: !values.undeclared, majors: [] })}>
                     Undeclared
                   </Chip>
                 </div>
-                <Combobox label="Minor (optional)" options={majors} value={values.minors} onChange={(v) => setValues({ ...values, minors: v })} max={2} placeholder="Search minors" />
+                <Combobox label="Minor (optional)" options={UCLA_MINORS} value={values.minors} onChange={(v) => setValues({ ...values, minors: v })} max={2} placeholder="Search minors" />
                 <p className="meta text-ink-3">You can change this anytime.</p>
               </div>
             )}
             {step === 3 && (
               <div>
                 <p className={cn("meta mb-4 text-right", overLimit ? "text-danger-700" : "text-ink-3")} aria-live="polite">
-                  {values.interests.length} of 3–8 selected{overLimit && ". Pick up to 8."}
+                  {values.interests.length} of 8 selected{overLimit && ". Pick up to 8."}
                 </p>
                 <div className="grid gap-6">
                   {INTEREST_GROUPS.map((g) => (
                     <fieldset key={g.key}>
-                      <legend className="eyebrow mb-2 text-ink-3">{g.label.toUpperCase()}</legend>
+                      <legend className="eyebrow mb-2 text-ink-3">{g.label.toUpperCase()} · {g.key === "lifestyle" ? "Optional" : "Pick at least one"}</legend>
                       <div className="flex flex-wrap gap-2">
                         {g.items.map((i) => (
                           <Chip
@@ -280,7 +285,7 @@ export function OnboardingFlow({
               Back
             </Button>
             {step === 3 && !valid ? (
-              <Tooltip label="Pick at least 3">
+              <Tooltip label="Pick at least one Career and one Community interest">
                 <span tabIndex={0}>
                   <Button variant="primary" size="lg" disabled>
                     Continue

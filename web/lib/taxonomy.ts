@@ -44,7 +44,6 @@ export const INTEREST_GROUPS: { key: string; label: string; items: { key: Intere
       { key: "service", label: "Service" },
       { key: "lgbtq", label: "LGBTQ+" },
       { key: "international", label: "International students" },
-      { key: "first_gen", label: "First-generation students" },
     ],
   },
   {
@@ -52,15 +51,22 @@ export const INTEREST_GROUPS: { key: string; label: string; items: { key: Intere
     label: "Lifestyle",
     items: [
       { key: "sports", label: "Sports" },
-      { key: "dance", label: "Dance" },
       { key: "music", label: "Music" },
-      { key: "gaming", label: "Gaming" },
-      { key: "outdoors", label: "Outdoors" },
-      { key: "food", label: "Food" },
       { key: "film", label: "Film" },
     ],
   },
 ];
+
+export function hasRequiredInterests(interests: string[]): boolean {
+  return interests.length <= 8 && INTEREST_GROUPS.slice(0, 2).every(
+    (group) => group.items.some((item) => interests.includes(item.key)),
+  );
+}
+
+export function supportedInterests(interests: string[]): string[] {
+  const supported = new Set<string>(INTEREST_GROUPS.flatMap((group) => group.items.map((item) => item.key)));
+  return [...new Set(interests)].filter((interest) => supported.has(interest));
+}
 
 export const INTEREST_LABELS: Record<string, string> = Object.fromEntries(
   INTEREST_GROUPS.flatMap((g) => g.items.map((i) => [i.key, i.label])),

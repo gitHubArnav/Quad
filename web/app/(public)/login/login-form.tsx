@@ -102,7 +102,6 @@ export function LoginForm({ configured, mode = "signin" }: { configured: boolean
           <h1 className="display-s" tabIndex={-1}>
             {mode === "register" ? "Create account" : "Sign in"}
           </h1>
-          {mode === "register" && <p className="mt-2 text-[14px] leading-5 text-ink-2">Enter your email to create your account. After verification, you’ll set up your profile.</p>}
           <Field label="Email" error={error} className="mt-6">
             {({ id, describedBy }) => (
               <Input

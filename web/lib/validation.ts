@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasRequiredInterests, supportedInterests } from "@/lib/taxonomy";
 
 export const uuid = z.uuid();
 // The connected UCLA directory uses text slugs/IDs for clubs; user-owned rows
@@ -71,7 +72,10 @@ export const profileSectionSchema = z.object({
   majors: z.array(z.string().max(120)).max(2).optional(),
   minors: z.array(z.string().max(120)).max(2).optional(),
   undeclared: z.boolean().optional(),
-  interests: z.array(z.string().max(40)).min(3, "Pick at least 3.").max(8, "Pick up to 8.").optional(),
+  interests: z.array(z.string().max(40)).max(8, "Pick up to 8.")
+    .refine((items) => supportedInterests(items).length === items.length && hasRequiredInterests(items), {
+      message: "Pick at least one Career and one Community interest.",
+    }).optional(),
   goals: z.array(z.string().max(40)).min(1).max(5).optional(),
   hoursBucket: z.enum(["lt3", "3to5", "6to10", "10plus"]).optional(),
   availableDays: z.array(z.number().int().min(1).max(7)).max(7).optional(),

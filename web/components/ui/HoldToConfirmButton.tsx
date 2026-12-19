@@ -98,8 +98,14 @@ export function HoldToConfirmButton({
         onBlur={() => stop(true)}
         className="relative overflow-hidden"
       >
-        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 bg-danger-100 transition-[width] duration-75" style={{ width: `${progress * 100}%` }} />
         <span className="relative">{children}</span>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#b42318] text-white"
+          style={{ clipPath: `inset(0 ${(1 - progress) * 100}% 0 0)` }}
+        >
+          {children}
+        </span>
       </Button>
       <span id="hold-confirm-status" role="status" aria-live="polite" className="text-[11px] leading-4 text-ink-3">
         {message}
