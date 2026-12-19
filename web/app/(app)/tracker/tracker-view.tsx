@@ -176,6 +176,7 @@ export function TrackerView({
 
   const [resultPick, setResultPick] = useState<{ entryId: string } | null>(null);
   const [backConfirm, setBackConfirm] = useState<Move | null>(null);
+  const [stopConfirm, setStopConfirm] = useState<Row | null>(null);
   const [showArchived, setShowArchived] = useState(false);
 
   const commitMove = useCallback(
@@ -231,10 +232,12 @@ export function TrackerView({
 
   const menuFor = (r: Row): MenuItem[] => {
     return [
-      { label: "Open", onSelect: () => openEntry(r.entry.id) },
+      { label: "Open status", onSelect: () => openEntry(r.entry.id) },
       { type: "divider" },
       { label: "Open application portal", onSelect: () => router.push("/applications") },
       { label: "Open club page", onSelect: () => router.push(`/clubs/${r.club.slug}?from=Tracker`) },
+      { type: "divider" },
+      { label: "Stop tracking", danger: true, onSelect: () => setStopConfirm(r) },
     ];
   };
 
@@ -378,6 +381,17 @@ export function TrackerView({
           ))}
         </div>
       </Dialog>
+      <ConfirmDialog
+        open={Boolean(stopConfirm)}
+        onClose={() => setStopConfirm(null)}
+        title={stopConfirm ? `Stop tracking ${stopConfirm.club.name}?` : ""}
+        confirmLabel="Stop tracking"
+        danger
+        onConfirm={() => {
+          if (stopConfirm) user.untrack(stopConfirm.club);
+          setStopConfirm(null);
+        }}
+      />
       <ConfirmDialog
         open={Boolean(backConfirm)}
         onClose={() => setBackConfirm(null)}
