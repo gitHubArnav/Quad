@@ -66,7 +66,6 @@ export function applyFilters(
   const sorters: Record<ExploreFilters["sort"], (a: ClubSummary, b: ClubSummary) => number> = {
     az: byName,
     match: (a, b) => (ctx.scores[b.id] ?? -99) - (ctx.scores[a.id] ?? -99) || byName(a, b),
-    saved: (a, b) => b.saveCount - a.saveCount || byName(a, b),
     deadline: (a, b) => {
       const ad = nextDeadline(a.cycles, ctx.now);
       const bd = nextDeadline(b.cycles, ctx.now);
