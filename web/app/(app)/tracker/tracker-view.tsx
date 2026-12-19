@@ -11,45 +11,34 @@ import {
   type DragEndEvent,
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
-import { ArrowDown, ArrowUp, BellRing, KanbanSquare, Plus, Rows3, Rows4 } from "lucide-react";
+import { BellRing, KanbanSquare, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
+import { useCallback, useMemo, useOptimistic, useState, useTransition } from "react";
 import { setStatus } from "@/app/(app)/actions/tracker";
 import { ClubAvatar } from "@/components/quad/ClubBits";
 import { PageHeader } from "@/components/quad/PageHeader";
-import { TrackerCard, nextAction } from "@/components/quad/TrackerCard";
+import { TrackerCard } from "@/components/quad/TrackerCard";
 import { useUserState } from "@/components/quad/UserState";
-import { useShell } from "@/components/shell/AppShell";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Bits";
-import { Chip } from "@/components/ui/Chip";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
-import { Toggle } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
-import { Menu, type MenuItem } from "@/components/ui/Menu";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { CountdownChip, STAGE_COLORS, STAGE_LABELS, StatusPill } from "@/components/ui/Status";
+import { type MenuItem } from "@/components/ui/Menu";
+import { STAGE_COLORS, STAGE_LABELS, StatusPill } from "@/components/ui/Status";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
 import { useNow } from "@/components/ui/useNow";
 import { cn } from "@/lib/cn";
-import { formatDate, formatTime, relativeTime } from "@/lib/dates";
-import { nextDeadline } from "@/lib/recruitment";
+import { formatDate, relativeTime } from "@/lib/dates";
 import type { ClubSummary, Reminder, ResultOutcome, StatusHistory, TrackerEntry, TrackerStatus } from "@/lib/types";
 import { EntryDrawer } from "./entry-drawer";
 
 const APP_STAGES: TrackerStatus[] = ["interested", "applied", "coffee_chat", "interview", "result"];
 const OUTCOMES: ResultOutcome[] = ["accepted", "waitlisted", "rejected", "withdrawn"];
 const OUTCOME_ORDER: Record<string, number> = { accepted: 0, waitlisted: 1, rejected: 2, withdrawn: 3 };
-const DENSITY_KEY = "quad:tracker-density";
 
 export type Row = { entry: TrackerEntry; club: ClubSummary };
 type Move = { entryId: string; status: TrackerStatus; outcome: ResultOutcome | null };
-
-function stageOrder(e: TrackerEntry) {
-  const order = APP_STAGES.indexOf(e.status);
-  return (order < 0 ? APP_STAGES.length - 1 : order) * 10 + (e.resultOutcome ? OUTCOME_ORDER[e.resultOutcome] : 0);
-}
 
 /** Keyboard dragging jumps between columns (droppables) instead of pixel nudges. */
 const columnCoordinates: KeyboardCoordinateGetter = (event, { context }) => {
@@ -156,7 +145,6 @@ export function TrackerView({
   const router = useRouter();
   const params = useSearchParams();
   const toast = useToast();
-  const shell = useShell();
   const user = useUserState();
   const now = useNow();
   const [, startTransition] = useTransition();
@@ -168,26 +156,6 @@ export function TrackerView({
   const rows: Row[] = optimistic.map((entry) => ({ entry, club: clubById.get(entry.clubId)! })).filter((r) => r.club);
   const rowByEntryId = new Map(rows.map((row) => [row.entry.id, row]));
   const latestUpdates = [...history].reverse().filter((item) => item.source === "club" || item.source === "application").filter((item) => rowByEntryId.has(item.entryId)).slice(0, 5);
-
-  // View: URL ?view=; default board on desktop, table on mobile.
-  const urlView = params.get("view");
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 639px)");
-    const set = () => setIsMobile(mq.matches);
-    const t = setTimeout(set, 0);
-    mq.addEventListener("change", set);
-    return () => {
-      clearTimeout(t);
-      mq.removeEventListener("change", set);
-    };
-  }, []);
-  const view: "board" | "table" = urlView === "table" || urlView === "board" ? urlView : isMobile ? "table" : "board";
-  const setView = (v: "board" | "table") => {
-    const p = new URLSearchParams(params.toString());
-    p.set("view", v);
-    window.history.replaceState(null, "", `/tracker?${p}`);
-  };
 
   const entryId = params.get("entry");
   const openEntry = (id: string) => {
@@ -292,17 +260,7 @@ export function TrackerView({
     </DraggableCard>
   );
 
-  const trackInto = (stage: TrackerStatus) => {
-    const initialStage = stage;
-    shell.openPalette("track", async (c) => {
-      const id = await user.track({ id: c.id, name: c.name });
-      if (id && initialStage !== "interested") {
-        if (initialStage === "result") setResultPick({ entryId: id });
-        else await setStatus({ entryId: id, status: initialStage });
-      }
-      router.refresh();
-    });
-  };
+  const trackInto = () => router.push("/explore");
 
   // Summary strip
   const active = rows.filter((r) => r.entry.status !== "result" && r.entry.status !== "member");
@@ -316,27 +274,13 @@ export function TrackerView({
   const appRows = rows.filter((r) => r.entry.pipeline === "application");
   const archivedCutoff = now ? now.getTime() - 30 * 86_400_000 : 0;
   const isArchived = (r: Row) => (r.entry.resultOutcome === "rejected" || r.entry.resultOutcome === "withdrawn") && new Date(r.entry.updatedAt).getTime() < archivedCutoff;
-  const nextStageHint = (stages: TrackerStatus[], lane: Row[]) =>
-    lane.length === 1 ? stages[Math.min(stages.indexOf(lane[0].entry.status) + 1, stages.length - 1)] : null;
-
-  const savedNotTracked = clubs.filter((c) => user.saved.has(c.id) && !user.tracked.has(c.id));
-
   return (
     <>
       <PageHeader
         title="Tracker"
         actions={
           <>
-            <SegmentedControl
-              label="View"
-              value={view}
-              onChange={setView}
-              options={[
-                { value: "board", label: "Board" },
-                { value: "table", label: "Table" },
-              ]}
-            />
-            <Button variant="primary" size="sm" onClick={() => trackInto("interested")}>
+            <Button variant="primary" size="sm" onClick={() => trackInto()}>
               Track a club
             </Button>
           </>
@@ -370,8 +314,7 @@ export function TrackerView({
         </section>
       )}
 
-      {view === "board" ? (
-        <>
+      <>
           {rows.length === 0 && (
             <div className="mb-4 rounded-md border border-rule bg-surface p-4 md:p-5">
               <EmptyState
@@ -379,17 +322,7 @@ export function TrackerView({
                 title="Nothing tracked yet"
                 line="Track clubs you're applying to and move them along as you hear back."
                 actions={
-                  <>
-                    <ButtonLink href="/for-you" variant="primary">Find clubs</ButtonLink>
-                    {savedNotTracked.length > 0 && (
-                      <Menu
-                        label="Saved clubs"
-                        align="start"
-                        items={savedNotTracked.slice(0, 12).map((c) => ({ label: c.name, onSelect: () => void user.track(c) }))}
-                        trigger={(p) => <Button {...p} variant="ghost">Track a saved club</Button>}
-                      />
-                    )}
-                  </>
+                  <ButtonLink href="/explore" variant="primary">Find clubs</ButtonLink>
                 }
               />
             </div>
@@ -410,7 +343,7 @@ export function TrackerView({
                     rows={visible}
                     empty={rows.length === 0}
                     hint={false}
-                    onAdd={() => trackInto("interested")}
+                    onAdd={() => trackInto()}
                     showAdd={s === "interested"}
                     renderCard={(r) => card(r, "app")}
                     footer={
@@ -425,10 +358,7 @@ export function TrackerView({
               })}
             </div>
           </DndContext>
-        </>
-      ) : (
-        <TrackerTable rows={rows} reminders={remindersByEntry} onOpen={openEntry} onStage={requestMove} initialStage={params.get("stage")} isArchived={isArchived} />
-      )}
+      </>
 
       <Dialog open={Boolean(resultPick)} onClose={() => setResultPick(null)} title="Pick a result">
         <div className="grid gap-2 pb-4">
@@ -468,202 +398,6 @@ export function TrackerView({
         />
       )}
     </>
-  );
-}
-
-type SortKey = "club" | "status" | "deadline" | "updated";
-
-function TrackerTable({
-  rows,
-  reminders,
-  onOpen,
-  onStage,
-  initialStage,
-  isArchived,
-}: {
-  rows: Row[];
-  reminders: Map<string, Reminder[]>;
-  onOpen: (id: string) => void;
-  onStage: (id: string, s: TrackerStatus, o?: ResultOutcome | null) => void;
-  initialStage: string | null;
-  isArchived: (r: Row) => boolean;
-}) {
-  const now = useNow();
-  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "status", dir: 1 });
-  const [stages, setStages] = useState<string[]>(() => {
-    const requested = initialStage?.trim().toLowerCase();
-    if (!requested) return [];
-    const exists = rows.some((r) => (r.entry.status === "result" ? (r.entry.resultOutcome ?? "result") : r.entry.status) === requested);
-    return exists ? [requested] : [];
-  });
-  const [archived, setArchived] = useState(false);
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => {
-      try {
-        setCompact(window.localStorage.getItem(DENSITY_KEY) === "compact");
-      } catch {
-        // ignore
-      }
-    }, 0);
-    return () => clearTimeout(t);
-  }, []);
-
-  const keyOf = (r: Row) => (r.entry.status === "result" ? (r.entry.resultOutcome ?? "result") : r.entry.status);
-  const stageKeys = [...new Set(rows.map(keyOf))];
-  const filtered = rows.filter((r) => (!stages.length || stages.includes(keyOf(r))) && (archived || !isArchived(r)));
-  const deadlineOf = (r: Row) => (now ? nextDeadline(r.club.cycles, now) : null);
-  const sorted = [...filtered].sort((a, b) => {
-    const d = sort.dir;
-    if (sort.key === "club") return a.club.name.localeCompare(b.club.name) * d;
-    if (sort.key === "status") return (stageOrder(a.entry) - stageOrder(b.entry)) * d || a.club.name.localeCompare(b.club.name);
-    if (sort.key === "deadline") return ((deadlineOf(a) ?? "9999").localeCompare(deadlineOf(b) ?? "9999")) * d;
-    return b.entry.updatedAt.localeCompare(a.entry.updatedAt) * d;
-  });
-
-  const th = (key: SortKey, label: string, className?: string) => (
-    <th scope="col" aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : "none"} className={cn("px-3 text-left", className)}>
-      <button type="button" onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : 1 }))} className="eyebrow inline-flex items-center gap-1 text-ink-3 hover:text-ink">
-        {label}
-        {sort.key === key && (sort.dir === 1 ? <ArrowUp size={12} strokeWidth={2} aria-hidden="true" /> : <ArrowDown size={12} strokeWidth={2} aria-hidden="true" />)}
-      </button>
-    </th>
-  );
-
-  const stageMenu = (r: Row) => {
-    return <span title="The club updates application stages" aria-label={`Stage: ${STAGE_LABELS[keyOf(r)]}. Updated by the club`}><StatusPill stage={keyOf(r)} /></span>;
-  };
-
-  const nextStepText = (r: Row) => {
-    const n = nextAction(r.entry, r.club, now);
-    return n.step ? `${n.step.label} · ${formatDate(n.step.at).split(",")[0]} ${formatTime(n.step.at)}` : "—";
-  };
-
-  return (
-    <div>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {stageKeys.map((s) => (
-          <Chip key={s} selected={stages.includes(s)} onClick={() => setStages((x) => (x.includes(s) ? x.filter((y) => y !== s) : [...x, s]))}>
-            {STAGE_LABELS[s]}
-          </Chip>
-        ))}
-        <label className="ml-auto flex items-center gap-2 text-[14px] text-ink-2">
-          Show archived
-          <Toggle label="Show archived" checked={archived} onChange={setArchived} />
-        </label>
-        <IconButton
-          label={compact ? "Comfortable rows" : "Compact"}
-          className="hidden md:inline-flex"
-          onClick={() => {
-            setCompact((c) => {
-              try {
-                window.localStorage.setItem(DENSITY_KEY, c ? "comfortable" : "compact");
-              } catch {
-                // ignore
-              }
-              return !c;
-            });
-          }}
-        >
-          {compact ? <Rows3 size={16} strokeWidth={1.75} /> : <Rows4 size={16} strokeWidth={1.75} />}
-        </IconButton>
-      </div>
-      {rows.length === 0 ? (
-        <div className="ledger">
-          <EmptyState icon={KanbanSquare} title="Nothing tracked yet" line="Track clubs you're applying to and move them along as you hear back." actions={<ButtonLink href="/for-you" variant="primary">Find clubs</ButtonLink>} />
-        </div>
-      ) : (
-        <>
-          {/* Desktop table */}
-          <div className="ledger hidden overflow-hidden md:block">
-            <table className="w-full border-collapse text-[14px]">
-              <thead className="bg-surface-sunken">
-                <tr className="h-10">
-                  {th("club", "Club")}
-                  {th("status", "Status")}
-                  {th("deadline", "Deadline")}
-                  <th scope="col" className="eyebrow px-3 text-left text-ink-3">
-                    Next step
-                  </th>
-                  <th scope="col" className="eyebrow hidden px-3 text-left text-ink-3 lg:table-cell">
-                    Reminder
-                  </th>
-                  {th("updated", "Updated", "hidden lg:table-cell")}
-                  <th scope="col" className="w-10">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sorted.map((r) => {
-                  const dl = deadlineOf(r);
-                  const rem = (reminders.get(r.entry.id) ?? []).filter((x) => !x.done).sort((a, b) => a.remindAt.localeCompare(b.remindAt))[0];
-                  return (
-                    <tr key={r.entry.id} className={cn("border-t border-rule hover:bg-surface-hover", compact ? "h-10" : "h-12")}>
-                      <td className="px-3">
-                        <button type="button" onClick={() => onOpen(r.entry.id)} className="flex items-center gap-2 text-left">
-                          <ClubAvatar name={r.club.name} category={r.club.category} logoUrl={r.club.logoUrl} size={24} />
-                          <span className="min-w-0">
-                            <span className="block max-w-[260px] truncate font-bold text-ink">{r.club.name}</span>
-                            <span className="meta block text-ink-3">{r.club.category}</span>
-                          </span>
-                        </button>
-                      </td>
-                      <td className="px-3">{stageMenu(r)}</td>
-                      <td className="px-3">
-                        {dl ? (
-                          <span className="flex items-center gap-2">
-                            <span className="meta text-ink-2">{formatDate(dl)}</span>
-                            <CountdownChip date={dl} />
-                          </span>
-                        ) : (
-                          <span className="meta text-ink-4">—</span>
-                        )}
-                      </td>
-                      <td className="px-3 text-ink-2">{nextStepText(r)}</td>
-                      <td className="hidden px-3 lg:table-cell">{rem ? <span className="meta text-ink-2">{formatDate(rem.remindAt)}</span> : <span className="meta text-ink-4">—</span>}</td>
-                      <td className="meta hidden px-3 text-ink-3 lg:table-cell">{now ? relativeTime(r.entry.updatedAt, now) : ""}</td>
-                      <td className="px-1">
-                        <Menu
-                          label={`${r.club.name} actions`}
-                          items={[{ label: "Open", onSelect: () => onOpen(r.entry.id) }]}
-                          trigger={(p) => (
-                            <button {...p} type="button" aria-label={`More actions for ${r.club.name}`} className="inline-flex size-7 items-center justify-center rounded-sm text-ink-3 hover:bg-hover-tint">
-                              ···
-                            </button>
-                          )}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {/* Mobile stacked cards */}
-          <ul className="ledger md:hidden">
-            {sorted.map((r) => {
-              const dl = deadlineOf(r);
-              return (
-                <li key={r.entry.id} className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => onOpen(r.entry.id)} className="min-w-0 flex-1 truncate text-left text-[15px] font-bold text-ink">
-                      {r.club.name}
-                    </button>
-                    {stageMenu(r)}
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-2 text-[14px] text-ink-3">
-                    {dl ? <CountdownChip date={dl} /> : <span className="meta text-ink-4">—</span>}
-                    <span className="truncate">{nextStepText(r)}</span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          {sorted.length === 0 && <p className="mt-3 text-[14px] text-ink-3">No entries in these stages.</p>}
-        </>
-      )}
-    </div>
   );
 }
 

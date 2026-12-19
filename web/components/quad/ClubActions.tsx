@@ -1,9 +1,11 @@
 "use client";
 import { Check } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Popover } from "@/components/ui/Menu";
+import { ConfirmDialog } from "@/components/ui/Dialog";
 import type { ClubSummary } from "@/lib/types";
 import { useUserState } from "./UserState";
 
@@ -29,17 +31,20 @@ function SignInPanel({ close }: { close: () => void }) {
 /** Track / Tracking button for application-based clubs. */
 export function TrackButton({ club, className, size = "sm", variant = "secondary" }: { club: ClubRef; className?: string; size?: "sm" | "md" | "lg"; variant?: "secondary" | "primary" }) {
   const state = useUserState();
+  const [confirm, setConfirm] = useState(false);
   const tracked = state.tracked.has(club.id);
   if (tracked) {
     return (
-      <Link
-        href={`/tracker?entry=${state.tracked.get(club.id)!.entryId}`}
-        onClick={(e) => e.stopPropagation()}
-        className={buttonClass("secondary", size, className)}
-      >
-        <Check size={14} strokeWidth={2} aria-hidden="true" />
-        Tracking
-      </Link>
+      <>
+        <button type="button" aria-pressed="true" aria-label={`Stop tracking ${club.name}`} disabled={state.tracked.get(club.id)?.entryId === "pending"}
+          className={buttonClass("secondary", size, `border-success-700 bg-success-100 text-success-700 hover:bg-success-100 ${className ?? ""}`)}
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConfirm(true); }}>
+          <Check size={14} strokeWidth={2} aria-hidden="true" /> Tracking
+        </button>
+        <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} title="Stop tracking this club?"
+          body="The tracker entry, its notes and reminders will be removed." confirmLabel="Stop tracking" danger
+          onConfirm={() => { setConfirm(false); state.untrack(club); }} />
+      </>
     );
   }
   if (!state.signedIn) {

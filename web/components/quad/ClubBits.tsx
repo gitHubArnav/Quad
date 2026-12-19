@@ -120,7 +120,7 @@ export function RecruitmentStatusBadge({ cycles, className }: { cycles: CycleSum
   if (!now) return <span className={cn("inline-block h-[22px] w-24 rounded-xs bg-surface-sunken", className)} aria-hidden="true" />;
   const status = getRecruitmentStatus(cycles, now);
   return (
-    <Badge tone={STATUS_TONE[status.kind]} dashed={status.kind === "not_listed"} className={className}>
+    <Badge tone={status.kind === "not_listed" ? "gold" : STATUS_TONE[status.kind]} className={className}>
       {status.label}
     </Badge>
   );

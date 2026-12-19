@@ -22,7 +22,7 @@ function NextDate({ club }: { club: ClubSummary }) {
   return d ? <CountdownChip date={d} /> : <span className="meta text-ink-4">—</span>;
 }
 
-export const CLUB_ROW_GRID = "md:grid md:grid-cols-[32px_minmax(0,1fr)_96px_96px_136px] md:items-center md:gap-4";
+export const CLUB_ROW_GRID = "md:grid md:grid-cols-[32px_minmax(0,1fr)_164px_80px_136px] md:items-center md:gap-4";
 
 /** 64px row (list view: Explore, Saved, search). Mobile: two-line stacked layout. */
 export function ClubRow({
@@ -53,7 +53,7 @@ export function ClubRow({
     );
   }
   const rowGrid = leading
-    ? "md:grid md:grid-cols-[16px_32px_minmax(0,1fr)_96px_96px_136px] md:items-center md:gap-4"
+    ? "md:grid md:grid-cols-[16px_32px_minmax(0,1fr)_164px_80px_136px] md:items-center md:gap-4"
     : CLUB_ROW_GRID;
   return (
     <div data-club-id={club.id} className={cn("group relative min-w-0 px-4 py-3 hover:bg-surface-hover md:h-16 md:py-0", rowGrid)}>

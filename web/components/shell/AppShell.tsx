@@ -43,8 +43,8 @@ export const useShell = () => useContext(ShellCtx);
 const NAV: { href: string; label: string; shortLabel?: string; icon: LucideIcon; key: keyof ShellCounts | null }[] = [
   { href: "/for-you", label: "For You", icon: Sparkle, key: null },
   { href: "/explore", label: "Explore", icon: Compass, key: null },
-  { href: "/applications", label: "Applicant Portal", shortLabel: "Apply", icon: ClipboardList, key: null },
   { href: "/tracker", label: "Tracker", icon: KanbanSquare, key: "tracker" },
+  { href: "/applications", label: "Applicant Portal", shortLabel: "Apply", icon: ClipboardList, key: null },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, key: "upcoming48h" },
 ];
 

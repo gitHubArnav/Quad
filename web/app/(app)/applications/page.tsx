@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { CheckCircle2, FileText, type LucideIcon } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { PageContainer, PageHeader } from "@/components/quad/PageHeader";
-import { ApplicationProgress, countRequiredAnswers } from "@/components/applications/ApplicationProgress";
+import { ApplicationProgress } from "@/components/applications/ApplicationProgress";
+import { countRequiredAnswers } from "@/lib/application-progress";
 import { createClient } from "@/lib/supabase/server";
 import { getClubIndex } from "@/lib/data/clubs";
 

@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useMemo, useOptimistic, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { saveClub, unsaveClub, dismissClub, undismissClub } from "@/app/(app)/actions/clubs";
-import { trackClub } from "@/app/(app)/actions/tracker";
+import { trackClub, untrackClub } from "@/app/(app)/actions/tracker";
 import { useToast } from "@/components/ui/Toast";
 import type { ClubSummary, Pipeline, TrackerStatus } from "@/lib/types";
 
@@ -18,6 +18,7 @@ export type UserStateValue = {
   save: (club: Pick<ClubSummary, "id" | "name">, opts?: { silent?: boolean }) => void;
   unsave: (club: Pick<ClubSummary, "id" | "name">, opts?: { stopTracking?: boolean }) => void;
   track: (club: Pick<ClubSummary, "id" | "name">) => Promise<string | null>;
+  untrack: (club: Pick<ClubSummary, "id" | "name">) => void;
   dismiss: (club: Pick<ClubSummary, "id" | "name">) => void;
 };
 
@@ -33,6 +34,7 @@ type Action =
   | { type: "save"; id: string }
   | { type: "unsave"; id: string; stopTracking?: boolean }
   | { type: "track"; id: string }
+  | { type: "untrack"; id: string }
   | { type: "dismiss"; id: string };
 
 type State = { saved: Set<string>; tracked: Map<string, TrackedInfo>; dismissed: Set<string> };
@@ -50,6 +52,7 @@ function reducer(state: State, a: Action): State {
     saved.add(a.id);
     if (!tracked.has(a.id)) tracked.set(a.id, { entryId: "pending", status: "interested", pipeline: "application", resultOutcome: null });
   }
+  if (a.type === "untrack") tracked.delete(a.id);
   if (a.type === "dismiss") dismissed.add(a.id);
   return { saved, tracked, dismissed };
 }
@@ -148,6 +151,15 @@ export function UserStateProvider({
     [apply, toast, router],
   );
 
+  const untrack = useCallback<UserStateValue["untrack"]>((club) => {
+    const entry = state.tracked.get(club.id);
+    if (!entry || entry.entryId === "pending") return;
+    run({ type: "untrack", id: club.id }, () => untrackClub(entry.entryId), `Couldn't stop tracking ${club.name}. Try again.`, () => {
+      toast({ message: `Stopped tracking ${club.name}` });
+      router.refresh();
+    });
+  }, [state.tracked, run, toast, router]);
+
   const dismiss = useCallback<UserStateValue["dismiss"]>(
     (club) =>
       run({ type: "dismiss", id: club.id }, () => dismissClub(club.id), `Couldn't hide ${club.name}. Try again.`, () =>
@@ -160,8 +172,8 @@ export function UserStateProvider({
   );
 
   const value = useMemo<UserStateValue>(
-    () => ({ signedIn, isAdmin, googleConnected, ...state, save, unsave, track, dismiss }),
-    [signedIn, isAdmin, googleConnected, state, save, unsave, track, dismiss],
+    () => ({ signedIn, isAdmin, googleConnected, ...state, save, unsave, track, untrack, dismiss }),
+    [signedIn, isAdmin, googleConnected, state, save, unsave, track, untrack, dismiss],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
