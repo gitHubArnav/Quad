@@ -50,7 +50,7 @@ export default function LandingPage() {
         </section>
         <LandingTour mode="story" />
         <Suspense fallback={null}><ComingUp /></Suspense>
-        <section className="landing-close" aria-labelledby="landing-close-title"><p className="landing-kicker">Your next step starts here</p><h2 id="landing-close-title">Stop juggling spreadsheets.<br/>Start applying.</h2><p>Find clubs that fit, keep your applications moving, and know what is coming up.</p><div className="landing-actions"><a className="landing-pill landing-pill-primary" href="/login">Sign in</a><a className="landing-pill landing-pill-inverse" href="/explore">Browse clubs</a></div></section>
+        <section className="landing-close" aria-labelledby="landing-close-title"><p className="landing-kicker">Your next step starts here</p><h2 id="landing-close-title">Stop juggling spreadsheets.<br/>Start applying.</h2><div className="landing-actions"><a className="landing-pill landing-pill-primary" href="/login">Sign in</a><a className="landing-pill landing-pill-inverse" href="/explore">Browse clubs</a></div></section>
       </div>
     </>
   );
