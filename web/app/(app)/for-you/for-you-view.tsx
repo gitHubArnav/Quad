@@ -131,7 +131,7 @@ export function ForYouView({
           </p>
         ) : nextUp.length === 0 ? (
           <p className="px-4 py-4 text-[14px] text-ink-3">
-            Nothing scheduled. Save clubs and their dates show up here.{" "}
+            Nothing scheduled. Tracked club dates show up here.{" "}
             <Link href="/explore" className="font-medium text-blue-700 hover:underline">
               Explore clubs
             </Link>

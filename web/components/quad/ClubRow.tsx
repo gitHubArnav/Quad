@@ -8,8 +8,8 @@ import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { nextDeadline } from "@/lib/recruitment";
 import { useNow } from "@/components/ui/useNow";
 import type { ClubSummary } from "@/lib/types";
-import { ClubAvatar, MatchMeter, RecruitmentStatusBadge, WhyLine } from "./ClubBits";
-import { SaveButton, TrackButton } from "./ClubActions";
+import { ClubAvatar, RecruitmentStatusBadge, WhyLine } from "./ClubBits";
+import { TrackButton } from "./ClubActions";
 
 export function clubHref(slug: string, from?: string) {
   return from ? `/clubs/${slug}?from=${encodeURIComponent(from)}` : `/clubs/${slug}`;
@@ -70,7 +70,6 @@ export function ClubRow({
           <p className="meta truncate text-ink-3">{club.category}</p>
         </div>
         <div className="relative z-10 flex items-center gap-1 md:hidden">
-          <SaveButton club={club} size="sm" />
           {menuItems && <RowMenu items={menuItems} name={club.name} />}
         </div>
       </div>
@@ -84,7 +83,6 @@ export function ClubRow({
       </div>
       <div className="relative z-10 hidden items-center justify-end gap-1 md:flex">
         {extra}
-        <SaveButton club={club} size="sm" />
         <TrackButton club={club} />
         {menuItems && <RowMenu items={menuItems} name={club.name} />}
       </div>
@@ -107,7 +105,7 @@ function RowMenu({ items, name }: { items: MenuItem[]; name: string }) {
 }
 
 /** Grid card (Explore grid, welcome screen, For You "Recommended"). Fixed 196px. */
-export function ClubCard({ club, reasons, tier, from, animateMeter }: { club: ClubSummary; reasons?: string[]; tier?: number; from?: string; animateMeter?: boolean }) {
+export function ClubCard({ club, reasons, from }: { club: ClubSummary; reasons?: string[]; tier?: number; from?: string; animateMeter?: boolean }) {
   return (
     <div className="group relative flex h-[196px] flex-col rounded-md border border-rule bg-surface p-4 transition-[border-color,transform] duration-[var(--dur-fast)] hover:-translate-y-px hover:border-ink-3">
       <div className="flex items-start gap-3">
@@ -115,9 +113,6 @@ export function ClubCard({ club, reasons, tier, from, animateMeter }: { club: Cl
         <Link href={clubHref(club.slug, from)} className="line-clamp-2 min-w-0 flex-1 text-[15px] font-bold leading-[22px] text-ink after:absolute after:inset-0 after:rounded-md">
           {club.name}
         </Link>
-        <span className="relative z-10 -mr-1.5 -mt-1">
-          <SaveButton club={club} />
-        </span>
       </div>
       <p className="eyebrow mt-3 text-ink-3">
         {club.category}
@@ -132,14 +127,13 @@ export function ClubCard({ club, reasons, tier, from, animateMeter }: { club: Cl
       </div>
       <div className="mt-auto flex items-center justify-between gap-2">
         <RecruitmentStatusBadge cycles={club.cycles} />
-        {tier ? <MatchMeter tier={tier} animate={animateMeter} /> : null}
       </div>
     </div>
   );
 }
 
 /** For You feed row (96px). */
-export function FeedItem({ club, reasons, tier, animateMeter, onDismiss }: { club: ClubSummary; reasons: string[]; tier: number; animateMeter?: boolean; onDismiss: () => void }) {
+export function FeedItem({ club, reasons, onDismiss }: { club: ClubSummary; reasons: string[]; tier: number; animateMeter?: boolean; onDismiss: () => void }) {
   return (
     <div data-club-id={club.id} className="group relative flex gap-3 px-4 py-4 hover:bg-surface-hover md:h-24 md:items-center md:py-0">
       <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={48} />
@@ -151,15 +145,12 @@ export function FeedItem({ club, reasons, tier, animateMeter, onDismiss }: { clu
         <WhyLine reasons={reasons} />
         <div className="mt-2 flex flex-wrap items-center gap-3 md:hidden">
           <RecruitmentStatusBadge cycles={club.cycles} />
-          <MatchMeter tier={tier} animate={animateMeter} />
         </div>
       </div>
       <div className="hidden shrink-0 flex-col items-end gap-2 md:flex">
         <RecruitmentStatusBadge cycles={club.cycles} />
-        <MatchMeter tier={tier} animate={animateMeter} />
       </div>
       <div className="relative z-10 flex shrink-0 items-start gap-1 md:items-center">
-        <SaveButton club={club} size="sm" />
         <span className="hidden md:inline-flex">
           <TrackButton club={club} />
         </span>

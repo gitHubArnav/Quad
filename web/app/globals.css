@@ -784,3 +784,8 @@ body:has(.landing-wrap) > div > footer a { color: var(--ink-3); text-decoration:
 }
 @media (prefers-reduced-motion: reduce) { .landing-demo-screen { animation: none; } }
 
+
+/* Keep each calendar marker beside its label. */
+.landing-calendar-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.landing-calendar-legend span { display: inline-flex; align-items: center; gap: 4px; padding-left: 0; }
+.landing-calendar-legend span::before { position: static; flex: 0 0 6px; }

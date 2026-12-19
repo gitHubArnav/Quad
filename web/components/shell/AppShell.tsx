@@ -141,7 +141,7 @@ export function AppShell({
         return;
       }
       if (gPending && Date.now() - gPending < 1200) {
-        const dest: Record<string, string> = { f: "/for-you", e: "/explore", s: "/saved", t: "/tracker", c: "/calendar" };
+        const dest: Record<string, string> = { f: "/for-you", e: "/explore", t: "/tracker", c: "/calendar" };
         gPending = 0;
         if (dest[e.key]) {
           e.preventDefault();
@@ -149,9 +149,9 @@ export function AppShell({
           return;
         }
       }
-      if (e.key === "s" || e.key === "t") {
+      if (e.key === "t") {
         const scope = (t.closest("[data-club-id]") as HTMLElement | null) ?? document.querySelector<HTMLElement>("[data-club-page]");
-        const btn = scope?.querySelector<HTMLElement>(`[data-shortcut="${e.key === "s" ? "save" : "track"}"]`);
+        const btn = scope?.querySelector<HTMLElement>(`[data-shortcut="track"]`);
         if (btn) {
           e.preventDefault();
           btn.click();

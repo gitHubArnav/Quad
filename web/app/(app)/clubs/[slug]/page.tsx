@@ -36,7 +36,6 @@ async function ClubContent({ params }: { params: Promise<{ slug: string }> }) {
     notFound();
   }
   const [index, viewer] = await Promise.all([getClubIndex(), getViewer()]);
-  const summary = index.ok ? index.clubs.find((c) => c.id === data.club.id) : undefined;
   const similar = index.ok ? similarClubs(index.clubs, data.club.id, data.club.category, data.club.tags) : [];
   let entry = null;
   let included: string[] = [];
@@ -54,7 +53,6 @@ async function ClubContent({ params }: { params: Promise<{ slug: string }> }) {
       club={data.club}
       cycles={data.cycles}
       events={data.events}
-      saveCount={summary?.saveCount ?? 0}
       similar={similar}
       entry={entry}
       included={included}

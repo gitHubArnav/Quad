@@ -20,7 +20,7 @@ import { addClubEventToCalendar, hideAutoEvent, removeClubEventFromCalendar } fr
 import { logClubView } from "@/app/(app)/actions/clubs";
 import { BreadcrumbLabel } from "@/components/shell/AppShell";
 import { ClubAvatar, RecruitmentStatusBadge, SectionHeader } from "@/components/quad/ClubBits";
-import { SaveButton, TrackButton } from "@/components/quad/ClubActions";
+import { TrackButton } from "@/components/quad/ClubActions";
 import { ClubRow } from "@/components/quad/ClubRow";
 import { EventRow } from "@/components/quad/EventRow";
 import { Timeline, type TimelineStage } from "@/components/quad/Timeline";
@@ -112,7 +112,6 @@ export function ClubDetail({
   club,
   cycles,
   events,
-  saveCount,
   similar,
   entry,
   included,
@@ -124,7 +123,6 @@ export function ClubDetail({
   club: Club;
   cycles: RecruitmentCycle[];
   events: ClubEvent[];
-  saveCount: number;
   similar: ClubSummary[];
   entry: TrackerEntry | null;
   included: string[];
@@ -309,14 +307,6 @@ export function ClubDetail({
         <div className="rounded-md border border-dashed border-rule-strong p-5">
           <h3 className="h3">Recruitment not listed yet</h3>
           <p className="mt-1 text-[14px] leading-5 text-ink-3">Recruitment dates have not been posted here yet.</p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            {!state.saved.has(club.id) && (
-              <span className="flex items-center gap-1 text-[14px] text-ink-3">
-                Save this club to see dates when they&apos;re added.
-                <SaveButton club={summary} size="sm" />
-              </span>
-            )}
-          </div>
         </div>
       )}
     </section>
@@ -428,7 +418,7 @@ export function ClubDetail({
         <SectionHeader id="sec-similar" title="Similar clubs" />
         <div className="ledger">
           {similar.map((c) => (
-            <ClubRow key={c.id} club={c} compact from="Explore" extra={<SaveButton club={c} size="sm" />} />
+            <ClubRow key={c.id} club={c} compact from="Explore" />
           ))}
         </div>
       </section>
@@ -502,7 +492,6 @@ export function ClubDetail({
           ? `Source: UCLA student organization directory. Last updated ${formatLongDate(club.updatedAt)}.`
           : "Added by Quad. Not yet matched to the UCLA directory."}
       </p>
-      {saveCount > 0 && <p className="meta mt-1 text-ink-3">Saved by {saveCount} Quad {saveCount === 1 ? "student" : "students"}</p>}
     </aside>
   );
 
@@ -537,7 +526,6 @@ export function ClubDetail({
           <div className="flex items-center gap-2">
             {primaryAction}
             {signedIn && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "md")}>Apply on Quad</Link>}
-            <SaveButton club={summary} />
             <Button variant="ghost" size="md" icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={share}>
               Share
             </Button>
@@ -592,7 +580,6 @@ export function ClubDetail({
 
       {/* Mobile sticky action bar above the tab bar */}
       <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 border-t border-rule bg-surface px-4 py-2 md:hidden">
-        <SaveButton club={summary} />
         {signedIn && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "sm")}>Apply</Link>}
         <div className="flex-1 [&>*]:w-full [&_a]:w-full [&_button]:w-full">{primaryAction}</div>
         <Button variant="ghost" size="md" aria-label="Share" onClick={share} icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} />

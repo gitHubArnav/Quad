@@ -1,9 +1,8 @@
 "use client";
-import { Bookmark, X } from "lucide-react";
+import { Archive, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { addClubEventToCalendar } from "@/app/(app)/actions/calendar";
-import { SaveButton } from "@/components/quad/ClubActions";
 import { ClubRow } from "@/components/quad/ClubRow";
 import { PageHeader } from "@/components/quad/PageHeader";
 import { useUserState } from "@/components/quad/UserState";
@@ -152,9 +151,9 @@ export function SavedView({ clubs, savedAt, loadError }: { clubs: ClubSummary[];
       {saved.length === 0 ? (
         <div className="ledger">
           <EmptyState
-            icon={Bookmark}
+            icon={Archive}
             title="No saved clubs"
-            line="Tap the bookmark on any club to keep it here."
+            line="There are no saved clubs in this account."
             actions={
               <>
                 <ButtonLink href="/explore" variant="primary">

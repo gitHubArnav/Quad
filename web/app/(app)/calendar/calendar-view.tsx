@@ -747,7 +747,7 @@ function Agenda({ anchor, byDay, onOpen }: { anchor: string; byDay: Map<string, 
         <EmptyState
           icon={CalendarDays}
           title="No events in the next 60 days."
-          line="Save clubs to see their dates here."
+          line="Track clubs to see their dates here."
           actions={
             <Link href="/explore" className="inline-flex h-9 items-center rounded-sm bg-blue-600 px-3.5 text-[14px] font-medium text-white shadow-primary hover:bg-blue-700">
               Explore clubs
