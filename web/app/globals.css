@@ -635,6 +635,11 @@ body:has(.landing-wrap) > div > header > div > a:first-child { color: var(--ink)
 body:has(.landing-wrap) > div > header nav { display: flex; align-items: center; gap: 16px; margin-left: auto; }
 body:has(.landing-wrap) > div > header nav a { color: var(--ink-2); font-size: 14px; font-weight: 500; text-decoration: none; }
 body:has(.landing-wrap) > div > header nav a.public-sign-in { display: inline-flex; height: 38px; min-height: 38px; box-sizing: border-box; align-items: center; justify-content: center; border: 1px solid var(--rule-strong); border-radius: 5px; padding: 0 13px; line-height: 1; color: var(--ink); }
+.landing-club-section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; width: min(100% - 48px, 1200px); margin: 48px auto; padding: 32px 0; border-top: 1px solid var(--rule); }
+.landing-club-section > div { min-width: 0; flex: 1 1 280px; }
+.landing-club-section h2 { margin: 8px 0; font-size: clamp(26px, 3vw, 42px); line-height: 1.15; letter-spacing: -.04em; color: var(--ink); }
+.landing-club-section p:not(.landing-kicker) { margin: 0; color: var(--ink-2); line-height: 1.5; }
+.landing-club-section > a { flex-shrink: 0; }
 body:has(.landing-wrap) > div > header picture { display: inline-flex; }
 body:has(.landing-wrap) .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
 body:has(.landing-wrap) > div > footer { border-top: 1px solid var(--rule); }
