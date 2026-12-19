@@ -789,3 +789,10 @@ body:has(.landing-wrap) > div > footer a { color: var(--ink-3); text-decoration:
 .landing-calendar-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .landing-calendar-legend span { display: inline-flex; align-items: center; gap: 4px; padding-left: 0; }
 .landing-calendar-legend span::before { position: static; flex: 0 0 6px; }
+.landing-demo-screen .landing-demo-dark { display: none; }
+:root[data-theme="dark"] .landing-demo-screen .landing-demo-light { display: none; }
+:root[data-theme="dark"] .landing-demo-screen .landing-demo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .landing-demo-screen .landing-demo-light { display: none; }
+  :root[data-theme="system"] .landing-demo-screen .landing-demo-dark { display: block; }
+}
