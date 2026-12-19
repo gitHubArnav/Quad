@@ -1,5 +1,6 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { UclaMark } from "@/components/brand/QuadMark";
 import { Button } from "@/components/ui/Button";
@@ -12,7 +13,7 @@ function safeNext(next: string | null): string | null {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : null;
 }
 
-export function LoginForm({ configured }: { configured: boolean }) {
+export function LoginForm({ configured, mode = "signin" }: { configured: boolean; mode?: "signin" | "register" }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
@@ -99,8 +100,9 @@ export function LoginForm({ configured }: { configured: boolean }) {
       {stage === "email" ? (
         <form key="email" className="anim-fade" onSubmit={submitEmail} noValidate>
           <h1 className="display-s" tabIndex={-1}>
-            Sign in
+            {mode === "register" ? "Create account" : "Sign in"}
           </h1>
+          {mode === "register" && <p className="mt-2 text-[14px] leading-5 text-ink-2">Enter your email to create your account. After verification, you’ll set up your profile.</p>}
           <Field label="Email" error={error} className="mt-6">
             {({ id, describedBy }) => (
               <Input
@@ -121,8 +123,14 @@ export function LoginForm({ configured }: { configured: boolean }) {
             )}
           </Field>
           <Button type="submit" variant="primary" size="lg" className="mt-5 w-full" loading={busy}>
-            Send sign-in email
+            {mode === "register" ? "Send verification email" : "Send sign-in email"}
           </Button>
+          <p className="mt-4 text-[14px] text-ink-3">
+            {mode === "register" ? "Already have an account? " : "New to Quad? "}
+            <Link className="font-semibold text-ink underline underline-offset-4" href={mode === "register" ? "/login" : "/register"}>
+              {mode === "register" ? "Sign in" : "Create account"}
+            </Link>
+          </p>
           <p className="mt-6 flex items-center gap-1.5 border-t border-rule pt-4 text-[14px] text-ink-3">
             Built for <UclaMark height={14} /> students
           </p>
