@@ -62,23 +62,7 @@ export default async function ApplicantPortalPage() {
     <PageContainer wide>
       <PageHeader title="Applicant Portal" />
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-8">
-        <aside className="lg:sticky lg:top-4 lg:self-start">
-          <div className="rounded-md border border-rule bg-surface p-3">
-            <p className="eyebrow px-2 py-1">APPLICATION MENU</p>
-            <nav aria-label="Application sections" className="mt-1 flex gap-1 overflow-x-auto lg:flex-col">
-              {[
-                ["portal-overview", "Overview"],
-                ["tracked-clubs", "Tracked clubs"],
-                ["my-applications", "My applications"],
-              ].map(([id, label]) => (
-                <a key={id} href={`#${id}`} className="shrink-0 rounded-sm px-2 py-2 text-[14px] font-medium text-ink-2 hover:bg-hover-tint hover:text-ink">{label}</a>
-              ))}
-            </nav>
-          </div>
-        </aside>
-
-        <div className="min-w-0">
+      <div className="mt-8 min-w-0">
       <div id="portal-overview" className="mx-auto max-w-3xl scroll-mt-4">
         <ApplicationOverview drafts={drafts} submitted={submitted} />
       </div>
@@ -147,7 +131,6 @@ export default async function ApplicantPortalPage() {
           <p className="mt-4 rounded-md border border-rule bg-surface p-5 text-[14px] text-ink-3">Your applications will appear here.</p>
         )}
       </section>
-        </div>
       </div>
     </PageContainer>
   );

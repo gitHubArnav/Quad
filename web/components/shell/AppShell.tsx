@@ -32,6 +32,7 @@ import { useUserState } from "@/components/quad/UserState";
 import { CommandPalette } from "./CommandPalette";
 import { HelpDialog } from "./HelpDialog";
 import type { PaletteClub } from "./ClubIndex";
+import { ClubWorkspace } from "@/components/club/ClubWorkspace";
 
 export type ShellCounts = { saved: number; tracker: number; upcoming48h: number; overdueReminder: boolean };
 export type SyncInfo = { connected: boolean; status: "active" | "error" | "revoked" | null; lastSyncedAt: string | null };
@@ -163,6 +164,10 @@ export function AppShell({
   }, [openPalette, router]);
 
   const hideTabBar = path.startsWith("/onboarding");
+
+  if (path === "/club" || path.startsWith("/club/")) {
+    return <ClubWorkspace email={user.email}>{children}</ClubWorkspace>;
+  }
 
   return (
     <ShellCtx.Provider value={api}>
