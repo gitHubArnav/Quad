@@ -10,6 +10,7 @@ import type { ClubSummary } from "@/lib/types";
 const { saveClubApplication } = vi.hoisted(() => ({ saveClubApplication: vi.fn() }));
 vi.mock("@/app/(app)/actions/applications", () => ({ saveClubApplication }));
 import { ApplicationForm } from "@/app/(app)/clubs/[slug]/apply/application-form";
+import { answerToPlainText, countRequiredAnswers, countWords, sanitizeAnswerHtml } from "@/lib/application-progress";
 
 const club = {
   id: "club-1", slug: "sample-club", name: "Sample Club", category: "Technology", tags: [], majors: [],
@@ -97,31 +98,69 @@ describe("Quad interaction controls", () => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps answers after failure, blocks duplicate submission, and allows retry", async () => {
+  it("handles rapid typing, preserves formatted HTML, and strips tags when counting words", () => {
+    const view = mount(React.createElement(ApplicationForm, {
+      club,
+      prompts: [{ id: "p1", prompt: "Why this club?", required: true, maxWords: 3 }],
+      initialAnswers: { p1: '<b onclick="alert(1)">Hello</b><script>alert(1)</script>' },
+      resumeName: null,
+    }));
+    const editor = view.container.querySelector<HTMLElement>('[contenteditable="true"]')!;
+    const hidden = view.container.querySelector<HTMLInputElement>('input[name="answer:p1"]')!;
+    expect(editor.innerHTML).toBe("<b>Hello</b>");
+
+    for (const next of ["<b>Hello</b> ", "<b>Hello</b> world", "<b>Hello</b> world&nbsp;<b>again</b>", "<b>Hello</b> world<br>again"]) {
+      act(() => {
+        editor.innerHTML = next;
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
+
+    expect(editor.innerHTML).toBe("<b>Hello</b> world<br>again");
+    expect(hidden.value).toBe("<b>Hello</b> world<br>again");
+    expect(view.container.textContent).toContain("3 / 3 words");
+    expect(view.container.textContent).not.toContain("Over the limit");
+    expect(countWords("un<b>believ</b>able")).toBe(1);
+    expect(countWords("<b><br></b>")).toBe(0);
+    expect(answerToPlainText("<div>Hello</div><div>world&nbsp;!</div>")).toBe("Hello world !");
+    expect(countRequiredAnswers([{ id: "p1", required: true, maxWords: 2 }], { p1: "<b><br></b>" })).toEqual({ required: 1, completed: 0 });
+    expect(countRequiredAnswers([{ id: "p1", required: true, maxWords: 2 }], { p1: "<b>one</b> <i>two</i>" })).toEqual({ required: 1, completed: 1 });
+    expect(sanitizeAnswerHtml('<img src=x onerror=alert(1)><p class="x">Hi</p>')).toBe("<p>Hi</p>");
+
+    act(() => {
+      editor.innerHTML = "<b>One</b> two three four";
+      editor.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(view.container.textContent).toContain("4 / 3 words · Over the limit");
+    expect(button(view.container, "Save draft").disabled).toBe(true);
+    view.unmount();
+  });
+
+  it("keeps answers after failure, blocks duplicate saves, and allows retry", async () => {
     let finish: ((value: unknown) => void) | undefined;
     saveClubApplication.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
     const view = mount(React.createElement(ApplicationForm, { club, prompts: [{ id: "p1", prompt: "Why this club?", required: false, maxWords: null }], initialAnswers: {}, resumeName: null }));
-    const answer = view.container.querySelector("textarea")!;
+    const answer = view.container.querySelector<HTMLElement>('[contenteditable="true"]')!;
     act(() => {
-      answer.value = "I want to build with this team.";
+      answer.innerHTML = "I want to build with this team.";
       answer.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    const submit = button(view.container, "Submit application");
-    click(submit);
+    const saveDraft = button(view.container, "Save draft");
+    click(saveDraft);
     expect(saveClubApplication).toHaveBeenCalledOnce();
-    expect(button(view.container, /Submitting/).disabled).toBe(true);
-    click(button(view.container, /Submitting/));
+    expect(button(view.container, /Saving/).disabled).toBe(true);
+    click(button(view.container, /Saving/));
     expect(saveClubApplication).toHaveBeenCalledOnce();
 
     await act(async () => { finish?.({ ok: false, error: "Service unavailable. Try again." }); });
     expect(view.container.querySelector('[role="alert"]')?.textContent).toContain("Service unavailable");
-    expect(answer.value).toBe("I want to build with this team.");
+    expect(answer.innerHTML).toBe("I want to build with this team.");
 
     saveClubApplication.mockResolvedValueOnce({ ok: true, data: { status: "submitted", saved: true } });
-    click(button(view.container, "Submit application"));
+    click(view.container.querySelector<HTMLButtonElement>('button[type="submit"][value="submit"]')!);
     await flush();
     expect(view.container.querySelector('[role="status"]')?.textContent).toContain("Application submitted.");
-    expect(button(view.container, "Submitted").disabled).toBe(true);
+    expect(button(view.container, /Submitted/).disabled).toBe(true);
     expect(saveClubApplication).toHaveBeenCalledTimes(2);
     view.unmount();
   });

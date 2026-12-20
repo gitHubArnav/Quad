@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { revalidatePath } from "next/cache";
 import { fail, ok, requireUser } from "@/lib/actions";
+import { answerToPlainText, countWords, sanitizeAnswerHtml } from "@/lib/application-progress";
 import type { ActionResult } from "@/lib/types";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
@@ -36,11 +37,12 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
 
   const answers = prompts.map((prompt) => ({
     prompt,
-    answer: String(formData.get(`answer:${prompt.id}`) ?? "").trim(),
+    answer: sanitizeAnswerHtml(String(formData.get(`answer:${prompt.id}`) ?? "").trim()),
   }));
   for (const { prompt, answer } of answers) {
-    const count = answer ? answer.split(/\s+/).length : 0;
-    if (intent === "submitted" && prompt.required && !answer) return fail(`Please answer: ${prompt.prompt}`);
+    const plain = answerToPlainText(answer);
+    const count = countWords(answer);
+    if (intent === "submitted" && prompt.required && !plain) return fail(`Please answer: ${prompt.prompt}`);
     if (prompt.max_words && count > prompt.max_words) return fail(`Keep each answer within ${prompt.max_words} words.`);
   }
 
@@ -79,7 +81,7 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
     .delete()
     .eq("application_id", applicationId);
   if (clearAnswersError) return fail(clearAnswersError.message);
-  const answerRows = answers.filter(({ answer }) => answer).map(({ prompt, answer }) => ({
+  const answerRows = answers.filter(({ answer }) => answerToPlainText(answer)).map(({ prompt, answer }) => ({
     application_id: applicationId,
     prompt_id: prompt.id,
     answer,
