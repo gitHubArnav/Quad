@@ -8,8 +8,8 @@ import { ApplicationProgress } from "@/components/applications/ApplicationProgre
 import { countRequiredAnswers } from "@/lib/application-progress";
 import { createClient } from "@/lib/supabase/server";
 import { getClubIndex } from "@/lib/data/clubs";
-import { WithdrawApplicationForm } from "./withdraw-application-form";
 import { RemoveDraftApplicationForm } from "./remove-draft-application-form";
+import { WithdrawApplicationForm } from "./withdraw-application-form";
 
 export const metadata: Metadata = { title: "Applicant Portal" };
 
@@ -63,8 +63,15 @@ export default async function ApplicantPortalPage() {
     if (!appByClub.has(application.club_id)) appByClub.set(application.club_id, application);
   }
   const drafts = applications.filter((application) => application.status === "draft").length;
-  const submitted = applications.filter((application) => application.status === "submitted").length;
-  const inProgressClubs = trackedClubs.filter((tracked) => appByClub.get(tracked.club_id)?.status !== "submitted");
+  const submittedApplications = applications.filter((application) => application.status === "submitted");
+  const inProgressClubIds = new Set(
+    trackedClubs
+      .filter((tracked) => appByClub.get(tracked.club_id)?.status !== "submitted")
+      .map((tracked) => tracked.club_id),
+  );
+  for (const application of applications) {
+    if (application.status === "draft") inProgressClubIds.add(application.club_id);
+  }
 
   return (
     <PageContainer wide>
@@ -72,71 +79,63 @@ export default async function ApplicantPortalPage() {
 
       <div className="mt-8 min-w-0">
       <div id="portal-overview" className="mx-auto max-w-3xl scroll-mt-4">
-        <ApplicationOverview drafts={drafts} submitted={submitted} />
+        <ApplicationOverview drafts={drafts} submitted={submittedApplications.length} />
       </div>
 
       <section id="tracked-clubs" className="mt-10 scroll-mt-20">
         <h2 className="h2">In progress</h2>
-        {inProgressClubs.length ? (
+        {inProgressClubIds.size ? (
           <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {inProgressClubs.map((tracked) => {
-              const club = clubsById.get(tracked.club_id);
+            {[...inProgressClubIds].map((clubId) => {
+              const club = clubsById.get(clubId);
               if (!club) return null;
-              const application = appByClub.get(tracked.club_id);
-              const hasForm = (promptCounts.get(tracked.club_id) ?? 0) > 0;
+              const application = appByClub.get(clubId);
+              const hasForm = (promptCounts.get(clubId) ?? 0) > 0;
               const statusText = application ? "Draft in progress" : "Not submitted";
-              const progress = application ? countRequiredAnswers(promptsByClub.get(tracked.club_id) ?? [], answersByApplication.get(application.id) ?? {}) : null;
+              const progress = application ? countRequiredAnswers(promptsByClub.get(clubId) ?? [], answersByApplication.get(application.id) ?? {}) : null;
               const href = hasForm ? `/clubs/${club.slug}/apply` : `/clubs/${club.slug}`;
               const actionText = hasForm ? (application ? "Continue application" : "Start application") : "View club";
               return (
-                <article key={tracked.club_id} className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-rule bg-surface p-5">
+                <article key={clubId} className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-rule bg-surface p-5">
                   <div className="min-w-0"><p className="eyebrow">{club.category}</p><h3 className="mt-1 truncate text-[17px] font-semibold text-ink">{club.name}</h3><p className="meta mt-1 text-ink-3">{statusText}</p></div>
                   {progress && <ApplicationProgress {...progress} submitted={false} className="w-full p-3" />}
-                  <ButtonLink href={href} variant="primary">{actionText}</ButtonLink>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <ButtonLink href={href} variant="primary">{actionText}</ButtonLink>
+                    {application?.status === "draft" && <RemoveDraftApplicationForm applicationId={application.id} clubName={club.name} />}
+                  </div>
                   {!hasForm && <p className="w-full text-[13px] text-ink-3">This club hasn’t published application questions in Quad yet.</p>}
                 </article>
               );
             })}
           </div>
-        ) : trackedClubs.length ? (
-          <div className="mt-4 rounded-md border border-rule bg-surface p-6">
-            <h3 className="text-[17px] font-semibold text-ink">Nothing in progress</h3>
-            <p className="mt-1 text-[14px] leading-6 text-ink-3">Your submitted applications are listed under My applications.</p>
-          </div>
         ) : (
           <div className="mt-4 rounded-md border border-rule bg-surface p-6">
-            <h3 className="text-[17px] font-semibold text-ink">No tracked clubs yet</h3>
-            <p className="mt-1 text-[14px] leading-6 text-ink-3">Track clubs in Explore to see their applications here.</p>
-            <ButtonLink href="/explore" variant="secondary" className="mt-4">Explore clubs</ButtonLink>
+            <p className="text-[14px] leading-6 text-ink-3">No club applications in progress.</p>
           </div>
         )}
       </section>
 
       <section id="my-applications" className="mt-10 scroll-mt-20">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><p className="eyebrow">YOUR WORKSPACE</p><h2 className="h2 mt-1">My applications</h2></div>
+          <div><p className="eyebrow">YOUR WORKSPACE</p><h2 className="h2 mt-1">My submissions</h2></div>
           <Link href="/tracker" className="text-[14px] font-medium text-blue-700 hover:underline">Open application tracker</Link>
         </div>
-        {applications.length ? (
+        {submittedApplications.length ? (
           <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {applications.map((application) => {
+            {submittedApplications.map((application) => {
               const club = clubsById.get(application.club_id);
               if (!club) return null;
-              const isSubmitted = application.status === "submitted";
-              const progress = countRequiredAnswers(promptsByClub.get(application.club_id) ?? [], answersByApplication.get(application.id) ?? {});
               return (
                 <article key={application.id} className="flex flex-col justify-between gap-4 rounded-md border border-rule bg-surface p-5">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0"><p className="eyebrow">{club.category}</p><h3 className="mt-1 truncate text-[18px] font-semibold text-ink">{club.name}</h3><p className="meta mt-1 text-ink-3">{promptCounts.get(club.id) ?? 0} essay prompts</p></div>
-                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${isSubmitted ? "bg-green-50 text-green-800" : "bg-blue-50 text-blue-800"}`}>{isSubmitted ? decisionLabel(application.review_status) : "Draft"}</span>
+                    <span className="shrink-0 rounded-full bg-green-50 px-2.5 py-1 text-[12px] font-semibold text-green-800">{decisionLabel(application.review_status)}</span>
                   </div>
-                  {!isSubmitted && <ApplicationProgress {...progress} submitted={false} className="p-3" />}
                   <div className="mt-5 flex items-center justify-between gap-3">
-                    <p className="meta text-ink-3">{application.review_status === "withdrawn" ? "You withdrew this application." : isSubmitted ? "The club’s latest decision is reflected in your tracker." : "Pick up where you left off."}</p>
+                    <p className="meta text-ink-3">{application.review_status === "withdrawn" ? "You withdrew this application." : "The club’s latest decision is reflected in your tracker."}</p>
                     <div className="flex flex-wrap items-center justify-end gap-3">
-                      <Link href={`/clubs/${club.slug}/apply`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">{isSubmitted ? "View" : "Continue"}{!isSubmitted && <span aria-hidden="true"> →</span>}</Link>
-                      {isSubmitted && application.review_status === "applied" && (deadlinesByClub.get(application.club_id) ?? 0) > Date.now() && <WithdrawApplicationForm applicationId={application.id} />}
-                      {!isSubmitted && <RemoveDraftApplicationForm applicationId={application.id} clubName={club.name} />}
+                      <Link href={`/clubs/${club.slug}/apply`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">View</Link>
+                      {application.review_status === "applied" && (deadlinesByClub.get(application.club_id) ?? 0) > Date.now() && <WithdrawApplicationForm applicationId={application.id} />}
                     </div>
                   </div>
                 </article>
@@ -144,7 +143,7 @@ export default async function ApplicantPortalPage() {
             })}
           </div>
         ) : (
-          <p className="mt-4 rounded-md border border-rule bg-surface p-5 text-[14px] text-ink-3">Your applications will appear here.</p>
+          <p className="mt-4 rounded-md border border-rule bg-surface p-5 text-[14px] text-ink-3">No submissions yet.</p>
         )}
       </section>
       </div>
