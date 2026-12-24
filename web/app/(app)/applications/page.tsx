@@ -8,7 +8,7 @@ import { ApplicationProgress } from "@/components/applications/ApplicationProgre
 import { countRequiredAnswers } from "@/lib/application-progress";
 import { createClient } from "@/lib/supabase/server";
 import { getClubIndex } from "@/lib/data/clubs";
-import { withdrawClubApplication } from "@/app/(app)/actions/applications";
+import { WithdrawApplicationForm } from "./withdraw-application-form";
 
 export const metadata: Metadata = { title: "Applicant Portal" };
 
@@ -134,7 +134,7 @@ export default async function ApplicantPortalPage() {
                     <p className="meta text-ink-3">{application.review_status === "withdrawn" ? "You withdrew this application." : isSubmitted ? "The club’s latest decision is reflected in your tracker." : "Pick up where you left off."}</p>
                     <div className="flex flex-wrap items-center justify-end gap-3">
                       <Link href={`/clubs/${club.slug}/apply`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">{isSubmitted ? "View" : "Continue"} <span aria-hidden="true">→</span></Link>
-                      {isSubmitted && application.review_status === "applied" && (deadlinesByClub.get(application.club_id) ?? 0) > Date.now() && <form action={withdrawClubApplication}><input type="hidden" name="applicationId" value={application.id} /><button type="submit" className="text-[14px] font-medium text-danger-700 hover:underline">Withdraw application</button></form>}
+                      {isSubmitted && application.review_status === "applied" && (deadlinesByClub.get(application.club_id) ?? 0) > Date.now() && <WithdrawApplicationForm applicationId={application.id} />}
                     </div>
                   </div>
                 </article>

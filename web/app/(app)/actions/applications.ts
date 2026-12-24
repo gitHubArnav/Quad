@@ -124,27 +124,41 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
 }
 
 /** Applicants may withdraw a pending submission until the club's application deadline. */
-export async function withdrawClubApplication(formData: FormData): Promise<void> {
+export async function withdrawClubApplication(_previousState: ActionResult<{ withdrawn: boolean }>, formData: FormData): Promise<ActionResult<{ withdrawn: boolean }>> {
   const session = await requireUser();
-  if ("error" in session) return;
+  if ("error" in session) return fail(session.error);
   const applicationId = String(formData.get("applicationId") ?? "").trim();
-  if (!applicationId) return;
-  const { data: application } = await session.supabase
+  if (!applicationId) return fail("We couldn't identify this application. Refresh and try again.");
+  const { data: application, error: applicationError } = await session.supabase
     .from("club_applications")
     .select("id, club_id, status, review_status")
     .eq("id", applicationId)
     .eq("user_id", session.user.id)
     .maybeSingle();
-  if (!application || application.status !== "submitted" || application.review_status !== "applied") return;
-  const { data: club } = await session.supabase.from("clubs").select("application_deadline_at").eq("id", application.club_id).maybeSingle();
+  if (applicationError) return fail("We couldn't load this application. Refresh and try again.");
+  if (!application) return fail("This application could not be found.");
+  if (application.status !== "submitted" || application.review_status !== "applied") return fail("Only an application awaiting review can be withdrawn.");
+  const { data: club, error: clubError } = await session.supabase.from("clubs").select("application_deadline_at").eq("id", application.club_id).maybeSingle();
+  if (clubError && application.club_id !== "quad") return fail("This club's withdrawal deadline is unavailable. Contact support if you think this is an error.");
   const deadline = club?.application_deadline_at
     ? new Date(club.application_deadline_at).getTime()
     : application.club_id === "quad" ? Date.parse("2027-01-02T07:59:59.000Z") : NaN;
-  if (!Number.isFinite(deadline) || Date.now() >= deadline) return;
-  await session.supabase.from("club_applications").update({ review_status: "withdrawn" }).eq("id", application.id).eq("user_id", session.user.id);
+  if (!Number.isFinite(deadline)) return fail("This club hasn't provided a withdrawal deadline.");
+  if (Date.now() >= deadline) return fail("The withdrawal deadline has passed.");
+  const { data: updated, error: updateError } = await session.supabase
+    .from("club_applications")
+    .update({ review_status: "withdrawn" })
+    .eq("id", application.id)
+    .eq("user_id", session.user.id)
+    .eq("status", "submitted")
+    .eq("review_status", "applied")
+    .select("id")
+    .maybeSingle();
+  if (updateError || !updated) return fail("Quad couldn't withdraw this application. The deadline may have passed or the database update may still be pending.");
   revalidatePath("/applications");
   revalidatePath("/club/applications");
   refresh();
+  return ok({ withdrawn: true });
 }
 
 /** Add a club-specific prompt. Existing prompt IDs stay stable so saved answers remain attached. */
