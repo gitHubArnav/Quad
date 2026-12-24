@@ -63,6 +63,7 @@ export default async function ApplicantPortalPage() {
   }
   const drafts = applications.filter((application) => application.status === "draft").length;
   const submitted = applications.filter((application) => application.status === "submitted").length;
+  const inProgressClubs = trackedClubs.filter((tracked) => appByClub.get(tracked.club_id)?.status !== "submitted");
 
   return (
     <PageContainer wide>
@@ -75,9 +76,9 @@ export default async function ApplicantPortalPage() {
 
       <section id="tracked-clubs" className="mt-10 scroll-mt-20">
         <h2 className="h2">In progress</h2>
-        {trackedClubs.filter((tracked) => appByClub.get(tracked.club_id)?.status !== "submitted").length ? (
+        {inProgressClubs.length ? (
           <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {trackedClubs.filter((tracked) => appByClub.get(tracked.club_id)?.status !== "submitted").map((tracked) => {
+            {inProgressClubs.map((tracked) => {
               const club = clubsById.get(tracked.club_id);
               if (!club) return null;
               const application = appByClub.get(tracked.club_id);
@@ -95,6 +96,11 @@ export default async function ApplicantPortalPage() {
                 </article>
               );
             })}
+          </div>
+        ) : trackedClubs.length ? (
+          <div className="mt-4 rounded-md border border-rule bg-surface p-6">
+            <h3 className="text-[17px] font-semibold text-ink">Nothing in progress</h3>
+            <p className="mt-1 text-[14px] leading-6 text-ink-3">Your submitted applications are listed under My applications.</p>
           </div>
         ) : (
           <div className="mt-4 rounded-md border border-rule bg-surface p-6">
