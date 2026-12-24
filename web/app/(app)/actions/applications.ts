@@ -161,6 +161,51 @@ export async function withdrawClubApplication(_previousState: ActionResult<{ wit
   return ok({ withdrawn: true });
 }
 
+/** Applicants may permanently remove their own unsent draft and its private resume. */
+export async function deleteDraftClubApplication(_previousState: ActionResult<{ deleted: boolean }>, formData: FormData): Promise<ActionResult<{ deleted: boolean }>> {
+  const session = await requireUser();
+  if ("error" in session) return fail(session.error);
+  const applicationId = String(formData.get("applicationId") ?? "").trim();
+  if (!applicationId) return fail("We couldn't identify this draft. Refresh and try again.");
+
+  const { data: application, error: applicationError } = await session.supabase
+    .from("club_applications")
+    .select("id, status")
+    .eq("id", applicationId)
+    .eq("user_id", session.user.id)
+    .maybeSingle();
+  if (applicationError) return fail("We couldn't load this draft. Refresh and try again.");
+  if (!application) return fail("This draft could not be found.");
+  if (application.status !== "draft") return fail("Only drafts can be removed from the Applicant Portal.");
+
+  const { data: files, error: filesError } = await session.supabase
+    .from("club_application_files")
+    .select("storage_path")
+    .eq("application_id", application.id);
+  if (filesError) return fail("We couldn't prepare this draft for removal. Please try again.");
+  const storagePaths = (files ?? []).map((file) => String(file.storage_path)).filter(Boolean);
+
+  const { data: deleted, error: deleteError } = await session.supabase
+    .from("club_applications")
+    .delete()
+    .eq("id", application.id)
+    .eq("user_id", session.user.id)
+    .eq("status", "draft")
+    .select("id")
+    .maybeSingle();
+  if (deleteError || !deleted) return fail("We couldn't remove this draft. The database may still need its draft-removal update.");
+
+  if (storagePaths.length) {
+    const { error: storageError } = await session.supabase.storage.from("application-resumes").remove(storagePaths);
+    if (storageError) console.error("deleteDraftClubApplication: resume cleanup failed", storageError.message);
+  }
+
+  revalidatePath("/applications");
+  revalidatePath("/tracker");
+  refresh();
+  return ok({ deleted: true });
+}
+
 /** Add a club-specific prompt. Existing prompt IDs stay stable so saved answers remain attached. */
 export async function addClubApplicationPrompt(_previousState: ActionResult<null>, formData: FormData): Promise<ActionResult<null>> {
   const session = await requireUser();

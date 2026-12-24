@@ -9,6 +9,7 @@ import { countRequiredAnswers } from "@/lib/application-progress";
 import { createClient } from "@/lib/supabase/server";
 import { getClubIndex } from "@/lib/data/clubs";
 import { WithdrawApplicationForm } from "./withdraw-application-form";
+import { RemoveDraftApplicationForm } from "./remove-draft-application-form";
 
 export const metadata: Metadata = { title: "Applicant Portal" };
 
@@ -129,12 +130,13 @@ export default async function ApplicantPortalPage() {
                     <div className="min-w-0"><p className="eyebrow">{club.category}</p><h3 className="mt-1 truncate text-[18px] font-semibold text-ink">{club.name}</h3><p className="meta mt-1 text-ink-3">{promptCounts.get(club.id) ?? 0} essay prompts</p></div>
                     <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${isSubmitted ? "bg-green-50 text-green-800" : "bg-blue-50 text-blue-800"}`}>{isSubmitted ? decisionLabel(application.review_status) : "Draft"}</span>
                   </div>
-                  <ApplicationProgress {...progress} submitted={isSubmitted} className="p-3" />
+                  {!isSubmitted && <ApplicationProgress {...progress} submitted={false} className="p-3" />}
                   <div className="mt-5 flex items-center justify-between gap-3">
                     <p className="meta text-ink-3">{application.review_status === "withdrawn" ? "You withdrew this application." : isSubmitted ? "The club’s latest decision is reflected in your tracker." : "Pick up where you left off."}</p>
                     <div className="flex flex-wrap items-center justify-end gap-3">
-                      <Link href={`/clubs/${club.slug}/apply`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">{isSubmitted ? "View" : "Continue"} <span aria-hidden="true">→</span></Link>
+                      <Link href={`/clubs/${club.slug}/apply`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">{isSubmitted ? "View" : "Continue"}{!isSubmitted && <span aria-hidden="true"> →</span>}</Link>
                       {isSubmitted && application.review_status === "applied" && (deadlinesByClub.get(application.club_id) ?? 0) > Date.now() && <WithdrawApplicationForm applicationId={application.id} />}
+                      {!isSubmitted && <RemoveDraftApplicationForm applicationId={application.id} clubName={club.name} />}
                     </div>
                   </div>
                 </article>
