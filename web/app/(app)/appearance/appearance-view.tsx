@@ -31,6 +31,8 @@ function applyAppearance(value: Appearance) {
   document.body.style.colorScheme = value.theme === "system" ? "light dark" : value.theme;
 
   const dark = value.theme === "dark" || (value.theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const icon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+  if (icon) icon.href = dark ? "/brand/quad-logo-dark.png" : "/brand/quad-logo-light.png";
   const themeColors = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
   themeColors.forEach((meta, index) => {
     if (index > 0) meta.remove();

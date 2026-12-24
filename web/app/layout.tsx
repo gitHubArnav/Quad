@@ -16,10 +16,7 @@ export const metadata: Metadata = {
   description: "Your clubs in one place, with recruitment dates, your applications and a calendar that keeps itself up to date.",
   openGraph: { title: "Quad", description: "Find your people. Find your place.", siteName: "Quad", type: "website" },
   icons: {
-    icon: [
-      { url: "/brand/quad-logo-light.png", media: "(prefers-color-scheme: light)", type: "image/png" },
-      { url: "/brand/quad-logo-dark.png", media: "(prefers-color-scheme: dark)", type: "image/png" },
-    ],
+    icon: "/brand/quad-logo-light.png",
     apple: "/brand/quad-logo-light.png",
   },
 };
@@ -56,6 +53,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   var intro = document.querySelector('script[src="/quad-intro.js"]');
   if (intro) intro.dataset.theme = theme === "system" ? "auto" : theme;
   var dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  var icon = document.querySelector('link[rel~="icon"]');
+  if (icon) icon.href = dark ? "/brand/quad-logo-dark.png" : "/brand/quad-logo-light.png";
   var meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) { meta = document.createElement("meta"); meta.name = "theme-color"; document.head.appendChild(meta); }
   meta.content = dark ? "#111827" : "#F4F2EC";

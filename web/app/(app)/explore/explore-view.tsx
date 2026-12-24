@@ -169,7 +169,7 @@ export function ExploreView({
       />
 
       <div ref={stickySentinel} aria-hidden="true" />
-      <div className={cn("sticky top-14 z-10 -mx-4 bg-paper px-4 pb-3 pt-1 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10", stuck && "border-b border-rule")}>
+      <div className={cn("sticky top-14 z-20 -mx-4 bg-paper px-4 pb-3 pt-1 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10", stuck && "border-b border-rule")}>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[200px] max-w-[480px] flex-1">
             <Search size={16} strokeWidth={1.75} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden="true" />
