@@ -205,7 +205,7 @@ export function ExploreView({
               align="end"
               className="w-[360px]"
               trigger={(p) => (
-                <Button {...p} variant="secondary" icon={<SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />}>
+                <Button {...p} variant="secondary" className="explore-filter-trigger" icon={<SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />}>
                   {nActive ? `Filters · ${nActive}` : "Filters"}
                 </Button>
               )}
@@ -231,7 +231,7 @@ export function ExploreView({
               )}
             </Popover>
           </span>
-          <Button className="md:hidden" variant="secondary" icon={<SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setSheetOpen(true)}>
+          <Button className="explore-filter-trigger md:hidden" variant="secondary" icon={<SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setSheetOpen(true)}>
             {nActive ? `Filters · ${nActive}` : "Filters"}
           </Button>
           <label className="relative inline-flex items-center">

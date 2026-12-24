@@ -862,6 +862,12 @@ body:has(.landing-wrap) > div > footer a { color: var(--ink-3); text-decoration:
 [data-quad-page="explore"] .ledger > [role="presentation"] {
   box-shadow: inset 0 1px 0 var(--depth-glint), 0 2px 4px var(--depth-shadow);
 }
+[data-quad-page="explore"] .explore-filter-trigger,
+[data-quad-page="explore"] .explore-filter-trigger:not(:disabled):hover,
+[data-quad-page="explore"] .explore-filter-trigger:not(:disabled):active {
+  box-shadow: none;
+  transform: none;
+}
 :is([data-quad-page="explore"], [data-quad-page="saved"]) [data-club-id]:hover {
   background-color: var(--surface-hover);
 }
