@@ -6,7 +6,7 @@ import { trackClub, untrackClub } from "@/app/(app)/actions/tracker";
 import { useToast } from "@/components/ui/Toast";
 import type { ClubSummary, Pipeline, TrackerStatus } from "@/lib/types";
 
-export type TrackedInfo = { entryId: string; status: TrackerStatus; pipeline: Pipeline; resultOutcome: string | null };
+export type TrackedInfo = { entryId: string; status: TrackerStatus; pipeline: Pipeline; resultOutcome: string | null; applicationSubmitted: boolean };
 
 export type UserStateValue = {
   signedIn: boolean;
@@ -50,7 +50,7 @@ function reducer(state: State, a: Action): State {
   }
   if (a.type === "track") {
     saved.add(a.id);
-    if (!tracked.has(a.id)) tracked.set(a.id, { entryId: "pending", status: "interested", pipeline: "application", resultOutcome: null });
+    if (!tracked.has(a.id)) tracked.set(a.id, { entryId: "pending", status: "interested", pipeline: "application", resultOutcome: null, applicationSubmitted: false });
   }
   if (a.type === "untrack") tracked.delete(a.id);
   if (a.type === "dismiss") dismissed.add(a.id);
@@ -154,6 +154,10 @@ export function UserStateProvider({
   const untrack = useCallback<UserStateValue["untrack"]>((club) => {
     const entry = state.tracked.get(club.id);
     if (!entry || entry.entryId === "pending") return;
+    if (entry.applicationSubmitted) {
+      toast({ message: "Submitted applications stay in your tracker; the club controls stage updates.", tone: "error" });
+      return;
+    }
     run({ type: "untrack", id: club.id }, () => untrackClub(entry.entryId), `Couldn't stop tracking ${club.name}. Try again.`, () => {
       toast({ message: `Stopped tracking ${club.name}` });
       router.refresh();

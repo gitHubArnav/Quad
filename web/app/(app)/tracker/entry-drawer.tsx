@@ -76,18 +76,18 @@ export function EntryDrawer({
             </Link>
           </div>
         }
-        actions={
+        actions={entry.applicationSubmitted ? undefined : (
           <Button variant="danger-ghost" onClick={() => setConfirmStop(true)}>
             Stop tracking
           </Button>
-        }
+        )}
       >
         <div className="grid gap-8">
           <section aria-labelledby="d-status">
             <h3 id="d-status" className="h2 mb-3">
               Status
             </h3>
-            {clubDecidesStage && <p className="mb-3 rounded-sm bg-blue-50 p-3 text-[13px] leading-5 text-blue-900">After you submit, the club updates your application stage. New decisions appear here automatically.</p>}
+            {clubDecidesStage && <p className="mb-3 rounded-sm bg-blue-50 p-3 text-[13px] leading-5 text-blue-900">{entry.applicationSubmitted ? "This application has been submitted. Its stage is locked here and updates automatically when the club changes its decision." : "After you submit, the club updates your application stage. New decisions appear here automatically."}</p>}
             <ol className="grid gap-1">
               {stages.map((s, i) => {
                 const current = s === entry.status;

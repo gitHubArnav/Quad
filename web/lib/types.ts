@@ -129,6 +129,7 @@ export type TrackerEntry = {
   id: string;
   clubId: string;
   pipeline: Pipeline;
+  applicationSubmitted: boolean;
   status: TrackerStatus;
   resultOutcome: ResultOutcome | null;
   coffeeChatAt: string | null;

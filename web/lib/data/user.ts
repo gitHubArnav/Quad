@@ -47,6 +47,7 @@ export function mapEntry(r: Row): TrackerEntry {
     id: r.id,
     clubId: r.club_id,
     pipeline: "application",
+    applicationSubmitted: Boolean(r.application_submitted),
     status: r.status,
     resultOutcome: r.result_outcome ?? null,
     coffeeChatAt: r.coffee_chat_at ?? null,
@@ -109,7 +110,16 @@ export const getTrackerEntries = cache(async (): Promise<TrackerEntry[]> => {
   const supabase = await createClient();
   if (!supabase) return [];
   const { data } = await supabase.from("tracker_entries").select("*").order("position");
-  return (data ?? []).map(mapEntry);
+  const rows = data ?? [];
+  if (!rows.length) return [];
+  const clubIds = [...new Set(rows.map((row: Row) => String(row.club_id)))];
+  const { data: submittedApplications } = await supabase
+    .from("club_applications")
+    .select("club_id")
+    .in("club_id", clubIds)
+    .eq("status", "submitted");
+  const submittedClubIds = new Set((submittedApplications ?? []).map((application) => String(application.club_id)));
+  return rows.map((row: Row) => mapEntry({ ...row, application_submitted: submittedClubIds.has(String(row.club_id)) }));
 });
 
 export async function getStatusHistory(entryId: string): Promise<StatusHistory[]> {

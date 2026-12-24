@@ -244,8 +244,10 @@ export function TrackerView({
       { type: "divider" },
       { label: "Open application portal", onSelect: () => router.push("/applications") },
       { label: "Open club page", onSelect: () => router.push(`/clubs/${r.club.slug}?from=Tracker`) },
-      { type: "divider" },
-      { label: "Stop tracking", danger: true, onSelect: () => setStopConfirm(r) },
+      ...(!r.entry.applicationSubmitted ? [
+        { type: "divider" as const },
+        { label: "Stop tracking", danger: true, onSelect: () => setStopConfirm(r) },
+      ] : []),
     ];
   };
 

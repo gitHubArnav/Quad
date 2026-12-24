@@ -34,6 +34,15 @@ export function TrackButton({ club, className, size = "sm", variant = "secondary
   const [confirm, setConfirm] = useState(false);
   const tracked = state.tracked.has(club.id);
   if (tracked) {
+    const trackedInfo = state.tracked.get(club.id);
+    if (trackedInfo?.applicationSubmitted) {
+      return (
+        <button type="button" aria-pressed="true" aria-label={`${club.name} application submitted; its stage is updated by the club`} disabled
+          className={buttonClass("secondary", size, `border-success-700 bg-success-100 text-success-700 ${className ?? ""}`)}>
+          <Check size={14} strokeWidth={2} aria-hidden="true" /> Applied
+        </button>
+      );
+    }
     return (
       <>
         <button type="button" aria-pressed="true" aria-label={`Stop tracking ${club.name}`} disabled={state.tracked.get(club.id)?.entryId === "pending"}

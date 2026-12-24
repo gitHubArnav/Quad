@@ -54,6 +54,23 @@ export async function untrackClub(entryId: string): Promise<ActionResult> {
   if (!uuid.safeParse(entryId).success) return fail("Invalid entry.");
   const s = await requireUser();
   if ("error" in s) return fail(s.error);
+  const { data: entry, error: entryError } = await s.supabase
+    .from("tracker_entries")
+    .select("club_id")
+    .eq("id", entryId)
+    .eq("user_id", s.user.id)
+    .maybeSingle();
+  if (entryError) return fail(entryError.message);
+  if (!entry) return fail("This entry no longer exists.");
+  const { data: submittedApplication, error: applicationError } = await s.supabase
+    .from("club_applications")
+    .select("id")
+    .eq("user_id", s.user.id)
+    .eq("club_id", entry.club_id)
+    .eq("status", "submitted")
+    .maybeSingle();
+  if (applicationError) return fail(applicationError.message);
+  if (submittedApplication) return fail("Submitted applications stay in your tracker. The club controls their stage updates.");
   const { error } = await s.supabase.from("tracker_entries").delete().eq("id", entryId).eq("user_id", s.user.id);
   if (error) return fail(error.message);
   scheduleCalendarSync(s.user.id);

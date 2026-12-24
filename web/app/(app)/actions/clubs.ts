@@ -26,6 +26,15 @@ export async function unsaveClub(clubId: string, stopTracking = false): Promise<
   const s = await requireUser();
   if ("error" in s) return fail(s.error);
   if (stopTracking) {
+    const { data: submittedApplication, error: applicationError } = await s.supabase
+      .from("club_applications")
+      .select("id")
+      .eq("user_id", s.user.id)
+      .eq("club_id", clubId)
+      .eq("status", "submitted")
+      .maybeSingle();
+    if (applicationError) return fail(applicationError.message);
+    if (submittedApplication) return fail("Submitted applications stay in your tracker. The club controls their stage updates.");
     await s.supabase.from("tracker_entries").delete().eq("club_id", clubId).eq("user_id", s.user.id);
     scheduleCalendarSync(s.user.id);
   }

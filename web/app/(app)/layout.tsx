@@ -27,7 +27,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
     );
   }
   const [userClubs, entries, counts, sync] = await Promise.all([getUserClubs(), getTrackerEntries(), getShellCounts(), getGoogleStatus(viewer.userId)]);
-  const tracked: [string, TrackedInfo][] = entries.map((e) => [e.clubId, { entryId: e.id, status: e.status, pipeline: e.pipeline, resultOutcome: e.resultOutcome }]);
+  const tracked: [string, TrackedInfo][] = entries.map((e) => [e.clubId, { entryId: e.id, status: e.status, pipeline: e.pipeline, resultOutcome: e.resultOutcome, applicationSubmitted: e.applicationSubmitted }]);
   return (
     <ClubIndexProvider clubs={index}>
       <UserStateProvider
