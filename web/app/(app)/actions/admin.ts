@@ -11,6 +11,7 @@ import {
   adminIdentitySchema,
   adminLinksSchema,
   adminMembershipSchema,
+  adminPostSchema,
   adminProfileSchema,
   firstError,
   uuid,
@@ -71,10 +72,37 @@ export async function saveProfileFields(input: z.input<typeof adminProfileSchema
   if ("error" in s) return fail(s.error);
   const { error } = await s.supabase
     .from("clubs")
-    .update({ short_description: p.data.shortDescription || null, about: p.data.about || null, activities: p.data.activities })
+    .update({ short_description: p.data.shortDescription || null, about: p.data.about || null, activities: p.data.activities, member_roles: p.data.memberRoles, focus_areas: p.data.focusAreas, past_projects: p.data.pastProjects })
     .eq("id", p.data.id);
   if (error) return fail(error.message);
   afterClubChange(p.data.id);
+  return ok(null);
+}
+
+export async function saveClubPost(input: z.input<typeof adminPostSchema>): Promise<ActionResult<{ id: string }>> {
+  const p = adminPostSchema.safeParse(input);
+  if (!p.success) return fail(firstError(p.error));
+  const s = await requireAdmin();
+  if ("error" in s) return fail(s.error);
+  const v = p.data;
+  const row = { club_id: v.clubId, title: v.title, body: v.body, image_url: v.imageUrl, link_url: v.linkUrl, is_published: v.isPublished, updated_at: new Date().toISOString(), ...(v.isPublished ? { published_at: new Date().toISOString() } : {}) };
+  const result = v.id
+    ? await s.supabase.from("club_posts").update(row).eq("id", v.id).select("id").single()
+    : await s.supabase.from("club_posts").insert(row).select("id").single();
+  if (result.error) return fail(result.error.message);
+  await touch(s, v.clubId);
+  afterClubChange(v.clubId);
+  return ok({ id: result.data.id });
+}
+
+export async function deleteClubPost(id: string, clubId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(id).success || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,119}$/.test(clubId)) return fail("Invalid post.");
+  const s = await requireAdmin();
+  if ("error" in s) return fail(s.error);
+  const { error } = await s.supabase.from("club_posts").delete().eq("id", id).eq("club_id", clubId);
+  if (error) return fail(error.message);
+  await touch(s, clubId);
+  afterClubChange(clubId);
   return ok(null);
 }
 

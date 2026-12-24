@@ -36,7 +36,7 @@ import { cn } from "@/lib/cn";
 import { formatLongDate } from "@/lib/dates";
 import { getRecruitmentStatus, pickRelevantCycle, TERM_LABEL } from "@/lib/recruitment";
 import { DAY_LABELS } from "@/lib/taxonomy";
-import type { Club, ClubEvent, ClubSummary, RecruitmentCycle, TrackerEntry } from "@/lib/types";
+import type { Club, ClubEvent, ClubPost, ClubSummary, RecruitmentCycle, TrackerEntry } from "@/lib/types";
 
 const REQ_LABELS: Record<string, string> = { resume: "Resume", cover_letter: "Cover letter", essays: "Essays", portfolio: "Portfolio", other: "Other materials" };
 const FORMAT_LABELS: Record<string, string> = { in_person: "In person", hybrid: "Hybrid", online: "Online" };
@@ -112,6 +112,7 @@ export function ClubDetail({
   club,
   cycles,
   events,
+  posts,
   similar,
   entry,
   included,
@@ -123,6 +124,7 @@ export function ClubDetail({
   club: Club;
   cycles: RecruitmentCycle[];
   events: ClubEvent[];
+  posts: ClubPost[];
   similar: ClubSummary[];
   entry: TrackerEntry | null;
   included: string[];
@@ -136,7 +138,7 @@ export function ClubDetail({
   const toast = useToast();
   const state = useUserState();
   const now = useNow();
-  const [mobileTab, setMobileTab] = useState<"recruitment" | "about" | "events">("recruitment");
+  const [mobileTab, setMobileTab] = useState<"recruitment" | "about" | "events" | "posts">("recruitment");
   const [showPast, setShowPast] = useState(false);
   const [incl, setIncl] = useState(() => new Set(included));
   const [excl, setExcl] = useState(() => new Set(excluded));
@@ -148,6 +150,14 @@ export function ClubDetail({
   useEffect(() => {
     if (signedIn) void logClubView(club.id);
   }, [signedIn, club.id]);
+
+  useEffect(() => {
+    if (!window.location.hash.startsWith("#post-")) return;
+    setMobileTab("posts");
+    const targetId = window.location.hash.slice(1);
+    const timer = window.setTimeout(() => document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    return () => window.clearTimeout(timer);
+  }, [club.slug]);
 
   // Cycle selection
   const relevant = useMemo(() => (now ? pickRelevantCycle(cycles, now) : (cycles[0] ?? null)), [cycles, now]);
@@ -228,7 +238,7 @@ export function ClubDetail({
   const prompts = cycle?.prompts ?? [];
   const requirements = cycle?.requirements ?? [];
   const hasApplication = prompts.length > 0 || requirements.length > 0;
-  const hasAbout = Boolean(club.about || club.activities.length);
+  const hasAbout = Boolean(club.about || club.activities.length || club.memberRoles.length || club.focusAreas.length || club.pastProjects.length);
   const completeness = Math.round(
     ([club.shortDescription, club.about, club.meetingDays.length, club.websiteUrl, cycles.length, events.length].filter(Boolean).length / 6) * 100,
   );
@@ -378,8 +388,13 @@ export function ClubDetail({
           </ul>
         </>
       )}
+      {club.memberRoles.length > 0 && <><h3 className="h3 mt-5">Member roles</h3><ul className="prose-quad mt-3 list-disc space-y-2 pl-5 text-[17px] leading-[27px] text-ink-2">{club.memberRoles.map((role) => <li key={role}>{role}</li>)}</ul></>}
+      {club.focusAreas.length > 0 && <><h3 className="h3 mt-5">Focus areas</h3><ul className="prose-quad mt-3 list-disc space-y-2 pl-5 text-[17px] leading-[27px] text-ink-2">{club.focusAreas.map((area) => <li key={area}>{area}</li>)}</ul></>}
+      {club.pastProjects.length > 0 && <div className="mt-6"><h3 className="h3">Past projects and case studies</h3><div className="mt-3 grid gap-3 sm:grid-cols-2">{club.pastProjects.map((project, i) => <article key={`${project.title}-${i}`} className="rounded-md border border-rule bg-surface p-4"><h4 className="font-bold text-ink">{project.title}</h4>{project.description && <p className="mt-2 text-[14px] leading-5 text-ink-2">{project.description}</p>}</article>)}</div></div>}
     </section>
   ) : null;
+
+  const postsSection = posts.length ? <section aria-labelledby="sec-posts" className="border-t border-rule pt-10"><SectionHeader id="sec-posts" title="Posts and updates" /><div className="grid gap-4">{posts.map((post) => <article id={`post-${post.id}`} key={post.id} className="scroll-mt-24 overflow-hidden rounded-md border border-rule bg-surface">{post.imageUrl && <img src={post.imageUrl} alt="" className="max-h-[420px] w-full object-cover" loading="lazy" /> }<div className="p-4 md:p-5"><p className="meta text-ink-3">{formatLongDate(post.publishedAt)}</p><h3 className="h3 mt-1">{post.title}</h3><p className="mt-3 whitespace-pre-line text-[15px] leading-6 text-ink-2">{post.body}</p>{post.linkUrl && <a className="mt-4 inline-flex items-center gap-1 text-[14px] font-semibold text-blue-700 hover:underline" href={post.linkUrl} target="_blank" rel="noreferrer">Learn more <ArrowUpRight size={14} /></a>}</div></article>)}</div></section> : null;
 
   const eventRow = (e: ClubEvent) => (
     <EventRow
@@ -547,6 +562,7 @@ export function ClubDetail({
             { value: "recruitment", label: "Recruitment" },
             { value: "about", label: "About" },
             { value: "events", label: "Events" },
+            { value: "posts", label: `Posts${posts.length ? ` · ${posts.length}` : ""}` },
           ]}
         />
         <div role="tabpanel" id={`panel-${mobileTab}`} aria-labelledby={`tab-${mobileTab}`} className="mt-6 space-y-10">
@@ -563,6 +579,7 @@ export function ClubDetail({
             </>
           )}
           {mobileTab === "events" && (eventsSection ?? <p className="text-[14px] text-ink-3">No events listed yet.</p>)}
+          {mobileTab === "posts" && (postsSection ?? <p className="text-[14px] text-ink-3">No posts yet.</p>)}
         </div>
         <div className="mt-10">{similarSection}</div>
       </div>
@@ -573,6 +590,7 @@ export function ClubDetail({
           {applicationSection}
           {aboutSection}
           {eventsSection}
+          {postsSection}
           {similarSection}
         </div>
         <div className="lg:col-span-4">{aside}</div>

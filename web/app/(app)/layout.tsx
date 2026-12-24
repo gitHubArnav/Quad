@@ -15,8 +15,7 @@ async function paletteIndex(): Promise<PaletteClub[]> {
 }
 
 async function Shell({ children }: { children: React.ReactNode }) {
-  const viewer = await getViewer();
-  const index = await paletteIndex();
+  const [viewer, index] = await Promise.all([getViewer(), paletteIndex()]);
   if (!viewer) {
     // Signed-out visitors on /explore and /clubs/[slug] get the public chrome.
     return (

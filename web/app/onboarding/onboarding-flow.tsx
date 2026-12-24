@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { completeOnboardingStep } from "@/app/(app)/actions/profile";
 import { QuadLockup } from "@/components/brand/QuadMark";
-import { ClubCard } from "@/components/quad/ClubRow";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/Bits";
 import { Chip } from "@/components/ui/Chip";
@@ -15,7 +14,6 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import { AppearanceView } from "@/app/(app)/appearance/appearance-view";
 import { cn } from "@/lib/cn";
 import { DEFAULT_APPEARANCE } from "@/lib/appearance";
-import type { Recommendation } from "@/lib/recommendations";
 import { DAY_LABELS, GOALS, hasRequiredInterests, INTEREST_GROUPS, supportedGoals, supportedInterests, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
 import { UCLA_MAJORS, UCLA_MINORS } from "@/lib/ucla-programs";
@@ -64,13 +62,13 @@ export function OnboardingFlow({
   email,
   welcome,
   edit,
-  recs,
+  welcomeRecs,
 }: {
   profile: Profile;
   email: string;
   welcome: boolean;
   edit: boolean;
-  recs: Recommendation[];
+  welcomeRecs?: ReactNode;
 }) {
   const router = useRouter();
   const totalSteps = edit ? 4 : 5;
@@ -88,6 +86,7 @@ export function OnboardingFlow({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
+  const [exiting, setExiting] = useState(false);
   const [overLimit, setOverLimit] = useState(false);
   const [stuck, setStuck] = useState(false);
 
@@ -111,21 +110,39 @@ export function OnboardingFlow({
     setSaving(true);
     setError(false);
     const completes = step === 5 || (edit && step === 4);
-    const res = await completeOnboardingStep({ step, values: step === 5 ? {} : stepValues(step), complete: completes });
-    setSaving(false);
-    if (!res.ok) {
+    try {
+      const res = await completeOnboardingStep({ step, values: step === 5 ? {} : stepValues(step), complete: completes });
+      if (!res.ok) {
+        setError(true);
+        return;
+      }
+      if (completes) router.replace("/onboarding?welcome=1");
+      else setStep(step + 1);
+    } catch {
       setError(true);
-      return;
+    } finally {
+      setSaving(false);
     }
-    if (completes) {
-      router.replace("/onboarding?welcome=1");
-      router.refresh();
-    } else setStep(step + 1);
   };
 
   const saveAndExit = async () => {
-    if (step <= 4 && valid) await completeOnboardingStep({ step, values: stepValues(step) });
-    router.push("/for-you");
+    if (exiting || saving) return;
+    setExiting(true);
+    setError(false);
+    try {
+      if (step <= 4 && valid) {
+        const res = await completeOnboardingStep({ step, values: stepValues(step) });
+        if (!res.ok) {
+          setError(true);
+          return;
+        }
+      }
+      router.push("/for-you");
+    } catch {
+      setError(true);
+    } finally {
+      setExiting(false);
+    }
   };
 
   useEffect(() => {
@@ -150,13 +167,7 @@ export function OnboardingFlow({
           <h1 className="display-l" tabIndex={-1}>
             {name ? `You're set, ${name}.` : "You're set."}
           </h1>
-          {recs.length > 0 && (
-            <div className="mt-10 grid gap-3 md:grid-cols-3">
-              {recs.map((r) => (
-                <ClubCard key={r.club.id} club={r.club} tier={r.tier} from="Dashboard" />
-              ))}
-            </div>
-          )}
+          {welcomeRecs}
           <div className="mt-10 flex items-center gap-4">
             <Link href="/for-you" className={buttonClass("primary", "lg")}>
               Go to Dashboard
@@ -184,7 +195,7 @@ export function OnboardingFlow({
           <span className="meta ml-auto text-ink-3">
             Step {step} of {totalSteps}
           </span>
-          <Button variant="ghost" size="sm" onClick={saveAndExit}>
+          <Button variant="ghost" size="sm" onClick={saveAndExit} loading={exiting}>
             Save and exit
           </Button>
         </div>

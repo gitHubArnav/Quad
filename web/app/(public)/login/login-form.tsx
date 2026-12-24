@@ -49,16 +49,21 @@ export function LoginForm({ configured, mode = "signin", club = false }: { confi
     }
     setBusy(true);
     setError(null);
-    const res = await sendCode(email.trim(), club, mode === "register", displayName.trim());
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error);
-      return;
+    try {
+      const res = await sendCode(email.trim(), club, mode === "register", displayName.trim());
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setStage("code");
+      setResendIn(30);
+      setDigits(Array(8).fill(""));
+      setTimeout(() => inputs.current[0]?.focus(), 50);
+    } catch {
+      setError("We couldn't send a code right now. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
-    setStage("code");
-    setResendIn(30);
-    setDigits(Array(8).fill(""));
-    setTimeout(() => inputs.current[0]?.focus(), 50);
   };
 
   const verify = async (code = digits.join("")) => {
@@ -68,14 +73,18 @@ export function LoginForm({ configured, mode = "signin", club = false }: { confi
     }
     setBusy(true);
     setError(null);
-    const res = await verifyCode(email.trim(), code, club, mode === "register" ? displayName.trim() : undefined);
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error);
-      return;
+    try {
+      const res = await verifyCode(email.trim(), code, club, mode === "register" ? displayName.trim() : undefined);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      router.replace(next ?? (res.data.onboarded ? "/for-you" : "/onboarding"));
+    } catch {
+      setError("We couldn't finish signing you in. Please try again.");
+    } finally {
+      setBusy(false);
     }
-    router.replace(next ?? (res.data.onboarded ? "/for-you" : "/onboarding"));
-    router.refresh();
   };
 
   const setDigit = (i: number, v: string) => {

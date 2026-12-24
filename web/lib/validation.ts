@@ -119,6 +119,18 @@ export const adminProfileSchema = z.object({
   shortDescription: z.string().trim().max(160, "Keep it under 160 characters.").nullable(),
   about: z.string().trim().max(8000).nullable(),
   activities: z.array(z.string().trim().min(1).max(200)).max(20),
+  memberRoles: z.array(z.string().trim().min(1).max(120)).max(20),
+  focusAreas: z.array(z.string().trim().min(1).max(120)).max(20),
+  pastProjects: z.array(z.object({ title: z.string().trim().min(1).max(120), description: z.string().trim().max(500) })).max(20),
+});
+export const adminPostSchema = z.object({
+  id: uuid.optional(),
+  clubId: clubRef,
+  title: z.string().trim().min(1).max(120),
+  body: z.string().trim().min(1).max(4000),
+  imageUrl: optionalHttpsUrl,
+  linkUrl: optionalHttpsUrl,
+  isPublished: z.boolean(),
 });
 export const adminMembershipSchema = z
   .object({

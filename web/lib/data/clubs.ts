@@ -1,11 +1,11 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { createPublicClient } from "@/lib/supabase/server";
+import { createClient, createPublicClient } from "@/lib/supabase/server";
 import { deriveTags } from "@/lib/taxonomy";
 import { uniqueSlug } from "@/lib/slug";
 import { isApplicationClubName } from "@/lib/application-clubs";
 import { clubDescription } from "@/lib/club-descriptions";
-import type { Club, ClubEvent, ClubSummary, CycleSummary, RecruitmentCycle } from "@/lib/types";
+import type { Club, ClubEvent, ClubPost, ClubSummary, CycleSummary, RecruitmentCycle, TrackedClubPost } from "@/lib/types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
@@ -134,6 +134,9 @@ export function mapClub(r: Row): Club {
     contactEmail: r.contact_email ?? (r.name === "Rho Epsilon Iota (REI)" ? "ucla@rhoepsiloniota.org" : null),
     about: r.about ?? null,
     activities: r.activities ?? [],
+    memberRoles: r.member_roles ?? [],
+    focusAreas: r.focus_areas ?? [],
+    pastProjects: Array.isArray(r.past_projects) ? r.past_projects : [],
     websiteUrl: r.website_url ?? null,
     instagramUrl: r.instagram_url ?? null,
     linkedinUrl: r.linkedin_url ?? null,
@@ -184,6 +187,7 @@ export type ClubPageData = {
   club: Club;
   cycles: RecruitmentCycle[];
   events: ClubEvent[];
+  posts: ClubPost[];
 };
 
 /** Club detail by slug, with cycles, prompts and public events. Cached per slug. */
@@ -196,8 +200,54 @@ export async function getClubBySlug(slug: string): Promise<ClubPageData | null> 
   const { data: row } = await supabase.from("clubs").select("*").eq("slug", slug).maybeSingle();
   if (!row || !isApplicationClubName(row.name)) return null;
   cacheTag(`club:${row.id}`);
-  const [cycles, events] = await Promise.all([getClubCycles(row.id), getClubEvents(row.id)]);
-  return { club: mapClub(row), cycles, events };
+  const [cycles, events, posts] = await Promise.all([getClubCycles(row.id), getClubEvents(row.id), getClubPosts(row.id)]);
+  return { club: mapClub(row), cycles, events, posts };
+}
+
+export function mapPost(r: Row): ClubPost {
+  return { id: r.id, clubId: r.club_id, title: r.title, body: r.body, imageUrl: r.image_url ?? null, linkUrl: r.link_url ?? null, publishedAt: r.published_at };
+}
+
+export async function getClubPosts(clubId: string): Promise<ClubPost[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("clubs", `club:${clubId}`);
+  const supabase = createPublicClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("club_posts").select("id, club_id, title, body, image_url, link_url, published_at").eq("club_id", clubId).eq("is_published", true).order("published_at", { ascending: false }).limit(30);
+  if (error) {
+    console.warn("getClubPosts", error.message);
+    return [];
+  }
+  return (data ?? []).map(mapPost);
+}
+
+/** Latest published posts from clubs this signed-in user currently tracks. */
+export async function getTrackedClubPosts(userId: string): Promise<TrackedClubPost[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data: tracked, error: trackerError } = await supabase.from("tracker_entries").select("club_id").eq("user_id", userId);
+  if (trackerError) {
+    console.warn("getTrackedClubPosts tracker", trackerError.message);
+    return [];
+  }
+  const clubIds = [...new Set((tracked ?? []).map((entry) => entry.club_id as string))];
+  if (!clubIds.length) return [];
+  const { data, error } = await supabase.from("club_posts").select("id, club_id, title, body, image_url, link_url, published_at").eq("is_published", true).in("club_id", clubIds).order("published_at", { ascending: false }).limit(100);
+  if (error) {
+    console.warn("getTrackedClubPosts", error.message);
+    return [];
+  }
+  const { data: clubs, error: clubsError } = await supabase.from("clubs").select("id, name, slug").in("id", clubIds);
+  if (clubsError) {
+    console.warn("getTrackedClubPosts clubs", clubsError.message);
+    return [];
+  }
+  const byId = new Map((clubs ?? []).map((club) => [String(club.id), { name: club.name as string, slug: club.slug as string }]));
+  return (data ?? []).flatMap((row) => {
+    const club = byId.get(String(row.club_id));
+    return club ? [{ ...mapPost(row), clubName: club.name, clubSlug: club.slug }] : [];
+  });
 }
 
 export async function getClubCycles(clubId: string): Promise<RecruitmentCycle[]> {

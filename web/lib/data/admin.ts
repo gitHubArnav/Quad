@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Club } from "@/lib/types";
 import { isApplicationClubName } from "@/lib/application-clubs";
-import { mapClub, mapCycle, mapEvent } from "./clubs";
+import { mapClub, mapCycle, mapEvent, mapPost } from "./clubs";
 
 /** Admin reads use the session client; RLS allows admins to see everything they need. */
 export async function adminClubsOverview() {
@@ -40,13 +40,14 @@ export function completeness(c: Club, cycles: number, events: number): number {
 export async function adminClub(id: string) {
   const supabase = await createClient();
   if (!supabase) return null;
-  const [club, cycles, events] = await Promise.all([
+  const [club, cycles, events, posts] = await Promise.all([
     supabase.from("clubs").select("*").eq("id", id).maybeSingle(),
     supabase.from("recruitment_cycles").select("*, essay_prompts(*)").eq("club_id", id).order("year"),
     supabase.from("club_events").select("*").eq("club_id", id).order("starts_at"),
+    supabase.from("club_posts").select("id, club_id, title, body, image_url, link_url, published_at, is_published").eq("club_id", id).order("published_at", { ascending: false }),
   ]);
   if (!club.data || !isApplicationClubName(club.data.name)) return null;
-  return { club: mapClub(club.data), cycles: (cycles.data ?? []).map(mapCycle), events: (events.data ?? []).map(mapEvent) };
+  return { club: mapClub(club.data), cycles: (cycles.data ?? []).map(mapCycle), events: (events.data ?? []).map(mapEvent), posts: (posts.data ?? []).map((post) => ({ ...mapPost(post), isPublished: post.is_published })) };
 }
 
 export async function adminSuggestions(status: string) {

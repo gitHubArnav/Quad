@@ -31,10 +31,10 @@ import {
   zonedParts,
   zonedTimeToUtc,
 } from "@/lib/dates";
-import type { CalendarItem, PersonalEvent } from "@/lib/types";
+import type { CalendarItem, PersonalEvent, TrackedClubPost } from "@/lib/types";
 import { EventDialog, EventDrawer, type EventDraft } from "./event-dialogs";
 
-type View = "month" | "week" | "agenda";
+type View = "month" | "week" | "agenda" | "posts";
 const FILTER_KEY = "quad:calendar-filters";
 const TYPES = ["info_session", "general_meeting", "coffee_chat", "interview", "deadline", "recruitment_event", "personal", "reminder"] as const;
 const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
@@ -82,11 +82,13 @@ function readFilters(): Set<string> {
 export function CalendarView({
   items,
   personal,
+  posts,
   feedUrl,
   google,
 }: {
   items: CalendarItem[] | null;
   personal: PersonalEvent[];
+  posts: TrackedClubPost[];
   feedUrl: string | null;
   google: { configured: boolean; connected: boolean; status: string | null; lastSyncedAt: string | null };
 }) {
@@ -115,7 +117,7 @@ export function CalendarView({
   }, []);
 
   const urlView = params.get("view") as View | null;
-  const view: View = urlView && ["month", "week", "agenda"].includes(urlView) ? urlView : isMobile ? "agenda" : isTablet ? "week" : "month";
+  const view: View = urlView && ["month", "week", "agenda", "posts"].includes(urlView) ? urlView : isMobile ? "agenda" : isTablet ? "week" : "month";
   const anchor = params.get("date") ?? todayKey ?? dayKey(new Date(0));
   const setParams = useCallback(
     (patch: Record<string, string | null>, push = false) => {
@@ -188,6 +190,7 @@ export function CalendarView({
 
   const rangeLabel = (() => {
     const { year, month } = parseDayKey(anchor);
+    if (view === "posts") return "Posts from tracked clubs";
     if (view === "month") return formatMonth(year, month);
     if (view === "week") return isMobile ? `${shortKey(anchor)} – ${shortKey(addDays(anchor, 2))}` : formatWeekRange(startOfWeekMonday(anchor));
     return `From ${formatDate(zonedTimeToUtc(year, month, parseDayKey(anchor).day, 12))}`;
@@ -275,17 +278,17 @@ export function CalendarView({
         title="Calendar"
         actions={
           <>
-            <Button variant="secondary" size="sm" onClick={() => todayKey && setParams({ date: todayKey })} className="hidden sm:inline-flex">
+            {view !== "posts" && <Button variant="secondary" size="sm" onClick={() => todayKey && setParams({ date: todayKey })} className="hidden sm:inline-flex">
               Today
-            </Button>
-            <span className="hidden items-center sm:flex">
+            </Button>}
+            {view !== "posts" && <span className="hidden items-center sm:flex">
               <IconButton label={`Previous ${view === "month" ? "month" : view === "week" ? "week" : "range"}`} onClick={() => step(-1)}>
                 <ChevronLeft size={16} strokeWidth={1.75} />
               </IconButton>
               <IconButton label={`Next ${view === "month" ? "month" : view === "week" ? "week" : "range"}`} onClick={() => step(1)}>
                 <ChevronRight size={16} strokeWidth={1.75} />
               </IconButton>
-            </span>
+            </span>}
             <h2 className="h2 hidden min-w-[150px] sm:block" aria-live="polite">
               {rangeLabel}
             </h2>
@@ -297,9 +300,10 @@ export function CalendarView({
                 { value: "month", label: "Month" },
                 { value: "week", label: "Week" },
                 { value: "agenda", label: "Agenda" },
+                { value: "posts", label: "Posts" },
               ]}
             />
-            <span className="xl:hidden">
+            {view !== "posts" && <span className="xl:hidden">
               <Popover
                 label="Filter"
                 align="end"
@@ -308,15 +312,15 @@ export function CalendarView({
               >
                 {filterList}
               </Popover>
-            </span>
-            <Button variant="primary" size="sm" className="hidden sm:inline-flex" icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setDialog({ open: true, draft: null })}>
+            </span>}
+            {view !== "posts" && <Button variant="primary" size="sm" className="hidden sm:inline-flex" icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setDialog({ open: true, draft: null })}>
               Add event
-            </Button>
+            </Button>}
             {overflow}
           </>
         }
       />
-      <div className="mb-4 flex items-center justify-between sm:hidden">
+      {view !== "posts" && <div className="mb-4 flex items-center justify-between sm:hidden">
         <h2 className="h2" aria-live="polite">
           {rangeLabel}
         </h2>
@@ -328,18 +332,20 @@ export function CalendarView({
             <ChevronRight size={16} strokeWidth={1.75} />
           </IconButton>
         </span>
-      </div>
+      </div>}
 
       <div className="flex gap-6">
-        <aside className="hidden w-[240px] shrink-0 xl:block" aria-label="Calendar tools">
+        {view !== "posts" && <aside className="hidden w-[240px] shrink-0 xl:block" aria-label="Calendar tools">
           <MiniMonth anchor={anchor} todayKey={todayKey} byDay={byDay} onPick={(k) => setParams({ date: k })} />
           <h3 className="eyebrow mb-2 mt-6 text-ink-3">Show</h3>
           {filterList}
           <div className="mt-6 border-t border-rule pt-4">{googleBlock}</div>
-        </aside>
+        </aside>}
         <div className="min-w-0 flex-1">
           {items === null ? (
             <ErrorState thing="your calendar" onRetry={() => router.refresh()} />
+          ) : view === "posts" ? (
+            posts.length ? <div className="grid gap-4">{posts.map((post) => <article key={post.id} className="overflow-hidden rounded-md border border-rule bg-surface">{post.imageUrl && <img src={post.imageUrl} alt="" loading="lazy" className="max-h-[360px] w-full object-cover" />}<div className="p-4 md:p-5"><p className="meta text-ink-3">{post.clubName} · {formatDate(post.publishedAt)}</p><h3 className="h3 mt-1">{post.title}</h3><p className="mt-3 whitespace-pre-line text-[15px] leading-6 text-ink-2">{post.body}</p><div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[14px] font-semibold"><Link href={`/clubs/${post.clubSlug}#post-${post.id}`} className="text-blue-700 hover:underline">View post</Link><Link href={`/clubs/${post.clubSlug}`} className="text-ink-2 hover:underline">Club profile</Link>{post.linkUrl && <a href={post.linkUrl} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">More info</a>}</div></div></article>)}</div> : <EmptyState icon={CalendarDays} title="No posts from tracked clubs yet" line="When a tracked club publishes an update, it will appear here." />
           ) : view === "month" ? (
             <MonthGrid anchor={anchor} todayKey={todayKey} byDay={byDay} isMobile={isMobile} onOpen={(i) => setParams({ event: i.key }, true)} onDay={setDayPopover} onEmpty={(k) => newEventAt(k)} onMonth={step} openKey={eventKey} />
           ) : view === "week" ? (
@@ -350,14 +356,14 @@ export function CalendarView({
         </div>
       </div>
 
-      <button
+      {view !== "posts" && <button
         type="button"
         aria-label="Add event"
         onClick={() => setDialog({ open: true, draft: null })}
         className="fixed bottom-[calc(72px+env(safe-area-inset-bottom))] right-4 z-20 inline-flex size-12 items-center justify-center rounded-[999px] bg-blue-600 text-white shadow-primary sm:hidden"
       >
         <Plus size={20} strokeWidth={1.75} aria-hidden="true" />
-      </button>
+      </button>}
 
       <Dialog open={Boolean(dayPopover)} onClose={() => setDayPopover(null)} title={dayPopover ? formatDate(zonedTimeToUtc(parseDayKey(dayPopover).year, parseDayKey(dayPopover).month, parseDayKey(dayPopover).day, 12)) : ""}>
         <div className="grid gap-1 pb-4">

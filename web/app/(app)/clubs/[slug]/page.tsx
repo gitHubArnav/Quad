@@ -53,6 +53,7 @@ async function ClubContent({ params }: { params: Promise<{ slug: string }> }) {
       club={data.club}
       cycles={data.cycles}
       events={data.events}
+      posts={data.posts}
       similar={similar}
       entry={entry}
       included={included}

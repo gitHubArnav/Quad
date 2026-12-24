@@ -3,7 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { deleteCycle, deleteEvent, saveCycle, saveEvent, saveIdentity, saveLinks, saveMembership, saveProfileFields, uploadLogo } from "@/app/(app)/actions/admin";
+import { deleteClubPost, deleteCycle, deleteEvent, saveClubPost, saveCycle, saveEvent, saveIdentity, saveLinks, saveMembership, saveProfileFields, uploadLogo } from "@/app/(app)/actions/admin";
 import { ClubAvatar } from "@/components/quad/ClubBits";
 import { PageHeader } from "@/components/quad/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -17,9 +17,10 @@ import { formatDate, formatRange, fromZonedInputValue, toZonedInputValue } from 
 import { slugify } from "@/lib/slug";
 import { DAY_LABELS, QUAD_CATEGORIES, TAG_LABELS } from "@/lib/taxonomy";
 import { EVENT_LABELS } from "@/components/quad/EventRow";
-import type { Club, ClubEvent, RecruitmentCycle } from "@/lib/types";
+import type { Club, ClubEvent, ClubPost, ClubProject, RecruitmentCycle } from "@/lib/types";
 
-type Data = { club: Club; cycles: RecruitmentCycle[]; events: ClubEvent[] } | null;
+type AdminPost = ClubPost & { isPublished: boolean };
+type Data = { club: Club; cycles: RecruitmentCycle[]; events: ClubEvent[]; posts: AdminPost[] } | null;
 
 const SECTIONS = [
   ["identity", "Identity"],
@@ -28,6 +29,7 @@ const SECTIONS = [
   ["links", "Links"],
   ["cycles", "Recruitment cycles"],
   ["events", "Events"],
+  ["posts", "Posts"],
 ] as const;
 
 function Section({ id, title, children, onSave, saving, error }: { id: string; title: string; children: ReactNode; onSave?: () => void; saving?: boolean; error?: string | null }) {
@@ -55,6 +57,8 @@ function Section({ id, title, children, onSave, saving, error }: { id: string; t
 
 const iso = (v: string) => (v ? fromZonedInputValue(v) : null);
 const num = (v: string) => (v === "" ? null : Number(v));
+const parseLines = (v: string) => v.split("\n").map((line) => line.trim()).filter(Boolean);
+const projectsText = (projects: ClubProject[]) => projects.map((p) => `${p.title} | ${p.description}`).join("\n");
 
 export function ClubEditor({ data, majors, suggestion }: { data: Data; majors: string[]; suggestion: { field: string; details: string; sourceUrl: string | null } | null }) {
   const router = useRouter();
@@ -74,7 +78,7 @@ export function ClubEditor({ data, majors, suggestion }: { data: Data; majors: s
     advisor: c?.advisor ?? "",
     soleVerified: c?.soleVerified ?? false,
   });
-  const [prof, setProf] = useState({ shortDescription: c?.shortDescription ?? "", about: c?.about ?? "", activities: c?.activities ?? [], newActivity: "" });
+  const [prof, setProf] = useState({ shortDescription: c?.shortDescription ?? "", about: c?.about ?? "", activities: c?.activities ?? [], newActivity: "", memberRoles: c?.memberRoles ?? [], focusAreas: c?.focusAreas ?? [], pastProjects: c?.pastProjects ?? [] });
   const [mem, setMem] = useState({
     commitmentMin: c?.commitmentMin != null ? String(c.commitmentMin) : "",
     commitmentMax: c?.commitmentMax != null ? String(c.commitmentMax) : "",
@@ -87,6 +91,8 @@ export function ClubEditor({ data, majors, suggestion }: { data: Data; majors: s
   const [links, setLinks] = useState({ websiteUrl: c?.websiteUrl ?? "", instagramUrl: c?.instagramUrl ?? "", linkedinUrl: c?.linkedinUrl ?? "", applyUrl: c?.applyUrl ?? "" });
   const [cycleDraft, setCycleDraft] = useState<RecruitmentCycle | "new" | null>(null);
   const [eventDraft, setEventDraft] = useState<ClubEvent | "new" | null>(null);
+  const [postDraft, setPostDraft] = useState<AdminPost | "new" | null>(null);
+  const [postForm, setPostForm] = useState({ title: "", body: "", imageUrl: "", linkUrl: "", isPublished: false });
 
   const run = async (key: string, fn: () => Promise<{ ok: boolean; error?: string }>) => {
     setSaving(key);
@@ -204,13 +210,22 @@ export function ClubEditor({ data, majors, suggestion }: { data: Data; majors: s
                 title="Profile"
                 saving={saving === "profile"}
                 error={errors.profile}
-                onSave={() => run("profile", () => saveProfileFields({ id: c.id, shortDescription: prof.shortDescription || null, about: prof.about || null, activities: prof.activities }))}
+                onSave={() => run("profile", () => saveProfileFields({ id: c.id, shortDescription: prof.shortDescription || null, about: prof.about || null, activities: prof.activities, memberRoles: prof.memberRoles, focusAreas: prof.focusAreas, pastProjects: prof.pastProjects }))}
               >
                 <Field label="Short description" hint={`${prof.shortDescription.length}/160`}>
                   {({ id: fid }) => <Input id={fid} maxLength={160} value={prof.shortDescription} onChange={(e) => setProf({ ...prof, shortDescription: e.target.value })} />}
                 </Field>
                 <Field label="About" hint="Paragraphs and lines starting with “- ” for bullets.">
                   {({ id: fid }) => <Textarea id={fid} rows={8} value={prof.about} onChange={(e) => setProf({ ...prof, about: e.target.value })} />}
+                </Field>
+                <Field label="Member roles" hint="One role per line, for example Analyst or Project lead.">
+                  {({ id: fid }) => <Textarea id={fid} rows={3} value={prof.memberRoles.join("\n")} onChange={(e) => setProf({ ...prof, memberRoles: parseLines(e.target.value) })} />}
+                </Field>
+                <Field label="Focus areas" hint="One area per line.">
+                  {({ id: fid }) => <Textarea id={fid} rows={3} value={prof.focusAreas.join("\n")} onChange={(e) => setProf({ ...prof, focusAreas: parseLines(e.target.value) })} />}
+                </Field>
+                <Field label="Past projects and case studies" hint="One per line: Project title | Short description.">
+                  {({ id: fid }) => <Textarea id={fid} rows={4} value={projectsText(prof.pastProjects)} onChange={(e) => setProf({ ...prof, pastProjects: parseLines(e.target.value).map((line) => { const [title, ...description] = line.split("|"); return { title: title.trim(), description: description.join("|").trim() }; }).filter((project) => project.title) })} />}
                 </Field>
                 <div>
                   <p className="label mb-2 text-ink-2">Activities</p>
@@ -407,6 +422,29 @@ export function ClubEditor({ data, majors, suggestion }: { data: Data; majors: s
                     Add event
                   </Button>
                 </div>
+              </Section>
+
+              <Section id="posts" title="Posts and updates">
+                <p className="text-[14px] text-ink-3">Published posts appear on this club profile and in the calendar Posts view for applicants tracking this club.</p>
+                {data!.posts.length === 0 ? <p className="text-[14px] text-ink-3">No posts yet.</p> : (
+                  <ul className="ledger">
+                    {data!.posts.map((post) => <li key={post.id} className="flex items-center gap-3 px-4 py-3">
+                      <button type="button" onClick={() => { setPostDraft(post); setPostForm({ title: post.title, body: post.body, imageUrl: post.imageUrl ?? "", linkUrl: post.linkUrl ?? "", isPublished: post.isPublished }); }} className="min-w-0 flex-1 text-left">
+                        <span className="block truncate font-bold">{post.title}</span><span className="meta text-ink-3">{post.isPublished ? "Published" : "Draft"}</span>
+                      </button>
+                      <IconButton label="Delete post" size="sm" onClick={async () => { if (window.confirm("Delete this post?")) { const res = await deleteClubPost(post.id, c.id); if (!res.ok) toast({ message: res.error, tone: "error" }); else router.refresh(); } }}><Trash2 size={14} strokeWidth={1.75} /></IconButton>
+                    </li>)}
+                  </ul>
+                )}
+                <div><Button variant="secondary" size="sm" icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />} onClick={() => { setPostDraft("new"); setPostForm({ title: "", body: "", imageUrl: "", linkUrl: "", isPublished: false }); }}>New post</Button></div>
+                {postDraft && <div className="grid gap-4 rounded-md border border-rule bg-surface-sunken p-4">
+                  <Field label="Title">{({ id: fid }) => <Input id={fid} maxLength={120} value={postForm.title} onChange={(e) => setPostForm({ ...postForm, title: e.target.value })} />}</Field>
+                  <Field label="Post" hint="Up to 4,000 characters.">{({ id: fid }) => <Textarea id={fid} rows={6} maxLength={4000} value={postForm.body} onChange={(e) => setPostForm({ ...postForm, body: e.target.value })} />}</Field>
+                  <Field label="Image URL (optional)">{({ id: fid }) => <Input id={fid} type="url" placeholder="https://" value={postForm.imageUrl} onChange={(e) => setPostForm({ ...postForm, imageUrl: e.target.value })} />}</Field>
+                  <Field label="Link (optional)">{({ id: fid }) => <Input id={fid} type="url" placeholder="https://" value={postForm.linkUrl} onChange={(e) => setPostForm({ ...postForm, linkUrl: e.target.value })} />}</Field>
+                  <Checkbox checked={postForm.isPublished} onChange={(checked) => setPostForm({ ...postForm, isPublished: checked })} label="Publish this post" />
+                  <div className="flex gap-2"><Button variant="primary" size="sm" loading={saving === "post"} onClick={async () => { if (!c) return; const res = await run("post", () => saveClubPost({ ...(postDraft === "new" ? {} : { id: postDraft.id }), clubId: c.id, ...postForm })); if (res.ok) { setPostDraft(null); router.refresh(); } }}>Save post</Button><Button variant="ghost" size="sm" onClick={() => setPostDraft(null)}>Cancel</Button></div>
+                </div>}
               </Section>
 
               {cycleDraft && <CycleDialog clubId={c.id} cycle={cycleDraft === "new" ? null : cycleDraft} onClose={() => setCycleDraft(null)} />}
