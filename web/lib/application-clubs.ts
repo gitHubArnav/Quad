@@ -73,6 +73,7 @@ const APPLICATION_CLUB_NAMES = new Set([
   'Student Members of the American Chemical Society, UCLA Chapter',
   'Undergraduate Mathematics Students Association',
   'Bruin Special Situations',
+  'Rho Epsilon Iota (REI)',
 ]);
 
 export function isApplicationClubName(name: string | null | undefined): boolean {

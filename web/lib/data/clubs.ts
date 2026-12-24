@@ -131,7 +131,7 @@ export function mapClub(r: Row): Club {
     soleId: r.sole_id ?? null,
     soleVerified: r.sole_verified,
     advisor: r.advisor ?? null,
-    contactEmail: r.contact_email ?? null,
+    contactEmail: r.contact_email ?? (r.name === "Rho Epsilon Iota (REI)" ? "ucla@rhoepsiloniota.org" : null),
     about: r.about ?? null,
     activities: r.activities ?? [],
     websiteUrl: r.website_url ?? null,
