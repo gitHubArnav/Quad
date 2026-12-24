@@ -10,13 +10,12 @@ begin
   if clubs_id_type = 'text' then
     -- The connected directory may still use the legacy UCLA club table.
     execute $insert$
-      insert into public.clubs (id, name, organization_categories, category_tags, selectivity, is_listed)
-      values ('rho-epsilon-iota', 'Rho Epsilon Iota (REI)', ARRAY['Business & Finance'], ARRAY['Finance'], 'application', true)
+      insert into public.clubs (id, name, organization_categories, category_tags, selectivity)
+      values ('rho-epsilon-iota', 'Rho Epsilon Iota (REI)', ARRAY['Business & Finance'], ARRAY['Finance'], 'application')
       on conflict (id) do update set
         name = excluded.name,
         organization_categories = excluded.organization_categories,
-        category_tags = excluded.category_tags,
-        is_listed = true
+        category_tags = excluded.category_tags
     $insert$;
   else
     -- Current Quad schema, with the supplied public contact email.
