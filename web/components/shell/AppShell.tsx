@@ -114,9 +114,16 @@ export function AppShell({
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
-      return;
+    } else {
+      document.querySelector<HTMLElement>("main h1[tabindex='-1']")?.focus({ preventScroll: true });
     }
-    document.querySelector<HTMLElement>("main h1[tabindex='-1']")?.focus({ preventScroll: true });
+
+    // Recover from a stale scroll lock left by an older dialog implementation
+    // or an interrupted navigation. Native open dialogs manage their own lock.
+    if (!document.querySelector("dialog[open]")) {
+      document.documentElement.style.removeProperty("overflow");
+      document.body.style.removeProperty("overflow");
+    }
   }, [path]);
 
   // Global shortcuts (Part 9.3), ignored while typing.
