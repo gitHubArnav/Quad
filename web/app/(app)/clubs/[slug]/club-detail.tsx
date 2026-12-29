@@ -63,7 +63,7 @@ function hostOf(url: string) {
 function RichText({ text }: { text: string }) {
   const blocks = text.split(/\n{2,}/);
   return (
-    <div className="prose-quad space-y-4 text-[17px] leading-[27px] text-ink-2">
+    <div className="prose-quad space-y-4 text-justify text-[17px] leading-[27px] text-ink-2">
       {blocks.map((b, i) => {
         const lines = b.split("\n");
         if (lines.every((l) => /^\s*-\s+/.test(l))) {
@@ -540,7 +540,7 @@ export function ClubDetail({
         <div className="hidden shrink-0 flex-col items-end gap-3 md:flex">
           <div className="flex items-center gap-2">
             {primaryAction}
-            {signedIn && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "md")}>Apply on Quad</Link>}
+            {signedIn && club.slug !== "180-degrees-consulting" && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "md")}>Apply on Quad</Link>}
             <Button variant="ghost" size="md" icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={share}>
               Share
             </Button>
