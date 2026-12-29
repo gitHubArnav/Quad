@@ -2,7 +2,7 @@
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { resetDismissals, updateProfileSection, uploadProfilePhoto } from "@/app/(app)/actions/profile";
+import { resetDismissals, saveProfilePhoto, updateProfileSection } from "@/app/(app)/actions/profile";
 import { SettingsSection } from "@/components/quad/SettingsSection";
 import { Avatar } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
@@ -10,6 +10,7 @@ import { Chip } from "@/components/ui/Chip";
 import { Combobox } from "@/components/ui/Combobox";
 import { Field, Input, Select, Toggle } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { GOALS, hasRequiredInterests, INTEREST_GROUPS, supportedGoals, supportedInterests, YEARS } from "@/lib/taxonomy";
 import type { Profile } from "@/lib/types";
@@ -87,14 +88,52 @@ export function ProfileView({ profile, email, hiddenCount }: { profile: Profile;
   const uploadPhoto = async (file: File | undefined) => {
     if (!file) return;
     setUploadingPhoto(true);
-    const formData = new FormData();
-    formData.set("photo", file);
-    const result = await uploadProfilePhoto(formData);
-    setUploadingPhoto(false);
-    if (result.ok) {
+    try {
+      const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+      const extension = extensions[file.type];
+      if (!extension) {
+        toast({ message: "Upload a JPG, PNG, or WebP image.", tone: "error" });
+        return;
+      }
+      if (file.size === 0) {
+        toast({ message: "Choose a photo to upload.", tone: "error" });
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast({ message: "Choose an image under 5 MB.", tone: "error" });
+        return;
+      }
+      const supabase = createClient();
+      if (!supabase) {
+        toast({ message: "Photo uploads are unavailable right now. Try again later.", tone: "error" });
+        return;
+      }
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        toast({ message: "Sign in again before uploading a photo.", tone: "error" });
+        return;
+      }
+      const path = `${user.id}/avatar.${extension}`;
+      const { error: uploadError } = await supabase.storage.from("profile-avatars").upload(path, file, {
+        contentType: file.type,
+        upsert: true,
+      });
+      if (uploadError) {
+        toast({ message: "Couldn't upload your photo. Try again.", tone: "error" });
+        return;
+      }
+      const result = await saveProfilePhoto(extension);
+      if (!result.ok) {
+        toast({ message: result.error, tone: "error" });
+        return;
+      }
       setAvatarUrl(result.data.url);
       toast({ message: "Profile photo updated." });
-    } else toast({ message: result.error, tone: "error" });
+    } catch {
+      toast({ message: "Couldn't upload your photo. Try again.", tone: "error" });
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   return (

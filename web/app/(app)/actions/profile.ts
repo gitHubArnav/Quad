@@ -9,8 +9,7 @@ import { firstError, onboardingStepSchema, profileSectionSchema } from "@/lib/va
 import type { ActionResult } from "@/lib/types";
 
 type ProfileInput = z.input<typeof profileSectionSchema>;
-const PROFILE_PHOTO_TYPES = new Map([["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"]]);
-const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const PROFILE_PHOTO_EXTENSIONS = new Set(["jpg", "png", "webp"]);
 
 function toColumns(v: z.output<typeof profileSectionSchema>): Record<string, unknown> {
   const map: Record<string, string> = {
@@ -46,21 +45,11 @@ export async function updateProfileSection(input: ProfileInput): Promise<ActionR
   return ok(null);
 }
 
-export async function uploadProfilePhoto(formData: FormData): Promise<ActionResult<{ url: string }>> {
+export async function saveProfilePhoto(extension: string): Promise<ActionResult<{ url: string }>> {
+  if (!PROFILE_PHOTO_EXTENSIONS.has(extension)) return fail("Upload a JPG, PNG, or WebP image.");
   const s = await requireUser();
   if ("error" in s) return fail(s.error);
-  const file = formData.get("photo");
-  if (!(file instanceof File) || file.size === 0) return fail("Choose a photo to upload.");
-  if (file.size > PROFILE_PHOTO_MAX_BYTES) return fail("Choose an image under 5 MB.");
-  const extension = PROFILE_PHOTO_TYPES.get(file.type);
-  if (!extension) return fail("Upload a JPG, PNG, or WebP image.");
-
   const path = `${s.user.id}/avatar.${extension}`;
-  const { error: uploadError } = await s.supabase.storage.from("profile-avatars").upload(path, file, {
-    contentType: file.type,
-    upsert: true,
-  });
-  if (uploadError) return fail("Couldn't upload your photo. Try again.");
   const publicUrl = s.supabase.storage.from("profile-avatars").getPublicUrl(path).data.publicUrl;
   const url = `${publicUrl}?v=${Date.now()}`;
   const { error } = await s.supabase.from("profiles").update({ avatar_url: url }).eq("id", s.user.id);
