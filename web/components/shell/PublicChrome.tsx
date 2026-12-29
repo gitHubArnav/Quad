@@ -41,37 +41,13 @@ export function PublicHeader() {
   );
 }
 
-export function PublicFooter({ contactEmail }: { contactEmail?: string }) {
+export function PublicChrome({ children }: { children: ReactNode }) {
   return (
-    <footer className="border-t border-rule">
-      <div className="meta mx-auto flex max-w-[1200px] flex-col gap-2 px-4 py-6 text-ink-3 md:flex-row md:items-center md:justify-between md:px-6 lg:px-8">
-        <span className="flex items-center gap-2"><QuadLockup mark={20} /> <span>© 2026 Quad</span></span>
-        <span className="flex gap-2">
-          <Link href="/privacy" className="hover:text-ink">
-            Privacy
-          </Link>
-          {contactEmail && (
-            <>
-              <span aria-hidden="true">·</span>
-              <a href={`mailto:${contactEmail}`} className="hover:text-ink">
-                Contact
-              </a>
-            </>
-          )}
-        </span>
-      </div>
-    </footer>
-  );
-}
-
-export function PublicChrome({ children, contactEmail }: { children: ReactNode; contactEmail?: string }) {
-  return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PublicHeader />
       <main id="main" className="flex-1">
         {children}
       </main>
-      <PublicFooter contactEmail={contactEmail} />
     </div>
   );
 }

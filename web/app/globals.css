@@ -659,9 +659,6 @@ main :is(.rounded-md,.rounded-lg,.rounded-xl).bg-surface { border-top-color: col
 }
 body:has(.landing-wrap) > div > header picture { display: inline-flex; }
 body:has(.landing-wrap) .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
-body:has(.landing-wrap) > div > footer { border-top: 1px solid var(--rule); }
-body:has(.landing-wrap) > div > footer > div { display: flex; max-width: 1200px; flex-direction: row; justify-content: space-between; gap: 10px; margin-inline: auto; padding: 24px; color: var(--ink-3); font: 12px Helvetica,Arial,sans-serif; }
-body:has(.landing-wrap) > div > footer a { color: var(--ink-3); text-decoration: none; }
 .landing-preview-wrap > div > div { overflow: hidden; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); padding: 18px 18px 0; }
 .landing-preview-wrap .eyebrow { color: var(--ink-3); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .landing-preview-wrap .meta { color: var(--ink-3); font-size: 12px; }

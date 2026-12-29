@@ -178,9 +178,9 @@ export function AppShell({
 
   return (
     <ShellCtx.Provider value={api}>
-      <div className="min-h-dvh md:pl-16 lg:pl-[232px] xl:pl-[248px]">
+      <div className="flex min-h-0 flex-1 flex-col md:pl-16 lg:pl-[232px] xl:pl-[248px]">
         <Sidebar counts={liveCounts} user={user} isMac={isMac} onSearch={() => openPalette()} onHelp={() => setHelp(true)} from={search.get("from")} />
-        <div className="flex min-h-dvh min-w-0 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div ref={sentinel} className="h-px" aria-hidden="true" />
           <TopBar scrolled={scrolled} sync={sync} onSearch={() => openPalette()} user={user} />
           <main id="main" data-quad-page={path.startsWith("/clubs/") && path.endsWith("/apply") ? "apply" : path.split("/")[1]} className="min-w-0 flex-1 pb-[calc(72px+env(safe-area-inset-bottom))] md:pb-0">

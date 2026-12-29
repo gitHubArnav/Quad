@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { DM_Sans, Geist, Geist_Mono, IBM_Plex_Sans } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
+import { LegalFooter } from "@/components/legal/LegalFooter";
 import { env } from "@/lib/env";
 import "./globals.css";
 
@@ -66,7 +67,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           strategy="beforeInteractive"
           data-theme="auto"
         />
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <div className="flex min-h-dvh flex-col">
+            <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+            <LegalFooter />
+          </div>
+        </ToastProvider>
       </body>
     </html>
   );

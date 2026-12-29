@@ -6,7 +6,7 @@ import { SignedOutState, UserStateProvider, type TrackedInfo } from "@/component
 import { getClubIndex } from "@/lib/data/clubs";
 import { getGoogleStatus, getShellCounts } from "@/lib/data/shell";
 import { getTrackerEntries, getUserClubs, getViewer } from "@/lib/data/user";
-import { env, isGoogleConfigured } from "@/lib/env";
+import { isGoogleConfigured } from "@/lib/env";
 import { ShellSkeleton } from "./shell-skeleton";
 
 async function paletteIndex(): Promise<PaletteClub[]> {
@@ -21,7 +21,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
     return (
       <ClubIndexProvider clubs={index}>
         <SignedOutState>
-          <PublicChrome contactEmail={env.contactEmail}>{children}</PublicChrome>
+          <PublicChrome>{children}</PublicChrome>
         </SignedOutState>
       </ClubIndexProvider>
     );
