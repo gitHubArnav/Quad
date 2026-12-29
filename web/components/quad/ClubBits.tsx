@@ -39,11 +39,12 @@ export function clubInitials(name: string): string {
 
 /** Deterministic category-coloured tile with initials, or the admin-uploaded logo. */
 export function ClubAvatar({ name, category, logoUrl, size = 40, className }: { name: string; category: string; logoUrl?: string | null; size?: 24 | 32 | 40 | 48 | 64 | 96; className?: string }) {
-  if (logoUrl) {
+  const resolvedLogoUrl = logoUrl ?? (name.trim() === "180 Degrees Consulting" ? "/clubs/180-degrees-consulting.png" : null);
+  if (resolvedLogoUrl) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={logoUrl}
+        src={resolvedLogoUrl}
         alt=""
         width={size}
         height={size}
