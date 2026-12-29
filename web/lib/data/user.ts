@@ -46,7 +46,7 @@ export function mapEntry(r: Row): TrackerEntry {
   return {
     id: r.id,
     clubId: r.club_id,
-    pipeline: "application",
+    pipeline: r.pipeline === "open" ? "open" : "application",
     applicationSubmitted: Boolean(r.application_submitted),
     status: r.status,
     resultOutcome: r.result_outcome ?? null,

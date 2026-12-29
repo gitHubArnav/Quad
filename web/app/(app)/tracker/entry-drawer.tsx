@@ -56,7 +56,7 @@ export function EntryDrawer({
   const [, startTransition] = useTransition();
   const [confirmStop, setConfirmStop] = useState(false);
   const stages = APP_STAGES;
-  const clubDecidesStage = true;
+  const clubDecidesStage = entry.pipeline === "application";
   const currentIdx = stages.indexOf(entry.status);
   const deadline = now ? nextDeadline(club.cycles, now) : null;
   const deadlineCycle = club.cycles.find((c) => c.deadlineAt === deadline);

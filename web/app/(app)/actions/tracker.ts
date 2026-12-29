@@ -2,6 +2,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { fail, ok, requireUser, scheduleCalendarSync } from "@/lib/actions";
+import { usesQuadApplicantPortal } from "@/lib/application-clubs";
 import { firstError, keyDateSchema, reorderSchema, setStatusSchema, trackSchema, uuid } from "@/lib/validation";
 import type { ActionResult, ResultOutcome, TrackerStatus } from "@/lib/types";
 
@@ -12,14 +13,15 @@ export async function trackClub(input: { clubId: string }): Promise<ActionResult
   const s = await requireUser();
   if ("error" in s) return fail(s.error);
   const { clubId } = parsed.data;
-  const pipeline = "application" as const;
-  // Application entries always begin at Interested. Submission and club
-  // decisions advance them from the application workflow, never from the client.
+  const { data: club } = await s.supabase.from("clubs").select("name").eq("id", clubId).maybeSingle();
+  // Quad portal entries begin at Interested unless a submitted application
+  // already supplies the club-controlled stage.
   const status = "interested" as const;
   const [{ data: existing }, { data: application }] = await Promise.all([
     s.supabase.from("tracker_entries").select("id").eq("user_id", s.user.id).eq("club_id", clubId).maybeSingle(),
     s.supabase.from("club_applications").select("status, review_status").eq("user_id", s.user.id).eq("club_id", clubId).eq("status", "submitted").maybeSingle(),
   ]);
+  const pipeline = application || usesQuadApplicantPortal(club?.name) ? "application" : "open";
   let entry = existing;
   if (!entry) {
     let entryStatus: TrackerStatus = application ? "applied" : status;

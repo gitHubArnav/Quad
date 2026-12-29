@@ -79,3 +79,10 @@ const APPLICATION_CLUB_NAMES = new Set([
 export function isApplicationClubName(name: string | null | undefined): boolean {
   return !!name && APPLICATION_CLUB_NAMES.has(name.trim());
 }
+
+/** Clubs listed in Explore that take applications outside Quad's applicant portal. */
+const EXTERNAL_APPLICATION_CLUB_NAMES = new Set(["180 Degrees Consulting"]);
+
+export function usesQuadApplicantPortal(name: string | null | undefined): boolean {
+  return isApplicationClubName(name) && !EXTERNAL_APPLICATION_CLUB_NAMES.has(name!.trim());
+}

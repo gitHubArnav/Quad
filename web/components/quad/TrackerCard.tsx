@@ -87,6 +87,7 @@ export const TrackerCard = forwardRef<HTMLDivElement, Props>(function TrackerCar
         {step ? `${step.label} · ${formatDate(step.at).split(",")[0]} ${formatTime(step.at)}` : "Add a date"}
       </p>
       <div className="mt-2 flex items-center gap-2">
+        {entry.pipeline === "open" && entry.status !== "result" && <StatusPill stage={entry.status} />}
         {entry.status === "result" && entry.resultOutcome ? <StatusPill stage={entry.resultOutcome} /> : null}
         {countdownAt && <CountdownChip date={countdownAt} />}
         {hasReminder && (

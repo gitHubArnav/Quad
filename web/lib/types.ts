@@ -12,7 +12,7 @@ export type ClubEventType =
   | "deadline"
   | "recruitment_event";
 export type PersonalEventType = ClubEventType | "personal";
-export type Pipeline = "application";
+export type Pipeline = "application" | "open";
 export type TrackerStatus = "interested" | "applied" | "coffee_chat" | "interview" | "result" | "attended" | "member";
 export type ResultOutcome = "accepted" | "waitlisted" | "rejected" | "withdrawn";
 

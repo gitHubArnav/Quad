@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useOptimistic, useTran
 import { useRouter } from "next/navigation";
 import { saveClub, unsaveClub, dismissClub, undismissClub } from "@/app/(app)/actions/clubs";
 import { trackClub, untrackClub } from "@/app/(app)/actions/tracker";
+import { usesQuadApplicantPortal } from "@/lib/application-clubs";
 import { useToast } from "@/components/ui/Toast";
 import type { ClubSummary, Pipeline, TrackerStatus } from "@/lib/types";
 
@@ -33,7 +34,7 @@ export function useUserState(): UserStateValue {
 type Action =
   | { type: "save"; id: string }
   | { type: "unsave"; id: string; stopTracking?: boolean }
-  | { type: "track"; id: string }
+  | { type: "track"; id: string; pipeline: Pipeline }
   | { type: "untrack"; id: string }
   | { type: "dismiss"; id: string };
 
@@ -50,7 +51,7 @@ function reducer(state: State, a: Action): State {
   }
   if (a.type === "track") {
     saved.add(a.id);
-    if (!tracked.has(a.id)) tracked.set(a.id, { entryId: "pending", status: "interested", pipeline: "application", resultOutcome: null, applicationSubmitted: false });
+    if (!tracked.has(a.id)) tracked.set(a.id, { entryId: "pending", status: "interested", pipeline: a.pipeline, resultOutcome: null, applicationSubmitted: false });
   }
   if (a.type === "untrack") tracked.delete(a.id);
   if (a.type === "dismiss") dismissed.add(a.id);
@@ -136,7 +137,7 @@ export function UserStateProvider({
     (club) =>
       new Promise((resolve) => {
         startTransition(async () => {
-          apply({ type: "track", id: club.id });
+          apply({ type: "track", id: club.id, pipeline: usesQuadApplicantPortal(club.name) ? "application" : "open" });
           const res = await trackClub({ clubId: club.id });
           if (!res.ok) {
             toast({ message: `Couldn't track ${club.name}. Try again.`, tone: "error" });

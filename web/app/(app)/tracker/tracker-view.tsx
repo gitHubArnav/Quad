@@ -242,7 +242,8 @@ export function TrackerView({
     return [
       { label: "Open status", onSelect: () => openEntry(r.entry.id) },
       { type: "divider" },
-      { label: "Open application portal", onSelect: () => router.push("/applications") },
+      ...(r.entry.pipeline === "application" ? [{ label: "Open application portal", onSelect: () => router.push("/applications") }] : []),
+      ...(r.entry.pipeline === "application" ? [{ type: "divider" as const }] : []),
       { label: "Open club page", onSelect: () => router.push(`/clubs/${r.club.slug}?from=Tracker`) },
       ...(!r.entry.applicationSubmitted ? [
         { type: "divider" as const },
@@ -252,6 +253,22 @@ export function TrackerView({
   };
 
   const card = (r: Row, lane: string) => (
+    lane === "external" ? (
+      <TrackerCard
+        key={r.entry.id}
+        entry={r.entry}
+        club={r.club}
+        reminders={remindersByEntry.get(r.entry.id)}
+        href={entryHref(r.entry.id)}
+        menuItems={menuFor(r)}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("a")) {
+            e.preventDefault();
+            openEntry(r.entry.id);
+          }
+        }}
+      />
+    ) :
     <DraggableCard key={r.entry.id} row={r} lane={lane}>
       {({ dragging }) => (
         <TrackerCard
@@ -285,6 +302,7 @@ export function TrackerView({
   if (loadError) return <ErrorState thing="your tracker" onRetry={() => router.refresh()} />;
 
   const appRows = rows.filter((r) => r.entry.pipeline === "application");
+  const externalRows = rows.filter((r) => r.entry.pipeline === "open");
   const archivedCutoff = now ? now.getTime() - 30 * 86_400_000 : 0;
   const isArchived = (r: Row) => (r.entry.resultOutcome === "rejected" || r.entry.resultOutcome === "withdrawn") && new Date(r.entry.updatedAt).getTime() < archivedCutoff;
   return (
@@ -346,7 +364,8 @@ export function TrackerView({
               />
             </div>
           )}
-          <DndContext sensors={sensors} onDragEnd={onDragEnd} accessibility={{ announcements }}>
+          {appRows.length > 0 && <h2 className="mb-3 mt-7 text-[18px] font-semibold text-ink">Quad applications</h2>}
+          {appRows.length > 0 && <DndContext sensors={sensors} onDragEnd={onDragEnd} accessibility={{ announcements }}>
             <div className="flex snap-x gap-3 overflow-x-auto pb-2">
               {APP_STAGES.map((s) => {
                 let lane = appRows.filter((r) => r.entry.status === s || (s === "result" && (r.entry.status === "attended" || r.entry.status === "member")));
@@ -376,7 +395,18 @@ export function TrackerView({
                 );
               })}
             </div>
-          </DndContext>
+          </DndContext>}
+          {externalRows.length > 0 && (
+            <section aria-labelledby="external-tracking" className="mt-8">
+              <div className="mb-3">
+                <h2 id="external-tracking" className="text-[18px] font-semibold text-ink">Tracked outside Quad</h2>
+                <p className="mt-1 text-[13px] text-ink-3">These clubs use their own application process. Open a card to update its status separately from Quad applications.</p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                {externalRows.map((r) => card(r, "external"))}
+              </div>
+            </section>
+          )}
       </>
 
       <Dialog open={Boolean(resultPick)} onClose={() => setResultPick(null)} title="Pick a result">
