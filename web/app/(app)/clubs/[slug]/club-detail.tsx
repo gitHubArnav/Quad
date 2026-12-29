@@ -178,10 +178,10 @@ export function ClubDetail({
     const info = ofType("info_session");
     if (info.length) info.forEach((e, i) => stages.push({ key: `info-${e.id}`, label: info.length > 1 ? `Info session ${i + 1}` : "Info session", date: e.startsAt, eventIds: [e.id] }));
     else if (cycle.hasInfoSession) stages.push({ key: "info", label: "Info session", date: null });
+    if (cycle.deadlineAt) stages.push({ key: "deadline", label: "Application deadline", date: cycle.deadlineAt });
     const coffee = ofType("coffee_chat");
     if (coffee.length) stages.push({ key: "coffee", label: "Coffee chats", date: coffee[0].startsAt, eventIds: coffee.map((e) => e.id) });
     else if (cycle.hasCoffeeChats) stages.push({ key: "coffee", label: "Coffee chats", date: null });
-    if (cycle.deadlineAt) stages.push({ key: "deadline", label: "Application deadline", date: cycle.deadlineAt });
     const interviews = ofType("interview");
     if (interviews.length) stages.push({ key: "interview", label: "Interviews", date: interviews[0].startsAt, eventIds: interviews.map((e) => e.id) });
     else if (cycle.hasInterviews) stages.push({ key: "interview", label: "Interviews", date: null });
