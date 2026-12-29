@@ -9,11 +9,15 @@ export default async function ClubPortalLayout({ children }: { children: React.R
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/club-login");
 
-  const [{ data: assignments }, { data: profile }] = await Promise.all([
-    supabase.from("club_admins").select("club_id").eq("user_id", user.id).limit(1),
-    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
-  ]);
+  const { data: assignments, error } = await supabase
+    .from("club_admins")
+    .select("club_id")
+    .eq("user_id", user.id)
+    .limit(1);
 
-  if (profile?.role !== "admin" && !assignments?.length) redirect("/for-you");
+  // Club workspace access is scoped to an explicit officer assignment. A
+  // platform-admin role alone must not turn an applicant session into a club
+  // session when someone visits /club/* directly.
+  if (error || !assignments?.length) redirect("/for-you");
   return children;
 }
