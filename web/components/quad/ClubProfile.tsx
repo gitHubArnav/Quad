@@ -1,7 +1,7 @@
 "use client";
 import { ArrowRight, ArrowUpRight, CalendarClock, Copy, FileText, GraduationCap, Link2, Mail, Users } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { ClubAvatar } from "@/components/quad/ClubBits";
 import { buttonClass } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
@@ -23,23 +23,13 @@ export function ClubProfileHeader({ club, actions, mobileStatus }: { club: Club;
           <h1 tabIndex={-1} className="display-xl mt-1 line-clamp-2 max-w-[18ch] text-[clamp(2.1rem,4.5vw,4.5rem)] leading-[1.02] text-ink outline-none">
             {club.name}
           </h1>
-          {club.shortDescription && <Tagline text={club.shortDescription} hasAbout={Boolean(club.about)} />}
+          {club.shortDescription && <p className="mt-3 max-w-[62ch] text-[17px] leading-6 text-ink-2">{club.shortDescription}</p>}
           <HeaderHighlights club={club} />
         </div>
       </div>
       <div className="hidden min-w-0 items-start gap-2 md:flex md:justify-self-end">{actions}</div>
       <div className="md:hidden">{mobileStatus}</div>
     </header>
-  );
-}
-
-function Tagline({ text, hasAbout }: { text: string; hasAbout: boolean }) {
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <div className="mt-3 flex min-w-0 items-baseline gap-2 text-[17px] leading-6 text-ink-2">
-      <p className={cn("min-w-0 flex-1", expanded ? "whitespace-normal" : "truncate")}>{text}</p>
-      {hasAbout && <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} className="shrink-0 font-medium text-ink hover:underline">{expanded ? "Show less" : "Read more"}</button>}
-    </div>
   );
 }
 

@@ -61,12 +61,12 @@ describe("club profile responsive and empty states", () => {
   });
 
   it("wraps a long club name within a two-line heading and omits an empty summary placeholder", () => {
-    const view = mount(React.createElement(ClubProfileHeader, { club: { ...club, about: "About information." }, actions: null, mobileStatus: null }));
+    const view = mount(React.createElement(ClubProfileHeader, { club, actions: null, mobileStatus: null }));
     const heading = view.container.querySelector("h1")!;
     expect(heading.className).toContain("line-clamp-2");
     expect(heading.className).toContain("max-w-[18ch]");
     expect(view.container.textContent).not.toContain("Details not listed yet");
-    expect(view.container.querySelector("button")?.textContent).toBe("Read more");
+    expect(view.container.querySelector("button")).toBeNull();
     view.unmount();
   });
 
