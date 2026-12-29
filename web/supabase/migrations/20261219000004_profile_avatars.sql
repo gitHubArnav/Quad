@@ -1,6 +1,10 @@
 -- Give each user an optional, self-managed public profile image.
 alter table public.profiles add column if not exists avatar_url text;
 
+-- Keep avatar updates subject to the existing per-user profiles RLS policy.
+revoke update (avatar_url) on table public.profiles from public, anon;
+grant update (avatar_url) on table public.profiles to authenticated;
+
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('profile-avatars', 'profile-avatars', true, 5242880, array['image/jpeg','image/png','image/webp'])
 on conflict (id) do update set
