@@ -137,7 +137,7 @@ export function mapClub(r: Row): Club {
     memberRoles: r.member_roles ?? [],
     focusAreas: r.focus_areas ?? [],
     pastProjects: Array.isArray(r.past_projects) ? r.past_projects : [],
-    websiteUrl: r.website_url ?? null,
+    websiteUrl: r.website_url ?? r.website ?? null,
     instagramUrl: r.instagram_url ?? null,
     linkedinUrl: r.linkedin_url ?? null,
     applyUrl: r.apply_url ?? null,

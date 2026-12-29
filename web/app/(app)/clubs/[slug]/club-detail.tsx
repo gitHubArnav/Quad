@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import { addClubEventToCalendar, hideAutoEvent, removeClubEventFromCalendar } from "@/app/(app)/actions/calendar";
+import { usesQuadApplicantPortal } from "@/lib/application-clubs";
 import { logClubView } from "@/app/(app)/actions/clubs";
 import { BreadcrumbLabel } from "@/components/shell/AppShell";
 import { ClubAvatar, RecruitmentStatusBadge, SectionHeader } from "@/components/quad/ClubBits";
@@ -164,7 +165,14 @@ export function ClubDetail({
   const [cycleId, setCycleId] = useState<string | null>(null);
   const cycle = cycles.find((c) => c.id === cycleId) ?? (relevant ? cycles.find((c) => c.id === relevant.id) : null) ?? null;
   const status = now ? getRecruitmentStatus(cycles, now) : null;
-  const applyUrl = cycle?.applyUrl ?? club.applyUrl;
+  const usesQuadPortal = usesQuadApplicantPortal(club.name);
+  const applyUrl = usesQuadPortal ? cycle?.applyUrl ?? club.applyUrl : club.websiteUrl ?? cycle?.applyUrl ?? club.applyUrl;
+  const externalApplyAction = !usesQuadPortal && applyUrl ? (
+    <a href={applyUrl} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md")}>
+      Apply on club website
+      <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
+    </a>
+  ) : null;
 
   const isIncluded = (eventId: string) => incl.has(eventId) || (Boolean(tracked) && autoAdd && !excl.has(eventId));
   const cycleEvents = cycle ? events.filter((e) => e.cycleId === cycle.id) : [];
@@ -244,7 +252,7 @@ export function ClubDetail({
   );
 
   const primaryAction = (() => {
-    if (status?.kind === "open_now" && applyUrl) {
+    if (usesQuadPortal && status?.kind === "open_now" && applyUrl) {
       return (
         <a
           href={applyUrl}
@@ -260,14 +268,14 @@ export function ClubDetail({
     if (tracked) {
       return (
         <Menu
-          label="Application status"
+          label={tracked.pipeline === "application" ? "Application status" : "Tracking status"}
           align="end"
           items={[
             { label: "Open in Tracker", onSelect: () => router.push(`/tracker?entry=${tracked.entryId}`) },
           ]}
           trigger={(p) => (
             <button {...p} type="button" className={buttonClass("secondary", "md")}>
-              Application · {STAGE_LABELS[tracked.status === "result" ? (tracked.resultOutcome ?? "result") : tracked.status]}
+              {tracked.pipeline === "application" ? "Application" : "Tracking"} · {STAGE_LABELS[tracked.status === "result" ? (tracked.resultOutcome ?? "result") : tracked.status]}
             </button>
           )}
         />
@@ -540,7 +548,8 @@ export function ClubDetail({
         <div className="hidden shrink-0 flex-col items-end gap-3 md:flex">
           <div className="flex items-center gap-2">
             {primaryAction}
-            {signedIn && club.slug !== "180-degrees-consulting" && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "md")}>Apply on Quad</Link>}
+            {externalApplyAction}
+            {signedIn && usesQuadPortal && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "md")}>Apply on Quad</Link>}
             <Button variant="ghost" size="md" icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={share}>
               Share
             </Button>
@@ -598,7 +607,8 @@ export function ClubDetail({
 
       {/* Mobile sticky action bar above the tab bar */}
       <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 border-t border-rule bg-surface px-4 py-2 md:hidden">
-        {signedIn && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "sm")}>Apply</Link>}
+        {externalApplyAction && <a href={applyUrl!} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")}>Apply on website <ArrowUpRight size={14} aria-hidden="true" /></a>}
+        {signedIn && usesQuadPortal && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "sm")}>Apply</Link>}
         <div className="flex-1 [&>*]:w-full [&_a]:w-full [&_button]:w-full">{primaryAction}</div>
         <Button variant="ghost" size="md" aria-label="Share" onClick={share} icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} />
       </div>
