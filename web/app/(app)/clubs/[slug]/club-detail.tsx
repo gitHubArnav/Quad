@@ -2,25 +2,20 @@
 import {
   ArrowUpRight,
   Calendar as CalendarIcon,
-  CalendarClock,
   Check,
   ChevronDown,
   Copy,
-  FileText,
-  GraduationCap,
-  Link2,
-  Mail,
   Share2,
-  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { addClubEventToCalendar, hideAutoEvent, removeClubEventFromCalendar } from "@/app/(app)/actions/calendar";
 import { usesQuadApplicantPortal } from "@/lib/application-clubs";
 import { logClubView } from "@/app/(app)/actions/clubs";
 import { BreadcrumbLabel } from "@/components/shell/AppShell";
-import { ClubAvatar, RecruitmentStatusBadge, SectionHeader } from "@/components/quad/ClubBits";
+import { RecruitmentStatusBadge, SectionHeader } from "@/components/quad/ClubBits";
+import { ClubAboutContent, ClubMetadataRail, ClubProfileHeader } from "@/components/quad/ClubProfile";
 import { TrackButton } from "@/components/quad/ClubActions";
 import { ClubRow } from "@/components/quad/ClubRow";
 import { EventRow } from "@/components/quad/EventRow";
@@ -33,82 +28,11 @@ import { SegmentedControl, Tabs } from "@/components/ui/SegmentedControl";
 import { STAGE_LABELS } from "@/components/ui/Status";
 import { useToast } from "@/components/ui/Toast";
 import { useNow } from "@/components/ui/useNow";
-import { cn } from "@/lib/cn";
 import { formatLongDate } from "@/lib/dates";
 import { getRecruitmentStatus, pickRelevantCycle, TERM_LABEL } from "@/lib/recruitment";
-import { DAY_LABELS } from "@/lib/taxonomy";
 import type { Club, ClubEvent, ClubPost, ClubSummary, RecruitmentCycle, TrackerEntry } from "@/lib/types";
 
 const REQ_LABELS: Record<string, string> = { resume: "Resume", cover_letter: "Cover letter", essays: "Essays", portfolio: "Portfolio", other: "Other materials" };
-const FORMAT_LABELS: Record<string, string> = { in_person: "In person", hybrid: "Hybrid", online: "Online" };
-const MEMBER_LABELS: Record<string, string> = { undergraduate: "Undergraduate", graduate: "Graduate", both: "Undergraduate and graduate" };
-
-function meetingTimeLabel(t: string | null): string | null {
-  if (!t) return null;
-  const [start] = t.split("-");
-  const [h, m] = start.split(":").map(Number);
-  if (Number.isNaN(h)) return t;
-  const d = new Date(Date.UTC(2000, 0, 1, h, m));
-  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(d);
-}
-
-function hostOf(url: string) {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
-
-/** Plain text with paragraphs and "- " bullet lines; no raw HTML (Part 11.8). */
-function RichText({ text }: { text: string }) {
-  const blocks = text.split(/\n{2,}/);
-  return (
-    <div className="prose-quad space-y-4 text-justify text-[17px] leading-[27px] text-ink-2">
-      {blocks.map((b, i) => {
-        const lines = b.split("\n");
-        if (lines.every((l) => /^\s*-\s+/.test(l))) {
-          return (
-            <ul key={i} className="list-disc space-y-1 pl-5">
-              {lines.map((l, j) => (
-                <li key={j}>{l.replace(/^\s*-\s+/, "")}</li>
-              ))}
-            </ul>
-          );
-        }
-        return <p key={i}>{b}</p>;
-      })}
-    </div>
-  );
-}
-
-function Fact({ icon, label, children, unknown, adminEdit }: { icon: ReactNode; label: string; children?: ReactNode; unknown?: boolean; adminEdit?: string }) {
-  return (
-    <div className="grid grid-cols-[16px_minmax(0,1fr)] gap-x-2.5 py-2.5">
-      <span className="mt-0.5 text-ink-3" aria-hidden="true">
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <dt className="label text-ink-3">{label}</dt>
-        <dd className="mt-1 text-[17px] leading-[26px] text-ink">
-          {unknown ? (
-            <span className="italic text-ink-4">
-              Not listed yet
-              {adminEdit && (
-                <Link href={adminEdit} className="ml-2 not-italic text-[13px] font-medium text-blue-700 hover:underline">
-                  Edit
-                </Link>
-              )}
-            </span>
-          ) : (
-            children
-          )}
-        </dd>
-      </div>
-    </div>
-  );
-}
-
 export function ClubDetail({
   club,
   cycles,
@@ -240,13 +164,9 @@ export function ClubDetail({
     }
   };
 
-  const facts: string[] = [];
-  if (club.meetingDays.length) facts.push(`Meets ${club.meetingDays.map((d) => DAY_LABELS[d - 1]).join(", ")}${club.meetingTime ? ` ${meetingTimeLabel(club.meetingTime)}` : ""}`);
-
   const prompts = cycle?.prompts ?? [];
   const requirements = cycle?.requirements ?? [];
   const hasApplication = prompts.length > 0 || requirements.length > 0;
-  const hasAbout = Boolean(club.about || club.activities.length || club.memberRoles.length || club.focusAreas.length || club.pastProjects.length);
   const completeness = Math.round(
     ([club.shortDescription, club.about, club.meetingDays.length, club.websiteUrl, cycles.length, events.length].filter(Boolean).length / 6) * 100,
   );
@@ -305,15 +225,7 @@ export function ClubDetail({
           <div className="rounded-md border border-rule bg-surface p-5">
             <Timeline stages={stages} onAdd={(s) => addEvents(s.eventIds ?? [])} />
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            {applyUrl ? (
-              <a href={applyUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-blue-700 hover:underline">
-                <span className="meta">{hostOf(applyUrl)}</span>
-                <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
-              </a>
-            ) : (
-              <span />
-            )}
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
             {cycleEvents.length > 0 && (
               <Button variant="secondary" size="sm" icon={<CalendarIcon size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => addEvents(cycleEvents.map((e) => e.id))}>
                 Add all dates to calendar
@@ -382,22 +294,10 @@ export function ClubDetail({
     </section>
   ) : null;
 
-  const aboutSection = hasAbout ? (
+  const aboutSection = club.about || club.activities.length > 0 || club.memberRoles.length > 0 || club.focusAreas.length > 0 || club.pastProjects.length > 0 ? (
     <section aria-labelledby="sec-about" id="about" className="border-t border-rule pt-10">
       <SectionHeader id="sec-about" title="About" />
-      {club.about && <RichText text={club.about} />}
-      {club.activities.length > 0 && (
-        <>
-          <h3 className="h3 mt-5">Activities</h3>
-          <ul className="prose-quad mt-3 list-disc space-y-2 pl-5 text-[17px] leading-[27px] text-ink-2">
-            {club.activities.map((a) => (
-              <li key={a}>{a}</li>
-            ))}
-          </ul>
-        </>
-      )}
-      {club.memberRoles.length > 0 && <><h3 className="h3 mt-5">Member roles</h3><ul className="prose-quad mt-3 list-disc space-y-2 pl-5 text-[17px] leading-[27px] text-ink-2">{club.memberRoles.map((role) => <li key={role}>{role}</li>)}</ul></>}
-      {club.focusAreas.length > 0 && <><h3 className="h3 mt-5">Focus areas</h3><ul className="prose-quad mt-3 list-disc space-y-2 pl-5 text-[17px] leading-[27px] text-ink-2">{club.focusAreas.map((area) => <li key={area}>{area}</li>)}</ul></>}
+      <ClubAboutContent club={club} />
       {club.pastProjects.length > 0 && <div className="mt-6"><h3 className="h3">Past projects and case studies</h3><div className="mt-3 grid gap-3 sm:grid-cols-2">{club.pastProjects.map((project, i) => <article key={`${project.title}-${i}`} className="rounded-md border border-rule bg-surface p-4"><h4 className="font-bold text-ink">{project.title}</h4>{project.description && <p className="mt-2 text-[14px] leading-5 text-ink-2">{project.description}</p>}</article>)}</div></div>}
     </section>
   ) : null;
@@ -447,119 +347,28 @@ export function ClubDetail({
       </section>
     ) : null;
 
-  const aside = (
-    <aside className="lg:sticky lg:top-20 lg:self-start" aria-label="Club facts">
-      <dl className="grid divide-y divide-rule rounded-md border border-rule bg-surface px-4 md:grid-cols-2 md:divide-y-0 lg:grid-cols-1 lg:divide-y">
-        <Fact
-          icon={<CalendarClock size={16} strokeWidth={1.75} />}
-          label="Meetings"
-          unknown={!club.meetingDays.length && !club.meetingTime && !club.meetingFormat && !club.meetingLocation}
-          adminEdit={adminEdit}
-        >
-          {[
-            club.meetingDays.map((d) => DAY_LABELS[d - 1]).join(", "),
-            meetingTimeLabel(club.meetingTime),
-            club.meetingFormat ? FORMAT_LABELS[club.meetingFormat] : null,
-            club.meetingLocation,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </Fact>
-        <Fact
-          icon={<FileText size={16} strokeWidth={1.75} />}
-          label="Recruitment model"
-          adminEdit={adminEdit}
-        >
-          Application required
-        </Fact>
-        <Fact icon={<GraduationCap size={16} strokeWidth={1.75} />} label="Majors">
-          {club.majors.length ? club.majors.join(", ") : "All majors"}
-        </Fact>
-        <Fact icon={<Users size={16} strokeWidth={1.75} />} label="Member type">
-          {MEMBER_LABELS[club.memberType]}
-        </Fact>
-        <Fact icon={<Mail size={16} strokeWidth={1.75} />} label="Contact" unknown={!club.contactEmail} adminEdit={adminEdit}>
-          <a href={`mailto:${club.contactEmail}`} className="break-all text-blue-700 hover:underline">
-            {club.contactEmail}
-          </a>
-        </Fact>
-        <Fact icon={<Link2 size={16} strokeWidth={1.75} />} label="Links" unknown={!club.websiteUrl && !club.instagramUrl && !club.linkedinUrl} adminEdit={adminEdit}>
-          <span className="flex flex-wrap gap-x-3">
-            {(
-              [
-                ["Website", club.websiteUrl],
-                ["Instagram", club.instagramUrl],
-                ["LinkedIn", club.linkedinUrl],
-              ] as const
-            )
-              .filter(([, u]) => u)
-              .map(([l, u]) => (
-                <a key={l} href={u!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-blue-700 hover:underline">
-                  {l}
-                  <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
-                </a>
-              ))}
-          </span>
-        </Fact>
-      </dl>
-      {isAdmin && (
-        <div className="mt-6 flex items-center justify-between gap-3">
-          <Link href={`/admin/clubs/${club.id}`} className={buttonClass("secondary", "sm")}>
-            Edit club
-          </Link>
-          <span className="meta text-ink-3">Profile {completeness}% complete</span>
-        </div>
-      )}
-      <p className="meta mt-6 text-ink-3">
-        {club.soleVerified
-          ? `Source: UCLA student organization directory. Last updated ${formatLongDate(club.updatedAt)}.`
-          : "Added by Quad. Not yet matched to the UCLA directory."}
-      </p>
-    </aside>
-  );
+  const aside = <ClubMetadataRail club={club} recruitmentModel={usesQuadPortal ? "Apply on Quad" : "Apply on club website"} adminEdit={adminEdit} completeness={completeness} />;
 
   return (
     <div data-club-page className="mx-auto w-full max-w-[1200px] px-4 pb-28 pt-10 md:px-6 md:pb-16 lg:px-8">
       <BreadcrumbLabel label={club.name} />
-      <header className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-        <div className="flex min-w-0 gap-4">
-          <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={96} />
-          <div className="min-w-0">
-            <p className="eyebrow text-ink-3">
-              {club.category}
-              {club.memberType === "graduate" && " · GRADUATE"}
-            </p>
-            <h1 tabIndex={-1} className="display-xl mt-1 line-clamp-2 text-ink outline-none md:line-clamp-none">
-              {club.name}
-            </h1>
-            {club.shortDescription && (
-              <p className="mt-3 line-clamp-3 max-w-[62ch] text-[17px] leading-[27px] text-ink-2">
-                {club.shortDescription}{" "}
-                {club.about && (
-                  <a href="#about" className="font-medium text-blue-700 hover:underline">
-                    Read more
-                  </a>
-                )}
-              </p>
-            )}
-            <p className="mt-4 text-[14px] leading-5 text-ink-3">{facts.length ? facts.join(" · ") : "Details not listed yet"}</p>
+      <ClubProfileHeader
+        club={club}
+        mobileStatus={<RecruitmentStatusBadge cycles={cycles} />}
+        actions={
+          <div className="flex min-w-0 items-start gap-2">
+            <div className="flex min-w-0 flex-col items-start gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {primaryAction}
+                {externalApplyAction}
+                {signedIn && usesQuadPortal && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "md")}>Apply on Quad</Link>}
+              </div>
+              <RecruitmentStatusBadge cycles={cycles} />
+            </div>
+            <Button variant="ghost" size="md" icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={share}>Share</Button>
           </div>
-        </div>
-        <div className="hidden shrink-0 flex-col items-end gap-3 md:flex">
-          <div className="flex items-center gap-2">
-            {primaryAction}
-            {externalApplyAction}
-            {signedIn && usesQuadPortal && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "md")}>Apply on Quad</Link>}
-            <Button variant="ghost" size="md" icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={share}>
-              Share
-            </Button>
-          </div>
-          <RecruitmentStatusBadge cycles={cycles} />
-        </div>
-        <div className="md:hidden">
-          <RecruitmentStatusBadge cycles={cycles} />
-        </div>
-      </header>
+        }
+      />
 
       {/* Mobile: collapsible tabs */}
       <div className="mt-8 md:hidden">
@@ -581,12 +390,7 @@ export function ClubDetail({
               {applicationSection}
             </>
           )}
-          {mobileTab === "about" && (
-            <>
-              {aboutSection ?? <p className="text-[14px] text-ink-3">Details not listed yet</p>}
-              {aside}
-            </>
-          )}
+          {mobileTab === "about" && <>{aboutSection}{aside}</>}
           {mobileTab === "events" && (eventsSection ?? <p className="text-[14px] text-ink-3">No events listed yet.</p>)}
           {mobileTab === "posts" && (postsSection ?? <p className="text-[14px] text-ink-3">No posts yet.</p>)}
         </div>
