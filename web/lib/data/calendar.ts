@@ -25,15 +25,13 @@ export async function computeUserCalendar(
   to: Date,
   opts: { includeReminders?: boolean } = {},
 ): Promise<CalendarItem[]> {
-  const [profileRes, trackedRes, incRes, excRes, personalRes, remindersRes] = await Promise.all([
-    db.from("profiles").select("auto_add_tracked_events, google_include_reminders").eq("id", userId).maybeSingle(),
+  const [trackedRes, incRes, excRes, personalRes, remindersRes] = await Promise.all([
     db.from("tracker_entries").select("id, club_id, pipeline").eq("user_id", userId),
     db.from("calendar_inclusions").select("club_event_id").eq("user_id", userId),
     db.from("calendar_exclusions").select("club_event_id").eq("user_id", userId),
     db.from("personal_events").select("*").eq("user_id", userId).lt("starts_at", to.toISOString()).gte("starts_at", new Date(from.getTime() - 86_400_000).toISOString()),
     db.from("reminders").select("*, tracker_entries(club_id)").eq("user_id", userId).eq("done", false).gte("remind_at", from.toISOString()).lt("remind_at", to.toISOString()),
   ]);
-  const autoAdd = profileRes.data?.auto_add_tracked_events ?? true;
   const tracked = (trackedRes.data ?? []) as Row[];
   const trackedClubIds = tracked.map((t) => t.club_id);
   const appClubIds = tracked.filter((t) => t.pipeline === "application").map((t) => t.club_id);
@@ -44,7 +42,7 @@ export async function computeUserCalendar(
 
   const eventIds = [...included];
   const eventQueries: Promise<{ data: Row[] | null }>[] = [];
-  if (autoAdd && trackedClubIds.length) {
+  if (trackedClubIds.length) {
     eventQueries.push(
       db.from("club_events").select("*").in("club_id", trackedClubIds).lt("starts_at", to.toISOString()).gte("starts_at", from.toISOString()) as any,
     );
@@ -57,7 +55,7 @@ export async function computeUserCalendar(
   for (const res of await Promise.all(eventQueries)) {
     for (const e of res.data ?? []) {
       if (seen.has(e.id)) continue;
-      const auto = autoAdd && trackedSet.has(e.club_id);
+      const auto = trackedSet.has(e.club_id);
       if (auto && excluded.has(e.id)) {
         if (!included.has(e.id)) continue;
       }
@@ -66,13 +64,15 @@ export async function computeUserCalendar(
       rows.push({
         kind: "club_event",
         source_id: e.id,
-        type: e.type,
+        // Production may still expose the legacy field names used by the club
+        // onboarding flow. Keep those events visible alongside current rows.
+        type: e.type ?? e.event_type,
         title: e.title,
         starts_at: e.starts_at,
         ends_at: e.ends_at,
         all_day: e.all_day,
         location: e.location,
-        url: e.url,
+        url: e.url ?? e.source_url,
         description: e.description,
         club_id: e.club_id,
         inclusion: auto && !excluded.has(e.id) ? "auto" : "explicit",

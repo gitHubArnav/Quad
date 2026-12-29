@@ -46,7 +46,6 @@ async function ClubContent({ params }: { params: Promise<{ slug: string }> }) {
     entry = entries.find((e) => e.clubId === data.club.id) ?? null;
     included = [...inc.included];
     excluded = [...inc.excluded];
-    autoAdd = viewer.profile?.autoAddTrackedEvents ?? true;
   }
   return (
     <ClubDetail

@@ -50,7 +50,6 @@ export function SettingsView({
   const now = useNow();
   const [token, setToken] = useState(profile.icsToken);
   const [prefs, setPrefs] = useState({
-    autoAddTrackedEvents: profile.autoAddTrackedEvents,
     googleIncludeReminders: profile.googleIncludeReminders,
     emailReminders: profile.emailReminders,
     dailyDigest: profile.dailyDigest,
@@ -199,10 +198,7 @@ export function SettingsView({
             </div>
           )}
 
-          <label className="flex items-center justify-between gap-4 text-[14px] text-ink-2">
-            Add events of clubs I track automatically
-            <Toggle label="Add events of clubs I track automatically" checked={prefs.autoAddTrackedEvents} onChange={(v) => setPref("autoAddTrackedEvents", v)} />
-          </label>
+          <p className="text-[14px] text-ink-3">Events from every club you track are added to your calendar automatically.</p>
           {google.connected && (
             <label className="flex items-center justify-between gap-4 text-[14px] text-ink-2">
               Include reminders in Google Calendar
