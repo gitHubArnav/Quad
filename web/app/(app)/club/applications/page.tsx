@@ -1,61 +1,140 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { ButtonLink } from "@/components/ui/Button";
-import { ApplicationDecisionForm } from "./decision-form";
+import { isEmailConfigured } from "@/lib/env";
+import { ReviewWorkspace, type ReviewApplication, type ReviewClub } from "./review-workspace";
+
+type Row = Record<string, unknown>;
+const validStages = new Set(["applied", "coffee_chat", "interview", "accepted", "waitlisted", "rejected", "withdrawn"]);
+
+function portfolioLinks(answers: string[]) {
+  const links = new Set<string>();
+  for (const answer of answers) {
+    for (const match of answer.matchAll(/https?:\/\/[^\s<>"')]+/gi)) {
+      const value = match[0].replace(/[.,;!?]+$/, "");
+      try {
+        const parsed = new URL(value);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") links.add(parsed.toString());
+      } catch {
+        // Ignore malformed links in applicant-provided answers.
+      }
+    }
+  }
+  return [...links];
+}
 
 export default async function ClubApplicationsPage() {
   const supabase = await createClient();
   if (!supabase) redirect("/login");
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent("/club/applications")}`);
-  const { data: assignments } = await supabase.from("club_admins").select("club_id").eq("user_id", user.id);
-  const ids = [...new Set((assignments ?? []).map((row) => String(row.club_id)))];
+  const [{ data: assignments }, { data: profile }] = await Promise.all([
+    supabase.from("club_admins").select("club_id").eq("user_id", user.id),
+    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+  ]);
+  const { data: allClubs } = await supabase.from("clubs").select("id, name").order("name");
+  const assignedIds = [...new Set((assignments ?? []).map((row) => String(row.club_id)))];
+  const isAdmin = profile?.role === "admin";
+  const ids = isAdmin ? (allClubs ?? []).map((club) => String(club.id)) : assignedIds;
   if (!ids.length) return <main className="mx-auto max-w-3xl py-12"><p className="eyebrow">CLUB PORTAL</p><h1 className="h1 mt-2">Applications</h1><p className="mt-3 text-ink-3">No club has been assigned to this account yet. Ask a Quad admin to invite you.</p></main>;
 
-  const [{ data: clubs }, { data: apps }] = await Promise.all([
+  const [{ data: clubRows }, { data: appRows }] = await Promise.all([
     supabase.from("clubs").select("id, name").in("id", ids).order("name"),
     supabase.from("club_applications").select("id, club_id, user_id, status, review_status, created_at").in("club_id", ids).eq("status", "submitted").order("created_at", { ascending: false }),
   ]);
-  const applicantIds = [...new Set((apps ?? []).map((app) => String(app.user_id)))];
-  const { data: profiles } = applicantIds.length
-    ? await supabase.from("profiles").select("id, display_name, email").in("id", applicantIds)
+  const apps = (appRows ?? []) as Row[];
+  const applicationIds = apps.map((app) => String(app.id));
+  const clubIds = (clubRows ?? []).map((club) => String(club.id));
+  const [{ data: reviewerAssignments }, { data: answers }, { data: prompts }, { data: files }, { data: reviewRows }, auditResult] = await Promise.all([
+    supabase.from("club_admins").select("club_id, user_id").in("club_id", clubIds),
+    applicationIds.length ? supabase.from("club_application_answers").select("application_id, prompt_id, answer").in("application_id", applicationIds) : Promise.resolve({ data: [] }),
+    clubIds.length ? supabase.from("club_application_prompts").select("id, club_id, prompt, sort_order").in("club_id", clubIds).order("sort_order") : Promise.resolve({ data: [] }),
+    applicationIds.length ? supabase.from("club_application_files").select("application_id, storage_path, file_name").in("application_id", applicationIds) : Promise.resolve({ data: [] }),
+    applicationIds.length ? supabase.from("club_application_reviews").select("application_id, officer_id, rating, notes, reviewed_at").in("application_id", applicationIds) : Promise.resolve({ data: [] }),
+    applicationIds.length ? supabase.from("club_applications").select("id, review_status_updated_at, review_status_updated_by").in("id", applicationIds) : Promise.resolve({ data: [] }),
+  ]);
+  const auditRows = ("data" in auditResult ? auditResult.data ?? [] : []) as Row[];
+  const officerIds = [...new Set([
+    ...(reviewerAssignments ?? []).map((row) => String(row.user_id)),
+    ...auditRows.map((row) => String(row.review_status_updated_by ?? "")).filter(Boolean),
+    ...apps.map((app) => String(app.user_id)),
+  ])];
+  const { data: profiles } = officerIds.length
+    ? await supabase.from("profiles").select("id, display_name, email").in("id", officerIds)
     : { data: [] };
-  const profileById = new Map((profiles ?? []).map((profile) => [String(profile.id), profile]));
+  const profileById = new Map((profiles ?? []).map((row) => [String(row.id), row]));
+  const promptById = new Map((prompts ?? []).map((row) => [String(row.id), String(row.prompt)]));
+  const answerByApp = new Map<string, { prompt: string; answer: string }[]>();
+  for (const answer of answers ?? []) {
+    const list = answerByApp.get(String(answer.application_id)) ?? [];
+    list.push({ prompt: promptById.get(String(answer.prompt_id)) ?? "Application response", answer: String(answer.answer ?? "") });
+    answerByApp.set(String(answer.application_id), list);
+  }
+  const fileByApp = new Map((files ?? []).map((file) => [String(file.application_id), file]));
+  const reviewsByApp = new Map<string, Row[]>();
+  for (const review of reviewRows ?? []) {
+    const list = reviewsByApp.get(String(review.application_id)) ?? [];
+    list.push(review as Row);
+    reviewsByApp.set(String(review.application_id), list);
+  }
+  const reviewersByClub = new Map<string, number>();
+  for (const assignment of reviewerAssignments ?? []) reviewersByClub.set(String(assignment.club_id), (reviewersByClub.get(String(assignment.club_id)) ?? 0) + 1);
+  const auditByApp = new Map(auditRows.map((row) => [String(row.id), row]));
+  const nameCounts = new Map<string, number>();
+  for (const app of apps) {
+    const name = String(profileById.get(String(app.user_id))?.display_name ?? "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+    if (name) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+  }
+  const loadedApplications: ReviewApplication[] = await Promise.all(apps.map(async (app) => {
+    const appId = String(app.id);
+    const applicant = profileById.get(String(app.user_id));
+    const stageValue = String(app.review_status ?? "applied");
+    const stage = (validStages.has(stageValue) ? stageValue : "applied") as ReviewApplication["stage"];
+    const reviews = reviewsByApp.get(appId) ?? [];
+    const currentReview = reviews.find((review) => String(review.officer_id) === user.id);
+    const audit = auditByApp.get(appId);
+    const changer = audit?.review_status_updated_by ? profileById.get(String(audit.review_status_updated_by)) : null;
+    const resume = fileByApp.get(appId);
+    let resumeUrl: string | null = null;
+    if (resume?.storage_path) {
+      const { data } = await supabase.storage.from("application-resumes").createSignedUrl(String(resume.storage_path), 60 * 60, { download: false });
+      resumeUrl = data?.signedUrl ?? null;
+    }
+    const responses = answerByApp.get(appId) ?? [];
+    const normalizedName = String(applicant?.display_name ?? "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+    return {
+      id: appId,
+      clubId: String(app.club_id),
+      clubName: String((clubRows ?? []).find((club) => String(club.id) === String(app.club_id))?.name ?? "Club"),
+      name: String(applicant?.display_name ?? "Applicant"),
+      email: String(applicant?.email ?? ""),
+      submittedAt: String(app.created_at),
+      stage,
+      answers: responses,
+      resumeUrl,
+      resumeName: resume?.file_name ? String(resume.file_name) : null,
+      portfolioLinks: portfolioLinks(responses.map((response) => response.answer)),
+      rating: currentReview?.rating == null ? null : Number(currentReview.rating),
+      notes: String(currentReview?.notes ?? ""),
+      reviewedAt: currentReview?.reviewed_at ? String(currentReview.reviewed_at) : null,
+      reviewCount: reviews.filter((review) => Boolean(review.reviewed_at)).length,
+      reviewerCount: Math.max(1, reviewersByClub.get(String(app.club_id)) ?? 0),
+      lastChangedAt: audit?.review_status_updated_at ? String(audit.review_status_updated_at) : null,
+      lastChangedBy: changer?.display_name ? String(changer.display_name) : audit?.review_status_updated_by ? "Club officer" : null,
+      duplicate: Boolean(normalizedName && (nameCounts.get(normalizedName) ?? 0) > 1),
+    };
+  }));
+  const clubs: ReviewClub[] = (clubRows ?? []).map((club) => ({
+    id: String(club.id),
+    name: String(club.name),
+    applications: loadedApplications.filter((app) => app.clubId === String(club.id)),
+  }));
+
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 md:px-8">
+    <main className="mx-auto max-w-6xl px-4 py-8 md:px-8">
       <p className="eyebrow">CLUB PORTAL</p>
       <h1 className="h1 mt-2">Applications</h1>
-      <p className="mt-2 text-ink-3">Review submissions and update a decision. Applicants’ trackers update automatically when you change their stage.</p>
-      <div className="mt-6 grid gap-5">
-        {(clubs ?? []).map((club) => {
-          const clubApps = (apps ?? []).filter((app) => String(app.club_id) === String(club.id));
-          return (
-            <section key={club.id} className="rounded-md border border-rule bg-surface p-5">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div><h2 className="h3">{club.name}</h2><p className="meta mt-1 text-ink-3">{clubApps.length} submitted</p></div>
-                <div className="flex flex-wrap gap-2">
-                  <Link href={`/club/applications/questions?clubId=${encodeURIComponent(String(club.id))}`} className="inline-flex h-9 items-center rounded-sm border border-rule-strong bg-surface px-3.5 text-[14px] font-medium">Manage questions</Link>
-                  <ButtonLink href={`/api/club-applications/export?clubId=${encodeURIComponent(String(club.id))}`} variant="primary">Download applicant sheet</ButtonLink>
-                </div>
-              </div>
-              {clubApps.length ? (
-                <div className="mt-5 divide-y divide-rule border-t border-rule">
-                  {clubApps.map((app) => {
-                    const profile = profileById.get(String(app.user_id));
-                    return (
-                      <article key={app.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
-                        <div className="min-w-0"><h3 className="truncate font-semibold text-ink">{profile?.display_name || "Applicant"}</h3><p className="meta mt-1 truncate text-ink-3">{profile?.email ?? "Email unavailable"} · Submitted {new Date(app.created_at).toLocaleDateString()}</p></div>
-                        {app.review_status === "withdrawn" ? <span className="rounded-full bg-surface-sunken px-3 py-1 text-[13px] font-semibold text-ink-3">Withdrawn</span> : <ApplicationDecisionForm applicationId={String(app.id)} applicantName={profile?.display_name || "applicant"} initialValue={String(app.review_status ?? "applied")} />}
-                      </article>
-                    );
-                  })}
-                </div>
-              ) : <p className="mt-5 border-t border-rule pt-4 text-[14px] text-ink-3">No applications submitted yet.</p>}
-            </section>
-          );
-        })}
-      </div>
+      <p className="mt-2 text-ink-3">Review submissions, compare officer feedback, and update decisions. Applicants&apos; trackers update automatically when you change their stage.</p>
+      <ReviewWorkspace clubs={clubs} emailConfigured={isEmailConfigured()} />
     </main>
   );
 }

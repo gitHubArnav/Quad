@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { revalidatePath } from "next/cache";
 import { fail, ok, requireUser } from "@/lib/actions";
 import { answerToPlainText, countWords, sanitizeAnswerHtml } from "@/lib/application-progress";
+import { isEmailConfigured } from "@/lib/env";
 import type { ActionResult } from "@/lib/types";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
@@ -261,7 +262,7 @@ export async function setClubApplicationDecision(_previousState: ActionResult<{ 
 
   const { data: updated, error } = await session.supabase
     .from("club_applications")
-    .update({ review_status: reviewStatus })
+    .update({ review_status: reviewStatus, review_status_updated_at: new Date().toISOString(), review_status_updated_by: session.user.id })
     .eq("id", applicationId)
     .eq("status", "submitted")
     .select("review_status")
@@ -274,4 +275,180 @@ export async function setClubApplicationDecision(_previousState: ActionResult<{ 
   revalidatePath("/tracker");
   refresh();
   return ok({ saved: true, reviewStatus: String(updated.review_status), changed });
+}
+
+const APPLICATION_STAGES = ["applied", "coffee_chat", "interview", "accepted", "waitlisted", "rejected"] as const;
+const APPLICATION_STAGE_LABELS: Record<(typeof APPLICATION_STAGES)[number], string> = {
+  applied: "Application received",
+  coffee_chat: "Invite to coffee chat",
+  interview: "Invite to interview",
+  accepted: "Accept",
+  waitlisted: "Waitlist",
+  rejected: "Decline",
+};
+
+type StageChange = { id: string; reviewStatus: (typeof APPLICATION_STAGES)[number] };
+export type StageUpdateResult = {
+  previous: StageChange[];
+  changedCount: number;
+  emailFailedCount: number;
+  emailSentCount: number;
+};
+
+function parseStageChanges(raw: string): StageChange[] | null {
+  try {
+    const data = JSON.parse(raw) as unknown;
+    if (!Array.isArray(data) || data.length < 1 || data.length > 100) return null;
+    const changes: StageChange[] = [];
+    const seen = new Set<string>();
+    for (const row of data) {
+      if (!row || typeof row !== "object") return null;
+      const id = String((row as Record<string, unknown>).id ?? "");
+      const reviewStatus = String((row as Record<string, unknown>).reviewStatus ?? "");
+      if (!/^[\da-f-]{36}$/i.test(id) || seen.has(id) || !APPLICATION_STAGES.includes(reviewStatus as StageChange["reviewStatus"])) return null;
+      seen.add(id);
+      changes.push({ id, reviewStatus: reviewStatus as StageChange["reviewStatus"] });
+    }
+    return changes;
+  } catch {
+    return null;
+  }
+}
+
+function replaceEmailTokens(template: string, values: { name: string; club: string; stage: string; link: string }) {
+  return template
+    .replaceAll("{{name}}", values.name)
+    .replaceAll("{{club}}", values.club)
+    .replaceAll("{{stage}}", values.stage)
+    .replaceAll("{{link}}", values.link);
+}
+
+/** Change stages for one or more applications, optionally sending a private notification to each applicant. */
+export async function updateClubApplicationStages(_previousState: ActionResult<StageUpdateResult>, formData: FormData): Promise<ActionResult<StageUpdateResult>> {
+  const session = await requireUser();
+  if ("error" in session) return fail(session.error);
+  const changes = parseStageChanges(String(formData.get("changes") ?? ""));
+  if (!changes) return fail("Choose at least one application and a valid stage.");
+  const sendEmail = formData.get("sendEmail") === "true";
+  if (sendEmail && !isEmailConfigured()) return fail("Email notifications are not configured yet. The stage was not changed.");
+  const emailTemplate = String(formData.get("emailTemplate") ?? "").trim();
+  const scheduleLink = String(formData.get("scheduleLink") ?? "").trim();
+  if (emailTemplate.length > 5000) return fail("The email message is too long.");
+  if (scheduleLink) {
+    try {
+      const parsed = new URL(scheduleLink);
+      if (!["http:", "https:"].includes(parsed.protocol)) return fail("Use a valid HTTPS scheduling link.");
+    } catch {
+      return fail("Use a valid HTTPS scheduling link.");
+    }
+  }
+  const { data: profile } = await session.supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+  const isAdmin = profile?.role === "admin";
+  const ids = changes.map((change) => change.id);
+  const { data: applications, error: applicationsError } = await session.supabase
+    .from("club_applications")
+    .select("id, club_id, user_id, status, review_status")
+    .in("id", ids);
+  if (applicationsError || !applications || applications.length !== ids.length) return fail("Some applications could not be found or are not available to your account.");
+  if (applications.some((app) => app.status !== "submitted")) return fail("Only submitted applications can be updated.");
+  if (!isAdmin) {
+    const clubIds = [...new Set(applications.map((app) => String(app.club_id)))];
+    const { data: assignments } = await session.supabase.from("club_admins").select("club_id").eq("user_id", session.user.id).in("club_id", clubIds);
+    const assigned = new Set((assignments ?? []).map((row) => String(row.club_id)));
+    if (clubIds.some((id) => !assigned.has(id))) return fail("You are not assigned to review every selected club.");
+  }
+  const newById = new Map(changes.map((change) => [change.id, change.reviewStatus]));
+  const previous: StageChange[] = applications.map((app) => ({ id: String(app.id), reviewStatus: APPLICATION_STAGES.includes(String(app.review_status ?? "applied") as StageChange["reviewStatus"]) ? String(app.review_status ?? "applied") as StageChange["reviewStatus"] : "applied" }));
+  const changed = previous.filter((item) => newById.get(item.id) !== item.reviewStatus);
+  const changedIds = new Set(changed.map((item) => item.id));
+  const byStage = new Map<string, string[]>();
+  for (const change of changes) if (changedIds.has(change.id)) byStage.set(change.reviewStatus, [...(byStage.get(change.reviewStatus) ?? []), change.id]);
+  for (const [reviewStatus, groupIds] of byStage) {
+    const { data: saved, error } = await session.supabase.from("club_applications").update({
+      review_status: reviewStatus,
+      review_status_updated_at: new Date().toISOString(),
+      review_status_updated_by: session.user.id,
+    }).in("id", groupIds).eq("status", "submitted").select("id");
+    if (error || (saved ?? []).length !== groupIds.length) return fail("Some stages could not be saved. Refresh the page to see the latest results.");
+  }
+
+  let emailSentCount = 0;
+  let emailFailedCount = 0;
+  if (sendEmail && changed.length) {
+    const changedApplications = applications.filter((app) => changedIds.has(String(app.id)));
+    const userIds = [...new Set(changedApplications.map((app) => String(app.user_id)))];
+    const clubIds = [...new Set(changedApplications.map((app) => String(app.club_id)))];
+    const [{ data: applicants }, { data: clubs }] = await Promise.all([
+      session.supabase.from("profiles").select("id, email, display_name").in("id", userIds),
+      session.supabase.from("clubs").select("id, name").in("id", clubIds),
+    ]);
+    const applicantById = new Map((applicants ?? []).map((app) => [String(app.id), app]));
+    const clubById = new Map((clubs ?? []).map((club) => [String(club.id), String(club.name)]));
+    for (const app of changedApplications) {
+      const applicant = applicantById.get(String(app.user_id));
+      const stage = newById.get(String(app.id)) ?? "applied";
+      if (!applicant?.email) { emailFailedCount += 1; continue; }
+      const message = replaceEmailTokens(emailTemplate || "Hi {{name}},\n\nYour {{club}} application status is now: {{stage}}.\n\n{{link}}\n\nBest,\n{{club}}", {
+        name: String(applicant.display_name || "there"),
+        club: clubById.get(String(app.club_id)) ?? "the club",
+        stage: APPLICATION_STAGE_LABELS[stage],
+        link: scheduleLink && (stage === "coffee_chat" || stage === "interview") ? `Choose a time: ${scheduleLink}` : "",
+      });
+      try {
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: process.env.REMINDER_FROM_EMAIL,
+            to: [String(applicant.email)],
+            subject: `${clubById.get(String(app.club_id)) ?? "Club"}: ${APPLICATION_STAGE_LABELS[stage]}`,
+            text: message,
+          }),
+        });
+        if (response.ok) emailSentCount += 1;
+        else emailFailedCount += 1;
+      } catch {
+        emailFailedCount += 1;
+      }
+    }
+  }
+
+  revalidatePath("/club/applications");
+  revalidatePath("/applications");
+  revalidatePath("/tracker");
+  refresh();
+  return ok({ previous, changedCount: changed.length, emailSentCount, emailFailedCount });
+}
+
+/** Save private notes/rating for the signed-in assigned officer and mark the review complete or open. */
+export async function saveClubApplicationReview(formData: FormData): Promise<ActionResult<{ saved: boolean; reviewedAt: string | null }>> {
+  const session = await requireUser();
+  if ("error" in session) return fail(session.error);
+  const applicationId = String(formData.get("applicationId") ?? "");
+  const notes = String(formData.get("notes") ?? "").trim();
+  const ratingValue = String(formData.get("rating") ?? "").trim();
+  const reviewed = formData.get("reviewed") === "true";
+  if (!/^[\da-f-]{36}$/i.test(applicationId) || notes.length > 5000) return fail("Check the application review details and try again.");
+  const rating = ratingValue ? Number(ratingValue) : null;
+  if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) return fail("Choose a rating from 1 to 5.");
+  const { data: application } = await session.supabase.from("club_applications").select("id, club_id, status").eq("id", applicationId).maybeSingle();
+  if (!application || application.status !== "submitted") return fail("This submitted application could not be found.");
+  const [{ data: assignment }, { data: profile }] = await Promise.all([
+    session.supabase.from("club_admins").select("club_id").eq("club_id", application.club_id).eq("user_id", session.user.id).maybeSingle(),
+    session.supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle(),
+  ]);
+  if (!assignment && profile?.role !== "admin") return fail("You are not assigned to review this club's applications.");
+  const reviewedAt = reviewed ? new Date().toISOString() : null;
+  const { error } = await session.supabase.from("club_application_reviews").upsert({
+    application_id: applicationId,
+    officer_id: session.user.id,
+    notes,
+    rating,
+    reviewed_at: reviewedAt,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "application_id,officer_id" });
+  if (error) return fail("Couldn't save this private review. Apply the club review migration and try again.");
+  revalidatePath("/club/applications");
+  refresh();
+  return ok({ saved: true, reviewedAt });
 }

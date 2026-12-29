@@ -15,7 +15,7 @@ vi.mock("next/link", () => ({ default: ({ href, ...props }: React.AnchorHTMLAttr
 const club = {
   id: "club-1", slug: "sample-club", name: "A Very Long Club Name for Responsive Profile Layout", category: "Consulting", tags: [], majors: [],
   memberType: "undergraduate", commitmentMin: null, commitmentMax: null, meetingDays: [], shortDescription: "A practical student organization with an unusually long introductory description.",
-  logoUrl: null, saveCount: 0, cycles: [], nextEventAt: null, soleId: null, soleVerified: false, advisor: null, contactEmail: null,
+  logoUrl: null, saveCount: 0, soleId: null, soleVerified: false, advisor: null, contactEmail: null,
   about: null, activities: [], memberRoles: [], focusAreas: [], pastProjects: [], websiteUrl: null, instagramUrl: null, linkedinUrl: null,
   applyUrl: null, meetingTime: null, meetingFormat: null, meetingLocation: null, soleCategory1: null, soleCategory2: null, sourceList: null,
   updatedAt: "2027-01-01T00:00:00Z",

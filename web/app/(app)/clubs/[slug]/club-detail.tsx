@@ -30,6 +30,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useNow } from "@/components/ui/useNow";
 import { formatLongDate } from "@/lib/dates";
 import { getRecruitmentStatus, pickRelevantCycle, TERM_LABEL } from "@/lib/recruitment";
+import { cn } from "@/lib/cn";
 import type { Club, ClubEvent, ClubPost, ClubSummary, RecruitmentCycle, TrackerEntry } from "@/lib/types";
 
 const REQ_LABELS: Record<string, string> = { resume: "Resume", cover_letter: "Cover letter", essays: "Essays", portfolio: "Portfolio", other: "Other materials" };

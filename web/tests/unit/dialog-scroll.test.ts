@@ -24,7 +24,7 @@ function mount(open: boolean) {
   const container = document.createElement("div");
   document.body.append(container);
   const root: Root = createRoot(container);
-  act(() => root.render(React.createElement(Dialog, { open, onClose: () => undefined, title: "Example" })));
+  act(() => root.render(React.createElement(Dialog, { open, onClose: () => undefined, title: "Example", children: null })));
   return {
     container,
     unmount: () => act(() => root.unmount()),
