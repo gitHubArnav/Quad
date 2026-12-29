@@ -39,7 +39,6 @@ export function Dialog({
     if (open && !el.open) {
       returnTo.current = document.activeElement as HTMLElement | null;
       el.showModal();
-      document.documentElement.style.overflow = "hidden";
     } else if (!open && el.open) {
       el.close();
     }
@@ -49,11 +48,15 @@ export function Dialog({
     const el = ref.current;
     if (!el) return;
     const onDialogClose = () => {
-      document.documentElement.style.overflow = "";
       returnTo.current?.focus?.();
     };
     el.addEventListener("close", onDialogClose);
-    return () => el.removeEventListener("close", onDialogClose);
+    return () => {
+      el.removeEventListener("close", onDialogClose);
+      // A dialog can be removed during navigation while still open. Explicitly
+      // close it so the browser releases its modal/inert state immediately.
+      if (el.open) el.close();
+    };
   }, []);
 
   const requestClose = () => {
