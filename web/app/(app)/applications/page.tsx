@@ -14,7 +14,6 @@ import { WithdrawApplicationForm } from "./withdraw-application-form";
 export const metadata: Metadata = { title: "Applicant Portal" };
 
 type ApplicationRow = { id: string; club_id: string; status: string; review_status: string; created_at: string };
-type TrackerRow = { club_id: string; status: string; result_outcome: string | null };
 
 export default async function ApplicantPortalPage() {
   const [supabase, directory] = await Promise.all([
@@ -25,10 +24,9 @@ export default async function ApplicantPortalPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=%2Fapplications");
 
-  const [applicationResult, promptResult, trackerResult] = await Promise.all([
+  const [applicationResult, promptResult] = await Promise.all([
     supabase.from("club_applications").select("id, club_id, status, review_status, created_at").eq("user_id", user.id).order("created_at", { ascending: false }),
     supabase.from("club_application_prompts").select("id, club_id, required, max_words"),
-    supabase.from("tracker_entries").select("club_id, status, result_outcome").eq("user_id", user.id).eq("pipeline", "application"),
   ]);
   const applications = (applicationResult.data ?? []) as ApplicationRow[];
   const { data: deadlineRows } = applications.length
@@ -36,7 +34,6 @@ export default async function ApplicantPortalPage() {
     : { data: [] };
   const deadlinesByClub = new Map((deadlineRows ?? []).map((row) => [String(row.id), row.application_deadline_at ? new Date(row.application_deadline_at).getTime() : null]));
   if (!deadlinesByClub.get("quad")) deadlinesByClub.set("quad", Date.parse("2027-01-02T07:59:59.000Z"));
-  const trackedClubs = (trackerResult.data ?? []) as TrackerRow[];
   const promptRows = promptResult.data ?? [];
   const promptCounts = new Map<string, number>();
   const promptsByClub = new Map<string, { id: string; required: boolean; maxWords: number | null }[]>();
@@ -65,13 +62,8 @@ export default async function ApplicantPortalPage() {
   const drafts = applications.filter((application) => application.status === "draft").length;
   const submittedApplications = applications.filter((application) => application.status === "submitted");
   const inProgressClubIds = new Set(
-    trackedClubs
-      .filter((tracked) => appByClub.get(tracked.club_id)?.status !== "submitted")
-      .map((tracked) => tracked.club_id),
+    applications.filter((application) => application.status === "draft").map((application) => application.club_id),
   );
-  for (const application of applications) {
-    if (application.status === "draft") inProgressClubIds.add(application.club_id);
-  }
 
   return (
     <PageContainer wide>
