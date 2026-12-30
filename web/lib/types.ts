@@ -69,8 +69,8 @@ export type Club = Omit<ClubSummary, "cycles" | "nextEventAt"> & {
 };
 
 export type ClubProject = { title: string; description: string };
-export type ClubPost = { id: string; clubId: string; title: string; body: string; imageUrl: string | null; linkUrl: string | null; publishedAt: string };
-export type TrackedClubPost = ClubPost & { clubName: string; clubSlug: string };
+export type ClubPost = { id: string; clubId: string; title: string; body: string; imageUrl: string | null; linkUrl: string | null; publishedAt: string; eventAt?: string | null; expiresAt?: string | null; isFeatured?: boolean; status?: "draft" | "published" };
+export type TrackedClubPost = ClubPost & { clubName: string; clubSlug: string; clubLogoUrl?: string | null; clubCategory?: string };
 
 export type RecruitmentCycle = CycleSummary & {
   clubId: string;

@@ -126,8 +126,8 @@ export const adminProfileSchema = z.object({
 export const adminPostSchema = z.object({
   id: uuid.optional(),
   clubId: clubRef,
-  title: z.string().trim().min(1).max(120),
-  body: z.string().trim().min(1).max(4000),
+  title: z.string().trim().min(1).max(80),
+  body: z.string().trim().min(1).max(500),
   imageUrl: optionalHttpsUrl,
   linkUrl: optionalHttpsUrl,
   isPublished: z.boolean(),

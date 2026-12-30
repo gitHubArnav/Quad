@@ -10,6 +10,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getClubIndex } from "@/lib/data/clubs";
 import { RemoveDraftApplicationForm } from "./remove-draft-application-form";
 import { WithdrawApplicationForm } from "./withdraw-application-form";
+import { getStudentClubPosts } from "@/lib/data/clubs";
+import { ClubUpdates } from "@/components/posts/ClubUpdates";
 
 export const metadata: Metadata = { title: "Applicant Portal" };
 
@@ -23,6 +25,13 @@ export default async function ApplicantPortalPage() {
   if (!supabase) redirect("/login?next=%2Fapplications");
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=%2Fapplications");
+
+  const [studentPosts, trackedForPosts, appliedForPosts] = await Promise.all([
+    getStudentClubPosts(user.id),
+    supabase.from("tracker_entries").select("club_id").eq("user_id", user.id),
+    supabase.from("club_applications").select("club_id").eq("user_id", user.id).eq("status", "submitted"),
+  ]);
+  const hasPostConnections = (trackedForPosts.data?.length ?? 0) > 0 || (appliedForPosts.data?.length ?? 0) > 0;
 
   const [applicationResult, promptResult] = await Promise.all([
     supabase.from("club_applications").select("id, club_id, status, review_status, created_at").eq("user_id", user.id).order("created_at", { ascending: false }),
@@ -73,6 +82,8 @@ export default async function ApplicantPortalPage() {
       <div id="portal-overview" className="mx-auto max-w-3xl scroll-mt-4">
         <ApplicationOverview drafts={drafts} submitted={submittedApplications.length} />
       </div>
+
+      <ClubUpdates posts={studentPosts} hasConnections={hasPostConnections} />
 
       <section id="tracked-clubs" className="mt-10 scroll-mt-20">
         <h2 className="h2">In progress</h2>

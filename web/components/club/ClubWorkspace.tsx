@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, LogOut, Settings, SunMoon } from "lucide-react";
+import { ClipboardList, FileText, LogOut, Settings, SunMoon } from "lucide-react";
 import { signOut } from "@/app/(app)/actions/profile";
 import { QuadLockup } from "@/components/brand/QuadMark";
 import { cn } from "@/lib/cn";
@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 
 const links = [
   { href: "/club/applications", label: "Applications", icon: ClipboardList },
+  { href: "/club/posts", label: "Posts", icon: FileText },
   { href: "/club/appearance", label: "Appearance", icon: SunMoon },
   { href: "/club/settings", label: "Settings", icon: Settings },
 ];

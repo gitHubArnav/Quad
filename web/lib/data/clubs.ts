@@ -205,8 +205,10 @@ export async function getClubBySlug(slug: string): Promise<ClubPageData | null> 
 }
 
 export function mapPost(r: Row): ClubPost {
-  return { id: r.id, clubId: r.club_id, title: r.title, body: r.body, imageUrl: r.image_url ?? null, linkUrl: r.link_url ?? null, publishedAt: r.published_at };
+  return { id: r.id, clubId: r.club_id, title: r.title, body: r.body, imageUrl: r.image_url ?? null, linkUrl: r.link_url ?? null, publishedAt: r.published_at, eventAt: r.event_at ?? null, expiresAt: r.expires_at ?? null, isFeatured: Boolean(r.is_featured), status: r.status ?? (r.is_published ? "published" : "draft") };
 }
+
+const POST_FIELDS = "id, club_id, title, body, image_url, link_url, published_at, event_at, expires_at, is_featured, status, is_published";
 
 export async function getClubPosts(clubId: string): Promise<ClubPost[]> {
   "use cache";
@@ -214,7 +216,7 @@ export async function getClubPosts(clubId: string): Promise<ClubPost[]> {
   cacheTag("clubs", `club:${clubId}`);
   const supabase = createPublicClient();
   if (!supabase) return [];
-  const { data, error } = await supabase.from("club_posts").select("id, club_id, title, body, image_url, link_url, published_at").eq("club_id", clubId).eq("is_published", true).order("published_at", { ascending: false }).limit(30);
+  const { data, error } = await supabase.from("club_posts").select(POST_FIELDS).eq("club_id", clubId).eq("status", "published").eq("is_published", true).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order("published_at", { ascending: false }).limit(30);
   if (error) {
     console.warn("getClubPosts", error.message);
     return [];
@@ -222,33 +224,40 @@ export async function getClubPosts(clubId: string): Promise<ClubPost[]> {
   return (data ?? []).map(mapPost);
 }
 
-/** Latest published posts from clubs this signed-in user currently tracks. */
-export async function getTrackedClubPosts(userId: string): Promise<TrackedClubPost[]> {
+/** Latest published posts from clubs this signed-in user tracks or has applied to. */
+export async function getStudentClubPosts(userId: string): Promise<TrackedClubPost[]> {
   const supabase = await createClient();
   if (!supabase) return [];
-  const { data: tracked, error: trackerError } = await supabase.from("tracker_entries").select("club_id").eq("user_id", userId);
+  const [{ data: tracked, error: trackerError }, { data: applied, error: applicationError }] = await Promise.all([
+    supabase.from("tracker_entries").select("club_id").eq("user_id", userId),
+    supabase.from("club_applications").select("club_id").eq("user_id", userId).eq("status", "submitted"),
+  ]);
   if (trackerError) {
-    console.warn("getTrackedClubPosts tracker", trackerError.message);
+    console.warn("getStudentClubPosts tracker", trackerError.message);
     return [];
   }
-  const clubIds = [...new Set((tracked ?? []).map((entry) => entry.club_id as string))];
+  if (applicationError) console.warn("getStudentClubPosts applications", applicationError.message);
+  const clubIds = [...new Set([...(tracked ?? []), ...(applied ?? [])].map((entry) => String(entry.club_id)))];
   if (!clubIds.length) return [];
-  const { data, error } = await supabase.from("club_posts").select("id, club_id, title, body, image_url, link_url, published_at").eq("is_published", true).in("club_id", clubIds).order("published_at", { ascending: false }).limit(100);
+  const { data, error } = await supabase.from("club_posts").select(POST_FIELDS).eq("status", "published").eq("is_published", true).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).in("club_id", clubIds).order("published_at", { ascending: false }).limit(100);
   if (error) {
-    console.warn("getTrackedClubPosts", error.message);
+    console.warn("getStudentClubPosts", error.message);
     return [];
   }
-  const { data: clubs, error: clubsError } = await supabase.from("clubs").select("id, name, slug").in("id", clubIds);
+  const { data: clubs, error: clubsError } = await supabase.from("clubs").select("id, name, slug, logo_url, category").in("id", clubIds);
   if (clubsError) {
-    console.warn("getTrackedClubPosts clubs", clubsError.message);
+    console.warn("getStudentClubPosts clubs", clubsError.message);
     return [];
   }
-  const byId = new Map((clubs ?? []).map((club) => [String(club.id), { name: club.name as string, slug: club.slug as string }]));
+  const byId = new Map((clubs ?? []).map((club) => [String(club.id), { name: club.name as string, slug: club.slug as string, logoUrl: (club.logo_url as string | null) ?? null, category: club.category as string }]));
   return (data ?? []).flatMap((row) => {
     const club = byId.get(String(row.club_id));
-    return club ? [{ ...mapPost(row), clubName: club.name, clubSlug: club.slug }] : [];
-  });
+    return club ? [{ ...mapPost(row), clubName: club.name, clubSlug: club.slug, clubLogoUrl: club.logoUrl, clubCategory: club.category }] : [];
+  }).sort((a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured)) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
 }
+
+/** @deprecated use getStudentClubPosts; retained for existing imports during migration. */
+export const getTrackedClubPosts = getStudentClubPosts;
 
 export async function getClubCycles(clubId: string): Promise<RecruitmentCycle[]> {
   "use cache";

@@ -85,7 +85,7 @@ export async function saveClubPost(input: z.input<typeof adminPostSchema>): Prom
   const s = await requireAdmin();
   if ("error" in s) return fail(s.error);
   const v = p.data;
-  const row = { club_id: v.clubId, title: v.title, body: v.body, image_url: v.imageUrl, link_url: v.linkUrl, is_published: v.isPublished, updated_at: new Date().toISOString(), ...(v.isPublished ? { published_at: new Date().toISOString() } : {}) };
+  const row = { club_id: v.clubId, title: v.title, body: v.body, image_url: v.imageUrl, link_url: v.linkUrl, status: v.isPublished ? "published" : "draft", is_published: v.isPublished, updated_at: new Date().toISOString(), ...(v.isPublished ? { published_at: new Date().toISOString() } : {}) };
   const result = v.id
     ? await s.supabase.from("club_posts").update(row).eq("id", v.id).select("id").single()
     : await s.supabase.from("club_posts").insert(row).select("id").single();
