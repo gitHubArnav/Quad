@@ -106,11 +106,6 @@ export function ClubMetadataRail({ club, recruitmentModel, adminEdit, completene
   );
 }
 
-function aboutHighlights(about: string): string[] {
-  const sentences = about.match(/[^.!?]+[.!?]?/g) ?? [];
-  return sentences.map((sentence) => sentence.trim()).filter((sentence) => /\d|award|named best|named most/i.test(sentence)).slice(0, 3);
-}
-
 function roleOrder(role: string): number | null {
   const value = role.toLowerCase();
   const steps = ["new member", "member", "analyst", "consultant", "project lead", "project manager", "director", "vice president", "president", "board", "alumni"];
@@ -119,12 +114,11 @@ function roleOrder(role: string): number | null {
 }
 
 export function ClubAboutContent({ club }: { club: Club }) {
-  const highlights = aboutHighlights(club.about ?? "");
   const rankedRoles = club.memberRoles.map((role) => ({ role, rank: roleOrder(role) }));
   const hierarchicalRoles = rankedRoles.length > 1 && rankedRoles.every((item) => item.rank !== null) && rankedRoles.every((item, index) => index === 0 || item.rank! >= rankedRoles[index - 1].rank!);
   return (
     <>
-      {club.about && <div className="max-w-[65ch]">{highlights.length > 0 && <ul aria-label="Club highlights" className="mb-5 flex flex-wrap gap-2">{highlights.map((highlight) => <li key={highlight} className="rounded-sm border border-rule bg-surface px-3 py-2 text-[13px] leading-5 text-ink-2">{highlight}</li>)}</ul>}<RichText text={club.about} /></div>}
+      {club.about && <div className="max-w-[65ch]"><RichText text={club.about} /></div>}
       {club.activities.length > 0 && <><h3 className="h3 mt-5">Activities</h3><ul className="prose-quad mt-3 max-w-[65ch] list-disc space-y-2 pl-5 text-[17px] leading-[27px] text-ink-2">{club.activities.map((activity) => <li key={activity}>{activity}</li>)}</ul></>}
       {club.memberRoles.length > 0 && <><h3 className="h3 mt-5">Member roles</h3>{hierarchicalRoles ? <ol aria-label="Member role progression" className="mt-3 flex flex-wrap items-center gap-2">{rankedRoles.map(({ role }, index) => <li key={role} className="flex items-center gap-2"><span className="rounded-sm border border-rule bg-surface px-3 py-2 text-[14px] text-ink-2">{role}</span>{index < rankedRoles.length - 1 && <ArrowRight size={15} className="text-ink-4" aria-hidden="true" />}</li>)}</ol> : <ul className="prose-quad mt-3 max-w-[65ch] list-disc space-y-2 pl-5 text-[17px] leading-[27px] text-ink-2">{club.memberRoles.map((role) => <li key={role}>{role}</li>)}</ul>}</>}
       {club.focusAreas.length > 0 && <><h3 className="h3 mt-5">Focus areas</h3><ul className="mt-3 flex flex-wrap gap-2">{club.focusAreas.map((area) => <li key={area}><Link href={`/explore?q=${encodeURIComponent(area)}`} className="inline-flex rounded-full border border-rule-strong bg-surface px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:border-ink-3 hover:text-ink">{area}</Link></li>)}</ul></>}

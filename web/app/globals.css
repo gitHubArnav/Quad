@@ -1104,3 +1104,14 @@ body:has(.landing-wrap) > div > header nav a.public-sign-in.public-applicant-sig
     --panel-shadow: inset 0 1px 0 var(--depth-glint), 0 2px 0 var(--panel-edge), 0 7px 12px var(--depth-shadow);
   }
 }
+/* Keep the global footer clear of the fixed workspace navigation. */
+@media (min-width: 768px) {
+  body:has([data-quad-page]) [data-legal-footer] { margin-left: 4rem; }
+  body:has([data-quad-page="club-workspace"]) [data-legal-footer] { margin-left: 232px; }
+}
+@media (min-width: 1024px) {
+  body:has([data-quad-page]) [data-legal-footer] { margin-left: 232px; }
+}
+@media (min-width: 1280px) {
+  body:has([data-quad-page]:not([data-quad-page="club-workspace"])) [data-legal-footer] { margin-left: 248px; }
+}

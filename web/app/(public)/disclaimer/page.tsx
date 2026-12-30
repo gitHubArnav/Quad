@@ -9,7 +9,7 @@ export default function DisclaimerPage() {
       <p>Quad is an independent student project.</p>
       <p>It is not affiliated with, sponsored by or endorsed by UCLA.</p>
       <LegalSection title="Independent student project">
-        <p>Quad was built and is run by two UCLA students, Krishiv Jaiswal and Arnav Tiwari, on their own.</p>
+        <p>Quad is independently operated as a student project.</p>
         <p>It is not owned, operated, sponsored, endorsed, administered or maintained by the University of California, Los Angeles (UCLA), the Regents of the University of California, or any UCLA department, office or student government.</p>
         <p>Quad is not a registered student organization, and it is not an official UCLA tool for recruitment, admissions or student organizations.</p>
         <p>The official UCLA directory of student organizations is run by Student Organizations, Leadership and Engagement (SOLE).</p>

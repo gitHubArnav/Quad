@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <LegalDocument title="Privacy Policy" lastUpdated="01/01/2027">
       <LegalSection title="1. Who we are">
-        <p>Quad is an independent student project run by Krishiv Jaiswal and Arnav Tiwari.</p>
+        <p>Quad is an independent student project.</p>
         <p>It is not affiliated with UCLA.</p>
         <p>Questions go to <a className="underline underline-offset-4" href="mailto:quad.ucla@gmail.com">quad.ucla@gmail.com</a>.</p>
       </LegalSection>
@@ -60,8 +60,8 @@ export default function PrivacyPage() {
         <LegalTable>
           <thead className="bg-surface-sunken text-ink"><tr>{["Provider", "What it does", "Data involved"].map((x) => <th key={x} className="border-b border-rule px-3 py-2 font-semibold">{x}</th>)}</tr></thead>
           <tbody>
-            <tr><td className="border-b border-rule px-3 py-2">Supabase</td><td className="border-b border-rule px-3 py-2">Database, file storage, sign-in</td><td className="border-b border-rule px-3 py-2">Everything stored in your account</td></tr>
-            <tr><td className="border-b border-rule px-3 py-2">Vercel</td><td className="border-b border-rule px-3 py-2">Hosting and scheduled jobs</td><td className="border-b border-rule px-3 py-2">Requests to the site, including IP addresses in server logs</td></tr>
+            <tr><td className="border-b border-rule px-3 py-2">Database and file storage provider</td><td className="border-b border-rule px-3 py-2">Database, file storage, sign-in</td><td className="border-b border-rule px-3 py-2">Everything stored in your account</td></tr>
+            <tr><td className="border-b border-rule px-3 py-2">Hosting provider</td><td className="border-b border-rule px-3 py-2">Hosting and scheduled jobs</td><td className="border-b border-rule px-3 py-2">Requests to the site, including IP addresses in server logs</td></tr>
             <tr><td className="px-3 py-2">Resend</td><td className="px-3 py-2">Sends sign-in code emails, and reminder emails if you turn them on</td><td className="px-3 py-2">Your email address, sign-in codes and reminder text</td></tr>
           </tbody>
         </LegalTable>
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
         <LegalTable>
           <thead className="bg-surface-sunken text-ink"><tr>{["Name or type", "Purpose", "How long"].map((x) => <th key={x} className="border-b border-rule px-3 py-2 font-semibold">{x}</th>)}</tr></thead>
           <tbody>
-            <tr><td className="border-b border-rule px-3 py-2">Supabase sign-in cookies</td><td className="border-b border-rule px-3 py-2">Keep you signed in</td><td className="border-b border-rule px-3 py-2">Until you sign out or the session expires</td></tr>
+            <tr><td className="border-b border-rule px-3 py-2">Sign-in cookies</td><td className="border-b border-rule px-3 py-2">Keep you signed in</td><td className="border-b border-rule px-3 py-2">Until you sign out or the session expires</td></tr>
             <tr><td className="border-b border-rule px-3 py-2">Appearance cookie</td><td className="border-b border-rule px-3 py-2">Remember your theme settings</td><td className="border-b border-rule px-3 py-2">1 year</td></tr>
             <tr><td className="px-3 py-2">Browser storage</td><td className="px-3 py-2">Remember view mode, calendar filters and whether you&apos;ve seen the welcome tour</td><td className="px-3 py-2">Until you clear it</td></tr>
           </tbody>
@@ -112,7 +112,7 @@ export default function PrivacyPage() {
         <p>If we learn of a breach affecting your information, we will tell you as the law requires.</p>
       </LegalSection>
       <LegalSection title="11. Where your data is stored">
-        <p>Quad&apos;s data is stored with Supabase in [REGION] and served by Vercel.</p>
+        <p>Quad&apos;s service providers may process or store data in different locations.</p>
         <p>If you use Quad from outside the United States, your information will be processed in the United States [CONFIRM].</p>
       </LegalSection>
       <LegalSection title="12. Children">
@@ -125,7 +125,7 @@ export default function PrivacyPage() {
         <p>For material changes, we will tell you by email or in the app before they take effect.</p>
       </LegalSection>
       <LegalSection title="14. Contact">
-        <p>Krishiv Jaiswal and Arnav Tiwari, operators of Quad.</p>
+        <p>Quad Support</p>
         <p><a className="underline underline-offset-4" href="mailto:quad.ucla@gmail.com">quad.ucla@gmail.com</a></p>
       </LegalSection>
     </LegalDocument>

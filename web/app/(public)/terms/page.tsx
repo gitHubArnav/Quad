@@ -7,7 +7,7 @@ export default function TermsPage() {
   return (
     <LegalDocument title="Terms of Service" lastUpdated="01/01/2027">
       <LegalSection title="1. Who we are">
-        <p>Quad is an independent project built and run by two UCLA students, Krishiv Jaiswal and Arnav Tiwari (&ldquo;Quad&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;). Quad is not a company.</p>
+        <p>Quad is an independent student project (&ldquo;Quad&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;). Quad is not a company.</p>
         <p>Contact: <a className="underline underline-offset-4" href="mailto:quad.ucla@gmail.com">quad.ucla@gmail.com</a></p>
       </LegalSection>
       <LegalSection title="2. Accepting these terms">
@@ -108,7 +108,7 @@ export default function TermsPage() {
         <p>Continuing to use Quad after that means you accept the updated Terms.</p>
       </LegalSection>
       <LegalSection title="19. Contact">
-        <p>Krishiv Jaiswal and Arnav Tiwari, operators of Quad.</p>
+        <p>Quad Support</p>
         <p><a className="underline underline-offset-4" href="mailto:quad.ucla@gmail.com">quad.ucla@gmail.com</a></p>
       </LegalSection>
     </LegalDocument>

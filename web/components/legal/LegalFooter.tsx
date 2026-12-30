@@ -9,7 +9,7 @@ const links = [
 
 export function LegalFooter() {
   return (
-    <footer className="border-t border-rule bg-paper px-4 py-6 text-[12px] leading-5 text-ink-3 md:px-6 lg:px-8">
+    <footer data-legal-footer className="border-t border-rule bg-paper px-4 py-6 text-[12px] leading-5 text-ink-3 md:px-6 lg:px-8">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-4">
         <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
           {links.map(([href, label]) => (
@@ -22,7 +22,7 @@ export function LegalFooter() {
           </a>
         </nav>
         <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6">
-          <p>© 2027 Quad. An independent student project by Krishiv Jaiswal and Arnav Tiwari.</p>
+          <p>© 2027 Quad. An independent student project.</p>
           <p>Quad is an independent student project and is not affiliated with or endorsed by UCLA.</p>
         </div>
       </div>
