@@ -369,7 +369,19 @@ export async function updateClubApplicationStages(_previousState: ActionResult<S
       review_status_updated_at: new Date().toISOString(),
       review_status_updated_by: session.user.id,
     }).in("id", groupIds).eq("status", "submitted").select("id");
-    if (error || (saved ?? []).length !== groupIds.length) return fail("Some stages could not be saved. Refresh the page to see the latest results.");
+    // Keep stage updates working during rollout if the audit columns have not
+    // reached the live database yet. Once present, the normal update records
+    // both who changed the stage and when.
+    const auditColumnsMissing = error?.code === "42703" && /review_status_updated_(at|by)/i.test(error.message);
+    const fallback = auditColumnsMissing
+      ? await session.supabase.from("club_applications").update({ review_status: reviewStatus }).in("id", groupIds).eq("status", "submitted").select("id")
+      : null;
+    const finalError = fallback?.error ?? error;
+    const finalSaved = fallback ? fallback.data : saved;
+    if (finalError || (finalSaved ?? []).length !== groupIds.length) {
+      console.error("Club application stage update failed", { code: finalError?.code, message: finalError?.message, requested: groupIds.length, updated: finalSaved?.length ?? 0 });
+      return fail("Some stages could not be saved. Refresh the page and try again. If it keeps happening, contact Quad support.");
+    }
   }
 
   let emailSentCount = 0;

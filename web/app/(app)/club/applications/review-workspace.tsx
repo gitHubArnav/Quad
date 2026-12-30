@@ -149,7 +149,6 @@ function ClubApplicationsCard({ club, onOpen, onRequestStage }: { club: ReviewCl
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div><h2 className="h3">{club.name}</h2><p className="meta mt-1 text-ink-3">{club.applications.length} submitted</p></div>
         <div className="flex flex-wrap gap-2">
-          <a href={`/club/applications/questions?clubId=${encodeURIComponent(club.id)}`} className="inline-flex h-9 items-center rounded-sm border border-rule-strong bg-surface px-3.5 text-[14px] font-medium">Manage questions</a>
           <a href={`/api/club-applications/export?clubId=${encodeURIComponent(club.id)}`} className="inline-flex h-9 items-center rounded-sm bg-blue-700 px-3.5 text-[14px] font-medium text-white">Download applicant sheet</a>
         </div>
       </div>
