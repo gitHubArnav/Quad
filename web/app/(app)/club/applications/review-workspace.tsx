@@ -121,16 +121,18 @@ function ClubApplicationsCard({ club, onOpen, onRequestStage }: { club: ReviewCl
   const [rowStages, setRowStages] = useState<Record<string, Stage>>({});
   const [bulkStage, setBulkStage] = useState<Stage>("applied");
   const counts = useMemo(() => Object.fromEntries(STAGES.map(([stage]) => [stage, club.applications.filter((app) => app.stage === stage).length])), [club.applications]);
+  const activeApplications = club.applications.filter((app) => app.stage !== "withdrawn");
+  const withdrawnApplications = club.applications.filter((app) => app.stage === "withdrawn");
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const list = club.applications.filter((app) => (filter === "all" || app.stage === filter) && (!needle || `${app.name} ${app.email}`.toLowerCase().includes(needle)));
+    const list = activeApplications.filter((app) => (filter === "all" || app.stage === filter) && (!needle || `${app.name} ${app.email}`.toLowerCase().includes(needle)));
     return list.sort((a, b) => {
       if (sort === "oldest") return a.submittedAt.localeCompare(b.submittedAt);
       if (sort === "name") return a.name.localeCompare(b.name);
       if (sort === "stage") return stageLabel(a.stage).localeCompare(stageLabel(b.stage)) || b.submittedAt.localeCompare(a.submittedAt);
       return b.submittedAt.localeCompare(a.submittedAt);
     });
-  }, [club.applications, filter, query, sort]);
+  }, [activeApplications, filter, query, sort]);
   const selectableVisible = visible.filter((app) => app.stage !== "withdrawn");
   const allChecked = selectableVisible.length > 0 && selectableVisible.every((app) => selection.has(app.id));
   const toggleOne = (id: string) => setSelection((current) => {
@@ -147,14 +149,14 @@ function ClubApplicationsCard({ club, onOpen, onRequestStage }: { club: ReviewCl
   return (
     <section className="rounded-md border border-rule bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div><h2 className="h3">{club.name}</h2><p className="meta mt-1 text-ink-3">{club.applications.length} submitted</p></div>
+        <div><h2 className="h3">{club.name}</h2><p className="meta mt-1 text-ink-3">{activeApplications.length} active{submittedSuffix(club.applications.length)}{withdrawnApplications.length ? ` · ${withdrawnApplications.length} withdrawn` : ""}</p></div>
         <div className="flex flex-wrap gap-2">
           <a href={`/api/club-applications/export?clubId=${encodeURIComponent(club.id)}`} className="inline-flex h-9 items-center rounded-sm bg-blue-700 px-3.5 text-[14px] font-medium text-white">Download applicant sheet</a>
         </div>
       </div>
       <div className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="Filter applicants by stage">
-        <StagePill label="All" count={club.applications.length} selected={filter === "all"} onClick={() => { setFilter("all"); setSelection(new Set()); }} />
-        {STAGES.map(([stage, label]) => <StagePill key={stage} label={label} count={Number(counts[stage])} selected={filter === stage} onClick={() => { setFilter(stage); setSelection(new Set()); }} />)}
+        <StagePill label="All active" count={activeApplications.length} selected={filter === "all"} onClick={() => { setFilter("all"); setSelection(new Set()); }} />
+        {STAGES.filter(([stage]) => stage !== "withdrawn").map(([stage, label]) => <StagePill key={stage} label={label} count={Number(counts[stage])} selected={filter === stage} onClick={() => { setFilter(stage); setSelection(new Set()); }} />)}
       </div>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <label className="relative min-w-0 flex-1">
@@ -209,10 +211,13 @@ function ClubApplicationsCard({ club, onOpen, onRequestStage }: { club: ReviewCl
             </div>
           )}
         </>
-      ) : <p className="mt-4 border-t border-rule pt-4 text-[14px] text-ink-3">{club.applications.length ? "No applicants match these filters." : "No applications submitted yet."}</p>}
+      ) : <p className="mt-4 border-t border-rule pt-4 text-[14px] text-ink-3">{activeApplications.length ? "No applicants match these filters." : "No active applications submitted yet."}</p>}
+      {withdrawnApplications.length > 0 && <details className="mt-4 rounded-sm border border-rule bg-surface-sunken"><summary className="cursor-pointer px-4 py-3 text-[13px] font-semibold text-ink-2">Withdrawn applicants <span className="ml-1 font-normal tabular-nums text-ink-3">{withdrawnApplications.length}</span></summary><div className="border-t border-rule px-4">{withdrawnApplications.map((app) => <button key={app.id} type="button" onClick={() => onOpen(app)} className="flex min-h-14 w-full flex-wrap items-center justify-between gap-2 border-b border-rule py-3 text-left last:border-b-0"><span><span className="block font-semibold text-ink">{app.name || "Applicant"}</span><span className="meta mt-0.5 block text-ink-3">{app.email || "Email unavailable"} · Submitted {new Date(app.submittedAt).toLocaleDateString()}</span></span><span className="rounded-full bg-surface px-2.5 py-1 text-[12px] font-semibold text-ink-3">Withdrawn</span></button>)}</div></details>}
     </section>
   );
 }
+
+function submittedSuffix(total: number) { return total === 1 ? " submission" : " submissions"; }
 
 function StagePill({ label, count, selected, onClick }: { label: string; count: number; selected: boolean; onClick: () => void }) {
   return <button type="button" aria-pressed={selected} onClick={onClick} className={`shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium ${selected ? "border-blue-400 bg-blue-500/15 text-blue-100" : "border-rule text-ink-3 hover:border-ink-3 hover:text-ink"}`}>{label} <span className="ml-1 tabular-nums opacity-75">{count}</span></button>;

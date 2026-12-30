@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isEmailConfigured } from "@/lib/env";
 import { ClubPostsManager, type ManagedPost, type OfficerClub } from "./posts-manager";
 
 export default async function ClubPostsPage() {
@@ -20,5 +21,5 @@ export default async function ClubPostsPage() {
     const club = byId.get(String(row.club_id));
     return club ? [{ id: String(row.id), clubId: String(row.club_id), clubName: club.name, clubSlug: club.slug, clubCategory: club.category, clubLogoUrl: club.logoUrl, title: String(row.title), body: String(row.body), imageUrl: (row.image_url as string | null) ?? null, linkUrl: (row.link_url as string | null) ?? null, publishedAt: String(row.published_at), eventAt: (row.event_at as string | null) ?? null, expiresAt: (row.expires_at as string | null) ?? null, isFeatured: Boolean(row.is_featured), status: row.status === "published" || row.is_published ? "published" : "draft" }] : [];
   });
-  return <ClubPostsManager clubs={officerClubs} posts={posts} />;
+  return <ClubPostsManager clubs={officerClubs} posts={posts} emailConfigured={isEmailConfigured()} />;
 }

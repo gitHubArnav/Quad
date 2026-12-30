@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   if (!assignment && profile?.role !== "admin") return NextResponse.json({ error: "You are not assigned to this club" }, { status: 403 });
   const [{ data: club }, { data: applications }] = await Promise.all([
     supabase.from("clubs").select("name").eq("id", clubId).maybeSingle(),
-    supabase.from("club_applications").select("id, user_id, status, created_at").eq("club_id", clubId).eq("status", "submitted").order("created_at"),
+    supabase.from("club_applications").select("id, user_id, status, review_status, created_at").eq("club_id", clubId).eq("status", "submitted").neq("review_status", "withdrawn").order("created_at"),
   ]);
   if (!club) return NextResponse.json({ error: "Club not found" }, { status: 404 });
   const applicationIds = (applications ?? []).map((row) => String(row.id));

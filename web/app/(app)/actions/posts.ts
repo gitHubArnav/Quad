@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { fail, ok, requireUser } from "@/lib/actions";
+import { env, isEmailConfigured } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { ActionResult, ClubPost } from "@/lib/types";
 
 const postInput = z.object({
@@ -60,7 +62,7 @@ export async function saveOfficerPost(input: z.input<typeof postInput>): Promise
     : await session.supabase.from("club_posts").insert(row).select("id, club_id, title, body, image_url, link_url, published_at, event_at, expires_at, is_featured, status").single();
   if (result.error) return fail(result.error.code === "23505" ? "This club already has a featured post. Try again." : result.error.message);
   const r = result.data;
-  revalidatePath("/club/posts"); revalidatePath("/posts"); revalidatePath("/applications"); revalidatePath(`/clubs/${value.clubId}`);
+  revalidatePath("/club/posts"); revalidatePath("/posts"); revalidatePath("/applications"); revalidatePath("/clubs/[slug]", "page");
   return ok({ id: r.id, clubId: r.club_id, title: r.title, body: r.body, imageUrl: r.image_url, linkUrl: r.link_url, publishedAt: r.published_at, eventAt: r.event_at, expiresAt: r.expires_at, isFeatured: r.is_featured, status: r.status });
 }
 
@@ -72,6 +74,63 @@ export async function deleteOfficerPost(id: string, clubId: string): Promise<Act
   if (!assignment) return fail("You can only manage posts for a club assigned to your account.");
   const { error } = await session.supabase.from("club_posts").delete().eq("id", id).eq("club_id", clubId);
   if (error) return fail(error.message);
-  revalidatePath("/club/posts"); revalidatePath("/posts"); revalidatePath("/applications");
+  revalidatePath("/club/posts"); revalidatePath("/posts"); revalidatePath("/applications"); revalidatePath("/clubs/[slug]", "page");
   return ok(null);
+}
+
+const recruitmentEmailInput = z.object({
+  clubId: z.string().min(1).max(120),
+  subject: z.string().trim().min(3).max(160),
+  body: z.string().trim().min(1).max(5000),
+});
+
+/** Send one private recruitment update to students who track or applied to the assigned club. */
+export async function sendClubRecruitmentEmail(input: z.input<typeof recruitmentEmailInput>): Promise<ActionResult<{ sent: number; failed: number }>> {
+  const parsed = recruitmentEmailInput.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the email details.");
+  const session = await requireUser();
+  if ("error" in session) return fail(session.error);
+  const { clubId, subject, body } = parsed.data;
+  const { data: assignment } = await session.supabase.from("club_admins").select("club_id").eq("club_id", clubId).eq("user_id", session.user.id).maybeSingle();
+  if (!assignment) return fail("You can only email students for a club assigned to your account.");
+  if (!isEmailConfigured()) return fail("Recruitment email is not configured on this server yet.");
+  const admin = createAdminClient();
+  if (!admin) return fail("Recruitment email is not configured on this server yet.");
+  const [{ data: club }, { data: tracked, error: trackedError }, { data: applications, error: applicationsError }] = await Promise.all([
+    session.supabase.from("clubs").select("name").eq("id", clubId).maybeSingle(),
+    admin.from("tracker_entries").select("user_id").eq("club_id", clubId),
+    admin.from("club_applications").select("user_id").eq("club_id", clubId).eq("status", "submitted"),
+  ]);
+  if (!club) return fail("Club not found.");
+  if (trackedError || applicationsError) return fail("Student recipients could not be loaded. Try again later.");
+  const userIds = [...new Set([...(tracked ?? []), ...(applications ?? [])].map((row) => String(row.user_id)))];
+  if (!userIds.length) return fail("No students are currently tracking or applying to this club.");
+  if (userIds.length > 500) return fail("This audience is larger than the current sending limit. Contact Quad support to arrange delivery.");
+  const { data: profiles, error: profilesError } = await admin.from("profiles").select("email").in("id", userIds);
+  if (profilesError) return fail("Student email addresses could not be loaded. Try again later.");
+  const emails = [...new Set((profiles ?? []).map((profile) => String(profile.email ?? "").trim().toLowerCase()).filter((email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)))];
+  if (!emails.length) return fail("No valid student email addresses were found.");
+  const clubName = String(club.name);
+  const text = `${body}\n\nYou’re receiving this because you track or applied to ${clubName} on Quad.\nSee updates: ${env.siteUrl}/posts`;
+  let sent = 0;
+  let failed = 0;
+  for (let offset = 0; offset < emails.length; offset += 5) {
+    const batch = emails.slice(offset, offset + 5);
+    const results = await Promise.all(batch.map(async (to) => {
+      try {
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: process.env.REMINDER_FROM_EMAIL, to: [to], subject: `${clubName}: ${subject}`, text }),
+        });
+        return response.ok;
+      } catch {
+        return false;
+      }
+    }));
+    sent += results.filter(Boolean).length;
+    failed += results.filter((ok) => !ok).length;
+  }
+  revalidatePath("/club/posts");
+  return ok({ sent, failed });
 }
