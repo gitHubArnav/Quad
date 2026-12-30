@@ -10,6 +10,7 @@ export type ExploreFilters = {
   interests: string[];
   status: ExploreStatus[];
   mem: string[];
+  recruitment: "all" | "listed";
   sort: "match" | "deadline" | "az";
 };
 
@@ -35,7 +36,7 @@ export function clubMatchesMajor(club: ClubSummary, major: string): boolean {
 }
 
 export function activeFilterCount(f: ExploreFilters): number {
-  return (f.major ? 1 : 0) + f.interests.length + f.status.length + f.mem.length;
+  return (f.major ? 1 : 0) + f.interests.length + f.status.length + f.mem.length + (f.recruitment === "listed" ? 1 : 0);
 }
 
 /**
@@ -54,6 +55,7 @@ export function applyFilters(
     if (f.interests.length && !f.interests.some((i) => c.tags.includes(i))) return false;
     if (f.mem.length && !f.mem.includes(c.memberType)) return false;
     if (!f.mem.length && ctx.excludeGradByDefault && c.memberType === "graduate") return false;
+    if (f.recruitment === "listed" && c.cycles.length === 0) return false;
     if (f.status.length) {
       const kind = getRecruitmentStatus(c.cycles, ctx.now).kind;
       const status = kind === "opens_soon" ? "closed" : kind;
@@ -90,6 +92,7 @@ export function parseFilters(params: URLSearchParams, signedIn: boolean): Explor
     interests: LIST(params.get("int")),
     status: [...new Set(LIST(params.get("status")).map((s) => s === "opens_soon" ? "closed" : s))].filter((s): s is ExploreStatus => s === "open_now" || s === "closed"),
     mem: LIST(params.get("mem")).filter((s) => MEMBER_FILTERS.some((option) => option.key === s)),
+    recruitment: params.get("recruitment") === "listed" ? "listed" : "all",
     sort: validSort,
   };
 }
@@ -102,6 +105,7 @@ export function serializeFilters(f: ExploreFilters, view: string, signedIn: bool
   if (f.interests.length) p.set("int", f.interests.join(","));
   if (f.status.length) p.set("status", f.status.join(","));
   if (f.mem.length) p.set("mem", f.mem.join(","));
+  if (f.recruitment === "listed") p.set("recruitment", "listed");
   if (f.sort !== (signedIn ? "match" : "az")) p.set("sort", f.sort);
   if (view === "grid") p.set("view", "grid");
   return p.toString();

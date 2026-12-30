@@ -129,7 +129,7 @@ export function ExploreView({
   }, [clubs]);
 
   const nActive = activeFilterCount(filters);
-  const clearAll = () => update({ q: "", cat: "", major: "", interests: [], status: [], mem: [] });
+  const clearAll = () => update({ q: "", cat: "", major: "", interests: [], status: [], mem: [], recruitment: "all" });
   const total = clubs.length;
   const countLabel = results.length === total ? `${total} clubs` : `${results.length} of ${total} clubs`;
   const tokenCount = activeFilterCount(filters);
@@ -219,7 +219,7 @@ export function ExploreView({
                   interestOptions={interestOptions}
                   footer={
                     <>
-                      <Button variant="ghost" onClick={() => update({ major: "", interests: [], status: [], mem: [] })}>
+                      <Button variant="ghost" onClick={() => update({ major: "", interests: [], status: [], mem: [], recruitment: "all" })}>
                         Clear
                       </Button>
                       <Button variant="primary" onClick={close}>
@@ -234,6 +234,18 @@ export function ExploreView({
           <Button className="explore-filter-trigger md:hidden" variant="secondary" icon={<SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setSheetOpen(true)}>
             {nActive ? `Filters · ${nActive}` : "Filters"}
           </Button>
+          <label className="relative inline-flex items-center">
+            <span className="sr-only">Recruitment listing</span>
+            <select
+              aria-label="Recruitment listing"
+              value={filters.recruitment}
+              onChange={(e) => update({ recruitment: e.target.value as ExploreFilters["recruitment"] })}
+              className={cn(controlClass(), "h-9 w-auto appearance-none px-3 pr-8 text-[14px]")}
+            >
+              <option value="all">All clubs</option>
+              <option value="listed">Recruitment listed</option>
+            </select>
+          </label>
           <label className="relative inline-flex items-center">
             <span className="sr-only">Sort</span>
             <ArrowUpDown size={16} strokeWidth={1.75} className="pointer-events-none absolute left-3 text-ink-3" aria-hidden="true" />
@@ -352,6 +364,7 @@ function FilterTokens({ filters: f, update }: { filters: ExploreFilters; update:
     const l = MEMBER_FILTERS.find((x) => x.key === m)?.label ?? m;
     out.push(<RemovableChip key={`m-${m}`} label={l} onRemove={() => update({ mem: f.mem.filter((x) => x !== m) })}>{l}</RemovableChip>);
   }
+  if (f.recruitment === "listed") out.push(<RemovableChip key="recruitment" label="Recruitment listed" onRemove={() => update({ recruitment: "all" })}>Recruitment listed</RemovableChip>);
   return <>{out}</>;
 }
 
@@ -463,7 +476,7 @@ function MobileFilters({
           onChange={(p) => setDraft((d) => ({ ...d, ...p }))}
           footer={
             <>
-              <Button variant="ghost" onClick={() => setDraft((d) => ({ ...d, major: "", interests: [], status: [], mem: [] }))}>
+              <Button variant="ghost" onClick={() => setDraft((d) => ({ ...d, major: "", interests: [], status: [], mem: [], recruitment: "all" }))}>
                 Clear
               </Button>
               <Button variant="primary" onClick={() => onApply(draft)}>
