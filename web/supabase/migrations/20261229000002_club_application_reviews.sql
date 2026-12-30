@@ -20,6 +20,10 @@ create index if not exists club_application_reviews_application_idx
 
 alter table public.club_application_reviews enable row level security;
 
+-- RLS controls which assigned officers can see or change reviews; authenticated
+-- users also need SQL privileges for those policies to be evaluated.
+grant select, insert, update, delete on public.club_application_reviews to authenticated;
+
 drop policy if exists "club officers read review records" on public.club_application_reviews;
 create policy "club officers read review records" on public.club_application_reviews
   for select to authenticated using (
