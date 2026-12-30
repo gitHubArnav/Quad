@@ -1,6 +1,6 @@
 create table if not exists public.club_application_elo_ratings (
   application_id uuid primary key references public.club_applications(id) on delete cascade,
-  club_id uuid not null references public.clubs(id) on delete cascade,
+  club_id text not null,
   rating integer not null default 1200,
   comparisons integer not null default 0,
   updated_at timestamptz not null default now(),
@@ -13,7 +13,7 @@ create index if not exists club_application_elo_club_rank_idx
 
 create table if not exists public.club_application_elo_matchups (
   id uuid primary key default gen_random_uuid(),
-  club_id uuid not null references public.clubs(id) on delete cascade,
+  club_id text not null,
   left_application_id uuid not null references public.club_applications(id) on delete cascade,
   right_application_id uuid not null references public.club_applications(id) on delete cascade,
   reviewer_id uuid not null references auth.users(id) on delete cascade,
@@ -31,17 +31,17 @@ alter table public.club_application_elo_matchups enable row level security;
 drop policy if exists "Club officers read Elo ratings" on public.club_application_elo_ratings;
 create policy "Club officers read Elo ratings" on public.club_application_elo_ratings
   for select to authenticated using (exists (
-    select 1 from public.club_admins a where a.club_id = club_application_elo_ratings.club_id and a.user_id = auth.uid()
+    select 1 from public.club_admins a where a.club_id::text = club_application_elo_ratings.club_id and a.user_id = auth.uid()
   ));
 
 drop policy if exists "Club officers read Elo matchups" on public.club_application_elo_matchups;
 create policy "Club officers read Elo matchups" on public.club_application_elo_matchups
   for select to authenticated using (exists (
-    select 1 from public.club_admins a where a.club_id = club_application_elo_matchups.club_id and a.user_id = auth.uid()
+    select 1 from public.club_admins a where a.club_id::text = club_application_elo_matchups.club_id and a.user_id = auth.uid()
   ));
 
 create or replace function public.record_club_application_elo_matchup(
-  p_club_id uuid,
+  p_club_id text,
   p_left_application_id uuid,
   p_right_application_id uuid,
   p_outcome text
@@ -57,7 +57,7 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_club_id uuid;
+  v_club_id text;
   v_left_rating integer;
   v_left_comparisons integer;
   v_right_rating integer;
@@ -74,16 +74,16 @@ begin
   if p_outcome not in ('left', 'right', 'tie') then raise exception 'Choose the left applicant, right applicant, or a tie.'; end if;
   if p_left_application_id = p_right_application_id then raise exception 'Choose two different applications.'; end if;
 
-  select a.club_id into v_club_id
+  select a.club_id::text into v_club_id
   from public.club_applications a
-  where a.id = p_left_application_id and a.club_id = p_club_id and a.status = 'submitted' and a.review_status <> 'withdrawn';
+  where a.id = p_left_application_id and a.club_id::text = p_club_id and a.status = 'submitted' and a.review_status <> 'withdrawn';
   if v_club_id is null then raise exception 'The first application is no longer eligible for scoring.'; end if;
   if not exists (
     select 1 from public.club_applications a
-    where a.id = p_right_application_id and a.club_id = v_club_id
+    where a.id = p_right_application_id and a.club_id::text = v_club_id
       and a.status = 'submitted' and a.review_status <> 'withdrawn'
   ) then raise exception 'Both applications must be active submissions for the same club.'; end if;
-  if not exists (select 1 from public.club_admins ca where ca.club_id = v_club_id and ca.user_id = auth.uid()) then
+  if not exists (select 1 from public.club_admins ca where ca.club_id::text = v_club_id and ca.user_id = auth.uid()) then
     raise exception 'You are not assigned to score this club.';
   end if;
 
@@ -123,5 +123,5 @@ begin
 end;
 $$;
 
-revoke all on function public.record_club_application_elo_matchup(uuid, uuid, uuid, text) from public;
-grant execute on function public.record_club_application_elo_matchup(uuid, uuid, uuid, text) to authenticated;
+revoke all on function public.record_club_application_elo_matchup(text, uuid, uuid, text) from public;
+grant execute on function public.record_club_application_elo_matchup(text, uuid, uuid, text) to authenticated;
