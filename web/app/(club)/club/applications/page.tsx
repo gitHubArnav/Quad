@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getClubPortalSession } from "@/lib/data/club-portal";
 import { isEmailConfigured } from "@/lib/env";
 import { ReviewWorkspace, type ReviewApplication, type ReviewClub } from "./review-workspace";
 
@@ -23,16 +23,11 @@ function portfolioLinks(answers: string[]) {
 }
 
 export default async function ClubApplicationsPage() {
-  const supabase = await createClient();
-  if (!supabase) redirect("/login");
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?next=${encodeURIComponent("/club/applications")}`);
-  const [{ data: assignments }, { data: profile }] = await Promise.all([
-    supabase.from("club_admins").select("club_id").eq("user_id", user.id),
-    supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
-  ]);
+  const portal = await getClubPortalSession();
+  if (!portal) redirect(`/club-login?next=${encodeURIComponent("/club/applications")}`);
+  const { supabase, user, clubIds: assignedIds } = portal;
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const { data: allClubs } = await supabase.from("clubs").select("id, name").order("name");
-  const assignedIds = [...new Set((assignments ?? []).map((row) => String(row.club_id)))];
   const isAdmin = profile?.role === "admin";
   const ids = isAdmin ? (allClubs ?? []).map((club) => String(club.id)) : assignedIds;
   if (!ids.length) return <main className="mx-auto max-w-3xl py-12"><p className="eyebrow">CLUB PORTAL</p><h1 className="h1 mt-2">Applications</h1><p className="mt-3 text-ink-3">No club has been assigned to this account yet. Ask a Quad admin to invite you.</p></main>;

@@ -1,15 +1,12 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getClubPortalSession } from "@/lib/data/club-portal";
 import { isEmailConfigured } from "@/lib/env";
 import { ClubPostsManager, type ManagedPost, type OfficerClub } from "./posts-manager";
 
 export default async function ClubPostsPage() {
-  const supabase = await createClient();
-  if (!supabase) redirect("/club-login");
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/club-login");
-  const { data: assignments } = await supabase.from("club_admins").select("club_id").eq("user_id", user.id);
-  const ids = [...new Set((assignments ?? []).map((row) => String(row.club_id)))];
+  const portal = await getClubPortalSession();
+  if (!portal) redirect("/club-login");
+  const { supabase, clubIds: ids } = portal;
   if (!ids.length) return <main className="mx-auto max-w-3xl py-12"><p className="eyebrow">CLUB PORTAL</p><h1 className="h1 mt-2">Posts</h1><p className="mt-3 text-ink-3">No club has been assigned to this account yet. Ask a Quad admin to invite you.</p></main>;
   const [{ data: clubs }, { data: rows }] = await Promise.all([
     supabase.from("clubs").select("id, name, slug, category, logo_url").in("id", ids).order("name"),

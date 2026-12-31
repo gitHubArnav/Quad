@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BarChart3, ClipboardList, FileQuestion, Users } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { getClubPortalSession } from "@/lib/data/club-portal";
 import { PageContainer, PageHeader } from "@/components/quad/PageHeader";
 
 type Row = Record<string, unknown>;
@@ -16,12 +16,9 @@ const stages = [
 ] as const;
 
 export default async function ClubDashboardPage() {
-  const supabase = await createClient();
-  if (!supabase) redirect("/club-login");
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/club-login?next=%2Fclub");
-  const { data: assignments } = await supabase.from("club_admins").select("club_id").eq("user_id", user.id);
-  const ids = [...new Set((assignments ?? []).map((item) => String(item.club_id)))];
+  const portal = await getClubPortalSession();
+  if (!portal) redirect("/club-login?next=%2Fclub");
+  const { supabase, clubIds: ids } = portal;
   if (!ids.length) return <PageContainer><PageHeader title="Dashboard" /><p className="rounded-md border border-rule bg-surface p-5 text-[14px] text-ink-3">No club has been assigned to this account yet. Ask a Quad admin to invite you.</p></PageContainer>;
   const [{ data: clubs }, { data: apps }, { data: prompts }] = await Promise.all([
     supabase.from("clubs").select("id, name").in("id", ids).order("name"),

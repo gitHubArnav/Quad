@@ -1,16 +1,14 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getClubPortalSession } from "@/lib/data/club-portal";
 import { QuestionManager } from "./question-manager";
 
 export default async function ClubQuestionsPage({ searchParams }: PageProps<"/club/applications/questions">) {
   const { clubId } = await searchParams;
-  const supabase = await createClient();
-  if (!supabase) redirect("/login");
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?next=${encodeURIComponent("/club/applications")}`);
+  const portal = await getClubPortalSession();
+  if (!portal) redirect(`/club-login?next=${encodeURIComponent("/club/applications")}`);
+  const { supabase, user, clubIds } = portal;
   const id = String(clubId ?? "");
-  const { data: assignment, error: assignmentError } = await supabase.from("club_admins").select("club_id").eq("club_id", id).eq("user_id", user.id).maybeSingle();
-  if (assignmentError || !assignment) redirect("/for-you");
+  if (!clubIds.includes(id)) redirect("/for-you");
   const [{ data: club }, { data: prompts }] = await Promise.all([
     supabase.from("clubs").select("id, name").eq("id", id).maybeSingle(),
     supabase.from("club_application_prompts").select("id, prompt, required, max_words, instructions, sort_order").eq("club_id", id).order("sort_order"),

@@ -1,16 +1,13 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getClubPortalSession } from "@/lib/data/club-portal";
 import { ScoringWorkspace, type ScoringApplicant, type ScoringClub } from "./scoring-workspace";
 
 export default async function ClubScoringPage({ searchParams }: { searchParams: Promise<{ clubId?: string | string[] }> }) {
   const params = await searchParams;
   const requestedClubId = Array.isArray(params.clubId) ? params.clubId[0] : params.clubId;
-  const supabase = await createClient();
-  if (!supabase) redirect("/club-login");
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/club-login?next=%2Fclub%2Fscoring");
-  const { data: assignments } = await supabase.from("club_admins").select("club_id").eq("user_id", user.id);
-  const ids = [...new Set((assignments ?? []).map((item) => String(item.club_id)))];
+  const portal = await getClubPortalSession();
+  if (!portal) redirect("/club-login?next=%2Fclub%2Fscoring");
+  const { supabase, user, clubIds: ids } = portal;
   const { data: clubRows } = ids.length ? await supabase.from("clubs").select("id, name").in("id", ids).order("name") : { data: [] };
   const clubs: ScoringClub[] = (clubRows ?? []).map((club) => ({ id: String(club.id), name: String(club.name) }));
   const selectedId = clubs.some((club) => club.id === requestedClubId) ? requestedClubId! : clubs[0]?.id ?? "";
