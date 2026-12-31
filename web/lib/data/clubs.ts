@@ -62,6 +62,7 @@ export function mapCycleSummary(r: Row): CycleSummary {
 }
 
 export function mapClubBase(r: Row) {
+  const isAscend = r.name === "Ascend at UCLA";
   return {
     id: r.id as string,
     slug: r.slug as string,
@@ -74,7 +75,7 @@ export function mapClubBase(r: Row) {
     commitmentMax: r.commitment_max_hours ?? null,
     meetingDays: (r.meeting_days ?? []) as number[],
     shortDescription: clubDescription(r.name, r.short_description),
-    logoUrl: r.logo_url ?? null,
+    logoUrl: r.logo_url || (isAscend ? "/clubs/ascend-at-ucla.png" : null),
   };
 }
 
@@ -125,20 +126,21 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
 }
 
 export function mapClub(r: Row): Club {
+  const isAscend = r.name === "Ascend at UCLA";
   return {
     ...mapClubBase(r),
     saveCount: 0,
     soleId: r.sole_id ?? null,
     soleVerified: r.sole_verified,
     advisor: r.advisor ?? null,
-    contactEmail: r.contact_email ?? (r.name === "Rho Epsilon Iota (REI)" ? "ucla@rhoepsiloniota.org" : null),
-    about: r.about ?? null,
-    activities: r.activities ?? [],
+    contactEmail: r.contact_email || (r.name === "Rho Epsilon Iota (REI)" ? "ucla@rhoepsiloniota.org" : isAscend ? "ascendatucla@gmail.com" : null),
+    about: r.about || (isAscend ? "Ascend at UCLA is a business club that prepares its members to manage or start a business. Each session is either a hands-on activity across business pillars such as accounting, finance, marketing, operations, human resources, and negotiation, or a conversation with entrepreneurs and specialists.\n\nThe UCLA chapter is part of Ascend, a Pan-Asian business leadership community with more than 60,000 members, 45+ student chapters, and 20+ professional chapters. Members have practiced negotiation, delivered live sales pitches, and worked through cases in fashion and microfinance.\n\nThe club has hosted business leaders from Deloitte Consulting, Google Cloud, Morgan Stanley, Barclays, Citi, and Lehman Brothers, and has run workshops with McKinsey and UCLA Anderson. Current programming includes student founders, MBA-style cases, company valuation, financial statements, and marketing and operations challenges.\n\nFounded in 2019, Ascend at UCLA reports approximately 25 active members. It welcomes all majors and reports no GPA or additional eligibility requirements." : null),
+    activities: Array.isArray(r.activities) && r.activities.length ? r.activities : isAscend ? ["Practice accounting, finance, marketing, operations, human resources, and negotiation through hands-on activities.", "Learn from entrepreneurs, business specialists, and student founders.", "Work through MBA-style cases and real business challenges.", "Connect with mentors and professionals through the Ascend community."] : [],
     memberRoles: r.member_roles ?? [],
     focusAreas: r.focus_areas ?? [],
     pastProjects: Array.isArray(r.past_projects) ? r.past_projects : [],
     websiteUrl: r.website_url ?? r.website ?? null,
-    instagramUrl: r.instagram_url ?? null,
+    instagramUrl: r.instagram_url || (isAscend ? "https://www.instagram.com/ascendatucla/" : null),
     linkedinUrl: r.linkedin_url ?? null,
     applyUrl: r.apply_url ?? null,
     meetingTime: r.meeting_time ?? null,
@@ -147,6 +149,10 @@ export function mapClub(r: Row): Club {
     soleCategory1: r.sole_category_1 ?? null,
     soleCategory2: r.sole_category_2 ?? null,
     sourceList: r.source_list ?? null,
+    recruitingWindow: r.recruiting_window ?? (isAscend ? "Fall, Winter" : null),
+    applicationDetails: r.application_details ?? (isAscend ? "Recruitment is for General Members. Winter 2027 dates, application prompts, and the decision timeline are still being finalized. A resume and LinkedIn profile are optional." : null),
+    foundedYear: r.founded_year ?? (isAscend ? 2019 : null),
+    memberCount: r.member_count ?? (isAscend ? 25 : null),
     updatedAt: r.updated_at,
   };
 }

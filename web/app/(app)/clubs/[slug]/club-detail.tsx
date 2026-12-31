@@ -236,8 +236,14 @@ export function ClubDetail({
         </div>
       ) : (
         <div className="rounded-md border border-dashed border-rule-strong p-5">
-          <h3 className="h3">Recruitment not listed yet</h3>
-          <p className="mt-1 text-[14px] leading-5 text-ink-3">Recruitment dates have not been posted here yet.</p>
+          <h3 className="h3">{club.recruitingWindow ? "Recruitment dates coming soon" : "Recruitment not listed yet"}</h3>
+          {club.recruitingWindow ? (
+            <p className="mt-1 text-[14px] leading-5 text-ink-3">
+              Ascend recruits in {club.recruitingWindow}. Winter 2027 dates, application prompts, and the decision timeline are being finalized.
+            </p>
+          ) : (
+            <p className="mt-1 text-[14px] leading-5 text-ink-3">Recruitment dates have not been posted here yet.</p>
+          )}
         </div>
       )}
     </section>

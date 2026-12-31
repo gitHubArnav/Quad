@@ -65,6 +65,10 @@ export type Club = Omit<ClubSummary, "cycles" | "nextEventAt"> & {
   soleCategory1: string | null;
   soleCategory2: string | null;
   sourceList: string | null;
+  recruitingWindow?: string | null;
+  applicationDetails?: string | null;
+  foundedYear?: number | null;
+  memberCount?: number | null;
   updatedAt: string;
 };
 

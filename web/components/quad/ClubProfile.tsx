@@ -35,6 +35,9 @@ export function ClubProfileHeader({ club, actions, mobileStatus }: { club: Club;
 
 function HeaderHighlights({ club }: { club: Club }) {
   const facts = [
+    club.foundedYear ? `Founded ${club.foundedYear}` : null,
+    club.memberCount ? `About ${club.memberCount} active members` : null,
+    club.recruitingWindow ? `Recruitment: ${club.recruitingWindow}` : null,
     club.meetingDays.length ? `Meets ${club.meetingDays.map((day) => DAY_LABELS[day - 1]).join(", ")}` : null,
     club.meetingTime,
     club.meetingFormat ? FORMAT_LABELS[club.meetingFormat] : null,
