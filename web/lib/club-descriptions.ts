@@ -1,7 +1,7 @@
 /** Short summaries for the legacy directory, which lacks description fields. */
 const descriptions: Record<string, string> = {
   "180 Degrees Consulting": "Social impact consulting projects",
-  "Ascend at UCLA": "Pan-Asian business leadership",
+  "Ascend at UCLA": "Entrepreneurship and business leadership",
   "Ascend Consulting Group": "Student-led business consulting",
   "Bear Consulting at UCLA": "Student consulting and strategy",
   "Bruin Business": "Business and entrepreneurship community",
