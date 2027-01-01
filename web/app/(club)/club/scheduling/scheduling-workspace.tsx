@@ -1,5 +1,7 @@
 "use client";
 
+import { SchedulingCalendar, SlotDatePicker } from "./scheduling-calendar";
+import { formatClock, pacificParts } from "@/lib/scheduling-calendar";
 import { useId, useState } from "react";
 import { Plus, X, UsersRound, LockKeyhole } from "lucide-react";
 import { readInterviewNotes, writeInterviewNotes } from "@/lib/interview-notes";
@@ -50,14 +52,13 @@ function InterviewNotes({ initial = "", suggested = [] }: { initial?: string; su
   </section>;
 }
 
-function SlotForm({ club, mode, selectedApplicationId }: { club: SchedulingClub; mode: "slot" | "assign" | "invite"; selectedApplicationId: string }) {
+function SlotForm({ club, mode, selectedApplicationId, today }: { club: SchedulingClub; mode: "slot" | "assign" | "invite"; selectedApplicationId: string; today: string }) {
   return <ActionPanel action={saveInterviewSlot} submitLabel={mode === "slot" ? "Create slot" : mode === "assign" ? "Assign time" : "Invite to book"} success="Scheduling updated." localDates>
     <input type="hidden" name="clubId" value={club.id} /><input type="hidden" name="mode" value={mode} />
     {mode !== "slot" && <label className="grid gap-1.5 text-[14px] font-semibold text-ink">Applicant<select name="applicationId" required defaultValue={club.applicants.some((a) => a.id === selectedApplicationId) ? selectedApplicationId : ""} className={field}><option value="">Choose applicant</option>{club.applicants.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
     <label className="grid gap-1.5 text-[14px] font-semibold text-ink">Meeting type<select name="kind" className={field}><option value="coffee_chat">Coffee chat</option><option value="interview">Interview</option></select></label>
     {mode !== "invite" && <>
-      <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1.5 text-[14px] font-semibold text-ink">Start<input type="datetime-local" required name="startsAt" className={field + " min-w-0 font-normal"} /></label><label className="grid gap-1.5 text-[14px] font-semibold text-ink">End<input type="datetime-local" required name="endsAt" className={field + " min-w-0 font-normal"} /></label></div>
-      <p className="meta text-ink-3">Times use your device’s time zone.</p>
+      <SlotDatePicker today={today} />
       <label className="grid gap-1.5 text-[14px] font-semibold text-ink">Location or meeting link<input name="location" maxLength={300} className={field + " min-w-0 font-normal"} /></label>
       <label className="grid gap-1.5 text-[14px] font-semibold text-ink">Notes for applicant<textarea name="publicNotes" maxLength={2000} className="rounded-sm border border-rule p-3" /></label>
       <Staffing officers={club.officers} />
@@ -66,12 +67,36 @@ function SlotForm({ club, mode, selectedApplicationId }: { club: SchedulingClub;
   </ActionPanel>;
 }
 
-export function SchedulingWorkspace({ clubs, selectedClubId, selectedApplicationId }: { clubs: SchedulingClub[]; selectedClubId: string; selectedApplicationId: string }) {
+function ClubCalendar({ club, today }: { club: SchedulingClub; today: string }) {
+  const [selected, setSelected] = useState(today);
+  const events = club.slots.map((slot) => {
+    const { day, time } = pacificParts(new Date(slot.startsAt));
+    return { id: slot.id, day, time, label: slot.applicant ?? (slot.bookable ? "Open booking" : "Unassigned") };
+  });
+  const selectedSlots = events.filter((event) => event.day === selected).sort((a, b) => a.time.localeCompare(b.time));
+  return <section className="mt-5 grid gap-3">
+    <h3 className="text-[18px] font-bold text-ink">Scheduling calendar</h3>
+    <SchedulingCalendar selected={selected} onSelect={setSelected} events={events} today={today} />
+    <div className="rounded-md border border-rule bg-surface p-4">
+      <h4 className="font-bold text-ink">{selected} · Pacific time</h4>
+      {selectedSlots.length ? <ul className="mt-3 grid gap-2">{selectedSlots.map((event) => {
+        const slot = club.slots.find((s) => s.id === event.id)!;
+        return <li key={event.id} className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-rule px-3 py-2 text-[14px]">
+          <span className="font-semibold">{formatClock(event.time)} · {kindLabel(slot.kind)}</span>
+          <span className="text-ink-3">{event.label}</span>
+          <a href={`#slot-${slot.id}`} className="text-blue-700 hover:underline">Manage slot</a>
+        </li>;
+      })}</ul> : <p className="mt-2 text-[14px] text-ink-3">No slots scheduled for this date.</p>}
+    </div>
+  </section>;
+}
+
+export function SchedulingWorkspace({ clubs, selectedClubId, selectedApplicationId, today }: { clubs: SchedulingClub[]; selectedClubId: string; selectedApplicationId: string; today: string }) {
   return <main className="mx-auto max-w-5xl px-4 py-8 md:px-8"><p className="eyebrow">CLUB PORTAL</p><h1 className="h1 mt-2">Scheduling</h1><p className="mt-2 text-ink-3">Assign meetings, offer booking slots, and manage interview staffing.</p>
-    {clubs.map((club) => <section key={club.id} className="mt-8"><h2 className="h2">{club.name}</h2>
-      <div className="mt-4 grid gap-4">{([['assign', 'Assign a time'], ['slot', 'Offer a booking slot'], ['invite', 'Invite to book']] as const).map(([mode, label]) => <details key={mode} open={selectedClubId === club.id && Boolean(selectedApplicationId) && mode === "assign" ? true : undefined} className="rounded-md border border-rule bg-surface p-4"><summary className="cursor-pointer text-[16px] font-bold text-ink">{label}</summary><div className="mt-4 max-w-2xl"><SlotForm club={club} mode={mode} selectedApplicationId={selectedApplicationId} /></div></details>)}</div>
+    {clubs.map((club) => <section key={club.id} className="mt-8"><h2 className="h2">{club.name}</h2><ClubCalendar club={club} today={today} />
+      <div className="mt-4 grid gap-4">{([['assign', 'Assign a time'], ['slot', 'Offer a booking slot'], ['invite', 'Invite to book']] as const).map(([mode, label]) => <details key={mode} open={selectedClubId === club.id && Boolean(selectedApplicationId) && mode === "assign" ? true : undefined} className="rounded-md border border-rule bg-surface p-4"><summary className="cursor-pointer text-[16px] font-bold text-ink">{label}</summary><div className="mt-4 max-w-2xl"><SlotForm club={club} mode={mode} selectedApplicationId={selectedApplicationId} today={today} /></div></details>)}</div>
       <h3 className="h3 mt-8">Scheduled times and slots</h3>
-      <div className="mt-3 grid gap-3">{club.slots.length ? club.slots.map((slot) => <article key={slot.id} className="rounded-md border border-rule bg-surface p-4">
+      <div className="mt-3 grid gap-3">{club.slots.length ? club.slots.map((slot) => <article id={`slot-${slot.id}`} key={slot.id} className="rounded-md border border-rule bg-surface p-4">
         <p className="font-semibold">{kindLabel(slot.kind)} · {new Date(slot.startsAt).toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" })} PT</p>
         <p className="meta mt-1 text-ink-3">{slot.applicant ? `Assigned to ${slot.applicant}` : slot.bookable ? "Booking slot" : "Assigned time"}{slot.location ? ` · ${slot.location}` : ""}</p>
         <details className="mt-3"><summary className="cursor-pointer text-[14px] text-blue-700">Manage staffing and private notes</summary><div className="mt-3"><ActionPanel action={updateInterviewStaffing} submitLabel="Save staffing"><input type="hidden" name="clubId" value={club.id} /><input type="hidden" name="slotId" value={slot.id} /><Staffing officers={club.officers} selected={slot.officerIds} /><InterviewNotes initial={slot.notes} suggested={[...new Set(club.slots.flatMap((s) => readInterviewNotes(s.notes).names))]} /></ActionPanel></div></details>

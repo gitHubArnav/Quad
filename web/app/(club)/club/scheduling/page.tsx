@@ -1,3 +1,5 @@
+import { pacificParts } from "@/lib/scheduling-calendar";
+import { currentTime } from "@/lib/dates";
 import { redirect } from "next/navigation";
 import { getClubPortalSession } from "@/lib/data/club-portal";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -37,5 +39,5 @@ export default async function SchedulingPage({ searchParams }: { searchParams: P
     }),
     invitations: (bookings ?? []).filter((b) => !b.slot_id && (apps ?? []).some((a) => a.id === b.application_id && a.club_id === club.id)).map((b) => ({ id: String(b.id), kind: String(b.kind), name: names.get(String((apps ?? []).find((a) => a.id === b.application_id)?.user_id)) ?? "Applicant" })),
   }));
-  return <SchedulingWorkspace clubs={data} selectedClubId={String(clubId ?? "")} selectedApplicationId={String(applicationId ?? "")} />;
+  return <SchedulingWorkspace today={pacificParts(new Date(currentTime())).day} clubs={data} selectedClubId={String(clubId ?? "")} selectedApplicationId={String(applicationId ?? "")} />;
 }
