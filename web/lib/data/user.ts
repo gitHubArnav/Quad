@@ -3,6 +3,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { supportedGoals } from "@/lib/taxonomy";
 import { computeUserCalendar } from "@/lib/data/calendar";
+import { zonedParts } from "@/lib/dates";
 import type {
   CalendarItem,
   PersonalEvent,
@@ -186,15 +187,21 @@ export async function getCalendar(from: Date, to: Date): Promise<CalendarItem[]>
 
 export function toCalendarItem(r: Row, clubs: Map<string, { name: string; slug: string }>): CalendarItem {
   const club = r.club_id ? clubs.get(r.club_id) : undefined;
+  const startsAt = String(r.starts_at);
+  const eventType = r.type as CalendarItem["type"];
+  const isUndatedTime = r.kind === "club_event" && eventType !== "deadline" && (() => {
+    const parts = zonedParts(startsAt);
+    return parts.hour === 0 && parts.minute === 0 && parts.second === 0;
+  })();
   return {
     key: `${r.kind}-${r.source_id}`,
     kind: r.kind,
     sourceId: r.source_id,
-    type: r.type,
+    type: eventType,
     title: r.kind === "deadline" && club ? `${club.name} application` : r.title,
-    startsAt: r.starts_at,
+    startsAt,
     endsAt: r.ends_at ?? null,
-    allDay: r.all_day ?? false,
+    allDay: Boolean(r.all_day) || isUndatedTime,
     location: r.location ?? null,
     url: r.url ?? null,
     description: r.description ?? null,

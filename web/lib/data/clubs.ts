@@ -53,7 +53,7 @@ export function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
       tags: [...new Set([...deriveTags({ name, category, sole1: categoryTags[0], sole2: categoryTags[1] }), ...categoryTags])],
       majors: [], memberType,
       commitmentMin: null, commitmentMax: null,
-      meetingDays: [], shortDescription: clubDescription(name), logoUrl: r.logo_url || (name === "Ascend at UCLA" ? "/clubs/ascend-at-ucla.png" : name === "180 Degrees Consulting" ? "/clubs/180-degrees-consulting.png" : null),
+      meetingDays: [], shortDescription: clubDescription(name), logoUrl: r.logo_url || (name === "Ascend at UCLA" ? "/clubs/ascend-at-ucla.png" : name === "180 Degrees Consulting" ? "/clubs/180-degrees-consulting.png" : name === "Bruin Microfinance" ? "/clubs/bruin-microfinance.png" : null),
       brandColors: Array.isArray(r.brand_colors) ? r.brand_colors : [], saveCount: 0,
       cycles: [], nextEventAt: null,
     };
@@ -78,7 +78,7 @@ export function mapClubBase(r: Row) {
     commitmentMax: r.commitment_max_hours ?? null,
     meetingDays: (r.meeting_days ?? []) as number[],
     shortDescription: clubDescription(r.name, r.short_description),
-    logoUrl: r.logo_url || (isAscend ? "/clubs/ascend-at-ucla.png" : null),
+    logoUrl: r.logo_url || (isAscend ? "/clubs/ascend-at-ucla.png" : r.name === "Bruin Microfinance" ? "/clubs/bruin-microfinance.png" : null),
     brandColors: Array.isArray(r.brand_colors) ? r.brand_colors : [],
   };
 }
