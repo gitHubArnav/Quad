@@ -211,7 +211,19 @@ export async function getClubBySlug(slug: string): Promise<ClubPageData | null> 
   if (!row || !isApplicationClubName(row.name)) return null;
   cacheTag(`club:${row.id}`);
   const [cycles, events, posts] = await Promise.all([getClubCycles(row.id), getClubEvents(row.id), getClubPosts(row.id)]);
-  return { club: mapClub(row), cycles, events, posts };
+  // The legacy directory stores public recruitment events without a cycle ID.
+  // Associate them with the matching recruitment window for the timeline.
+  const linkedEvents = events.map((event) => {
+    if (event.cycleId || !["info_session", "coffee_chat", "interview", "deadline", "recruitment_event"].includes(event.type)) return event;
+    const time = new Date(event.startsAt).getTime();
+    const matching = cycles
+      .filter((cycle) => cycle.opensAt && cycle.deadlineAt &&
+        time >= new Date(cycle.opensAt).getTime() - 14 * 86400000 &&
+        time <= new Date(cycle.deadlineAt).getTime() + 30 * 86400000)
+      .sort((a, b) => Math.abs(time - new Date(a.opensAt!).getTime()) - Math.abs(time - new Date(b.opensAt!).getTime()))[0];
+    return matching ? { ...event, cycleId: matching.id } : event;
+  });
+  return { club: mapClub(row), cycles, events: linkedEvents, posts };
 }
 
 export function mapPost(r: Row): ClubPost {
@@ -298,7 +310,11 @@ export async function getClubEvents(clubId: string): Promise<ClubEvent[]> {
   cacheTag("clubs", `club:${clubId}`);
   const supabase = createPublicClient();
   if (!supabase) return [];
-  const { data } = await supabase.from("club_events").select("*").eq("club_id", clubId).eq("is_public", true).order("starts_at");
+  const { data, error } = await supabase.from("club_events").select("*").eq("club_id", clubId).eq("is_public", true).order("starts_at");
+  if (error?.code === "42703" && error.message.includes("is_public")) {
+    const legacy = await supabase.from("club_events").select("*").eq("club_id", clubId).order("starts_at");
+    return (legacy.data ?? []).map((event) => mapEvent({ ...event, is_public: true }));
+  }
   return (data ?? []).map(mapEvent);
 }
 
