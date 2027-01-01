@@ -20,11 +20,11 @@ export default async function SchedulingPage({ searchParams }: { searchParams: P
   const appIds = (apps ?? []).map((a) => String(a.id));
   const userIds = [...new Set([...(apps ?? []).map((a) => String(a.user_id)), ...(staff ?? []).map((a) => String(a.user_id))])];
   const [{ data: profiles }, { data: staffing }, { data: bookings }] = await Promise.all([
-    userIds.length ? directory.from("profiles").select("id, display_name, email").in("id", userIds) : Promise.resolve({ data: [] }),
+    userIds.length ? supabase.from("profiles").select("id, display_name, email").in("id", userIds) : Promise.resolve({ data: [] }),
     slotIds.length ? supabase.from("club_interview_staffing").select("slot_id, officer_ids, notes").in("slot_id", slotIds) : Promise.resolve({ data: [] }),
     appIds.length ? supabase.from("club_interview_bookings").select("id, application_id, kind, slot_id").in("application_id", appIds) : Promise.resolve({ data: [] }),
   ]);
-  const names = new Map((profiles ?? []).map((p) => [String(p.id), String(p.display_name || p.email || "Member")]));
+  const names = new Map((profiles ?? []).map((p) => [String(p.id), String(p.display_name && p.email ? `${p.display_name} · ${p.email}` : p.display_name || p.email || "Member")]));
   const data: SchedulingClub[] = (clubs ?? []).map((club) => ({
     id: String(club.id), name: String(club.name),
     applicants: (apps ?? []).filter((a) => a.club_id === club.id).map((a) => ({ id: String(a.id), name: names.get(String(a.user_id)) ?? "Applicant" })),
