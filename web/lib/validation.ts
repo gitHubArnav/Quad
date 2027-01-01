@@ -31,12 +31,6 @@ export const setStatusSchema = z
   .refine((v) => (v.status === "result") === Boolean(v.outcome), "Pick a result.");
 
 export const reorderSchema = z.object({ entryId: uuid, position: z.number().finite() });
-export const keyDateSchema = z.object({
-  entryId: uuid,
-  field: z.enum(["coffee_chat_at", "interview_at"]),
-  value: isoDate.nullable(),
-});
-
 export const reminderSchema = z.object({
   entryId: uuid.nullable().optional(),
   personalEventId: uuid.nullable().optional(),

@@ -3,7 +3,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { fail, ok, requireUser, scheduleCalendarSync } from "@/lib/actions";
 import { usesQuadApplicantPortal } from "@/lib/application-clubs";
-import { firstError, keyDateSchema, reorderSchema, setStatusSchema, trackSchema, uuid } from "@/lib/validation";
+import { firstError, reorderSchema, setStatusSchema, trackSchema, uuid } from "@/lib/validation";
 import type { ActionResult, ResultOutcome, TrackerStatus } from "@/lib/types";
 
 /** Track a club: creates the entry (Interested) and saves the club (Part 10.1). */
@@ -109,46 +109,5 @@ export async function reorderEntry(input: { entryId: string; position: number })
   if ("error" in s) return fail(s.error);
   const { error } = await s.supabase.from("tracker_entries").update({ position: parsed.data.position }).eq("id", parsed.data.entryId);
   if (error) return fail(error.message);
-  return ok(null);
-}
-
-/**
- * Set a coffee chat or interview time. Creates or updates a linked personal event of the
- * matching type so it appears on the calendar and syncs to Google (Part 8.9).
- */
-export async function setKeyDate(input: { entryId: string; field: "coffee_chat_at" | "interview_at"; value: string | null }): Promise<ActionResult> {
-  const parsed = keyDateSchema.safeParse(input);
-  if (!parsed.success) return fail(firstError(parsed.error));
-  const s = await requireUser();
-  if ("error" in s) return fail(s.error);
-  const { entryId, field, value } = parsed.data;
-  const { data: entry } = await s.supabase.from("tracker_entries").select("id, club_id, clubs(name)").eq("id", entryId).maybeSingle();
-  if (!entry) return fail("This entry no longer exists.");
-  const { error } = await s.supabase.from("tracker_entries").update({ [field]: value }).eq("id", entryId);
-  if (error) return fail(error.message);
-  const type = field === "coffee_chat_at" ? "coffee_chat" : "interview";
-  const { data: existing } = await s.supabase.from("personal_events").select("id").eq("entry_id", entryId).eq("type", type).maybeSingle();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const clubName = (entry as any).clubs?.name ?? "Club";
-  if (value) {
-    const startsAt = new Date(value);
-    const record = {
-      user_id: s.user.id,
-      club_id: entry.club_id,
-      entry_id: entryId,
-      type,
-      title: `${type === "coffee_chat" ? "Coffee chat" : "Interview"} · ${clubName}`,
-      starts_at: startsAt.toISOString(),
-      ends_at: new Date(startsAt.getTime() + (type === "coffee_chat" ? 30 : 60) * 60_000).toISOString(),
-      all_day: false,
-      reminder_minutes: 30,
-    };
-    if (existing) await s.supabase.from("personal_events").update(record).eq("id", existing.id);
-    else await s.supabase.from("personal_events").insert(record);
-  } else if (existing) {
-    await s.supabase.from("personal_events").delete().eq("id", existing.id);
-  }
-  scheduleCalendarSync(s.user.id);
-  refresh();
   return ok(null);
 }

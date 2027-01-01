@@ -85,7 +85,7 @@ export const TrackerCard = forwardRef<HTMLDivElement, Props>(function TrackerCar
       </div>
       {!!entry.trackNames?.length && <p className="meta mt-1 text-ink-3">Tracks: {entry.trackNames.join(", ")}</p>}
       <p className={cn("mt-1.5 truncate text-[14px] leading-5", step ? "text-ink-2" : "text-ink-4")}>
-        {step ? `${step.label} · ${formatDate(step.at).split(",")[0]} ${formatTime(step.at)}` : "Add a date"}
+        {step ? `${step.label} · ${formatDate(step.at).split(",")[0]} ${formatTime(step.at)}` : entry.pipeline === "application" ? "Dates set by the club" : "Add a date"}
       </p>
       <div className="mt-2 flex items-center gap-2">
         {entry.pipeline === "open" && entry.status !== "result" && <StatusPill stage={entry.status} />}

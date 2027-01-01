@@ -3,40 +3,21 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { setKeyDate, untrackClub } from "@/app/(app)/actions/tracker";
+import { untrackClub } from "@/app/(app)/actions/tracker";
 import { ClubAvatar } from "@/components/quad/ClubBits";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { Select } from "@/components/ui/Field";
 import { STAGE_COLORS, STAGE_LABELS } from "@/components/ui/Status";
 import { useToast } from "@/components/ui/Toast";
 import { useNow } from "@/components/ui/useNow";
 import { cn } from "@/lib/cn";
-import { formatDeadline, formatShortDate, fromZonedInputValue, toZonedInputValue } from "@/lib/dates";
+import { formatDate, formatDeadline, formatShortDate, formatTime } from "@/lib/dates";
 import { nextDeadline } from "@/lib/recruitment";
 import type { ResultOutcome, StatusHistory, TrackerStatus } from "@/lib/types";
 import type { Row } from "./tracker-view";
 
 const APP_STAGES: TrackerStatus[] = ["interested", "applied", "coffee_chat", "interview", "result"];
-
-function DateTimeField({ label, value, onSave }: { label: string; value: string | null; onSave: (iso: string | null) => Promise<boolean> }) {
-  const [v, setV] = useState(toZonedInputValue(value));
-  const [saved, setSaved] = useState(false);
-  const commit = async () => {
-    const iso = v ? fromZonedInputValue(v) : null;
-    if ((iso ?? null) === (value ? new Date(value).toISOString() : null)) return;
-    const ok = await onSave(iso);
-    if (ok) {
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    }
-  };
-  return (
-    <Field label={label} hint={saved ? "Saved" : undefined}>
-      {({ id }) => <Input id={id} type="datetime-local" value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} />}
-    </Field>
-  );
-}
 
 export function EntryDrawer({
   row,
@@ -173,25 +154,18 @@ export function EntryDrawer({
               )}
             </div>
             {entry.pipeline === "application" && (
-              <div className="grid gap-4">
-                <DateTimeField
-                  label="Coffee chat"
-                  value={entry.coffeeChatAt}
-                  onSave={async (iso) => {
-                    const res = await setKeyDate({ entryId: entry.id, field: "coffee_chat_at", value: iso });
-                    if (!res.ok) toast({ message: `Couldn't save ${club.name}. Try again.`, tone: "error" });
-                    return res.ok;
-                  }}
-                />
-                <DateTimeField
-                  label="Interview"
-                  value={entry.interviewAt}
-                  onSave={async (iso) => {
-                    const res = await setKeyDate({ entryId: entry.id, field: "interview_at", value: iso });
-                    if (!res.ok) toast({ message: `Couldn't save ${club.name}. Try again.`, tone: "error" });
-                    return res.ok;
-                  }}
-                />
+              <div className="grid gap-3">
+                {([
+                  ["Coffee chat", entry.coffeeChatAt],
+                  ["Interview", entry.interviewAt],
+                ] as const).map(([label, at]) => (
+                  <div key={label} className="rounded-md border border-rule px-3 py-2.5">
+                    <p className="label text-ink-3">{label}</p>
+                    <p className="meta mt-0.5 text-ink">
+                      {at ? `${formatDate(at)} · ${formatTime(at)}` : "The club will share a time if you’re invited."}
+                    </p>
+                  </div>
+                ))}
               </div>
             )}
           </section>

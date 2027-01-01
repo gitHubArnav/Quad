@@ -34,14 +34,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`h-full antialiased ${geist.variable} ${geistMono.variable} ${dmSans.variable} ${ibmPlexSans.variable}`} data-theme="system" data-font="ibm-plex" data-font-size="standard">
+    <html lang="en" className={`h-full antialiased ${geist.variable} ${geistMono.variable} ${dmSans.variable} ${ibmPlexSans.variable}`} data-theme="light" data-font="ibm-plex" data-font-size="standard">
       <body className="min-h-full bg-paper font-ui text-ink">
         <Script id="quad-appearance-bootstrap" strategy="beforeInteractive">{`(function(){
   var key = "quad-appearance=";
   var cookie = document.cookie.split(";").map(function(part){ return part.trim(); }).find(function(part){ return part.indexOf(key) === 0; });
   var parts = [];
   try { parts = cookie ? decodeURIComponent(cookie.slice(key.length)).split("|") : []; } catch (e) {}
-  var theme = ["system", "light", "dark"].indexOf(parts[0]) >= 0 ? parts[0] : "system";
+  var theme = ["system", "light", "dark"].indexOf(parts[0]) >= 0 ? parts[0] : "light";
   var font = ["quad", "geist", "dm-sans", "ibm-plex", "geist-mono"].indexOf(parts[1]) >= 0 ? parts[1] : "ibm-plex";
   var size = ["small", "standard", "large"].indexOf(parts[2]) >= 0 ? parts[2] : "standard";
   var root = document.documentElement;

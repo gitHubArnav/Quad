@@ -75,7 +75,7 @@ end;
 $$;
 
 create table if not exists public.club_officer_invites (
-  club_id uuid not null references public.clubs(id) on delete cascade,
+  club_id text not null references public.clubs(id) on delete cascade,
   email text not null,
   invited_by uuid not null references public.profiles(id) on delete cascade,
   created_at timestamptz not null default now(),
@@ -86,12 +86,13 @@ alter table public.club_officer_invites enable row level security;
 revoke all on public.club_officer_invites from anon, authenticated;
 
 -- Club members can see the other assigned officers for their own clubs.
-create or replace function public.is_club_officer(p_club_id uuid, p_user_id uuid default auth.uid())
+drop function if exists public.is_club_officer(uuid, uuid);
+create or replace function public.is_club_officer(p_club_id text, p_user_id uuid default auth.uid())
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.club_admins ca where ca.club_id = p_club_id and ca.user_id = p_user_id);
 $$;
-revoke all on function public.is_club_officer(uuid, uuid) from public, anon;
-grant execute on function public.is_club_officer(uuid, uuid) to authenticated;
+revoke all on function public.is_club_officer(text, uuid) from public, anon;
+grant execute on function public.is_club_officer(text, uuid) to authenticated;
 
 drop policy if exists "club officers read their team assignments" on public.club_admins;
 create policy "club officers read their team assignments" on public.club_admins
