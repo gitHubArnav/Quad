@@ -16,6 +16,7 @@ type Row = Record<string, any>;
 const LEGACY_DIRECTORY_FIELDS = "id, name, slug, organization_categories, category_tags, membership_type";
 const DIRECTORY_WITH_LOGOS = `${LEGACY_DIRECTORY_FIELDS}, logo_url`;
 const QUAD_TEAM_DEADLINE = "2027-01-02T07:59:59.000Z";
+const STEM_CATEGORIES = new Set(["Technology", "Engineering", "Science & Math"]);
 
 function withQuadTeamDeadline<T extends CycleSummary>(clubId: string, cycles: T[], extend: (cycle: CycleSummary) => T): T[] {
   if (clubId !== "quad" || cycles.some((cycle) => cycle.deadlineAt === QUAD_TEAM_DEADLINE)) return cycles;
@@ -120,12 +121,14 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const counts = new Map<string, number>((countsRes.data ?? []).map((r: Row) => [r.club_id, r.count]));
   const nextEvent = new Map<string, string>();
   for (const e of eventsRes.data ?? []) if (!nextEvent.has(e.club_id)) nextEvent.set(e.club_id, e.starts_at);
-  const clubs: ClubSummary[] = mapLegacyDirectory((directoryRows ?? []).filter((r: Row) => isApplicationClubName(r.name)) as Row[]).map((club) => ({
+  const clubs: ClubSummary[] = mapLegacyDirectory((directoryRows ?? []).filter((r: Row) => isApplicationClubName(r.name)) as Row[])
+    .filter((club) => !STEM_CATEGORIES.has(club.category))
+    .map((club) => ({
     ...club,
     saveCount: counts.get(club.id) ?? 0,
     cycles: withQuadTeamDeadline(club.id, cyclesByClub.get(club.id) ?? [], (cycle) => cycle),
     nextEventAt: nextEvent.get(club.id) ?? null,
-  }));
+    }));
   return { ok: true, clubs };
 }
 

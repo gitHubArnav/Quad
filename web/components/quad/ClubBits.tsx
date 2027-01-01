@@ -5,6 +5,8 @@ import { cn } from "@/lib/cn";
 import { useNow } from "@/components/ui/useNow";
 import { Badge } from "@/components/ui/Status";
 import { getRecruitmentStatus, type RecruitmentStatusKind } from "@/lib/recruitment";
+import { formatShortDate } from "@/lib/dates";
+import { usesQuadApplicantPortal } from "@/lib/application-clubs";
 import type { CycleSummary } from "@/lib/types";
 
 const CATEGORY_COLORS: Record<string, [string, string]> = {
@@ -116,10 +118,30 @@ const STATUS_TONE: Record<RecruitmentStatusKind, "gold" | "blue" | "neutral" | "
 };
 
 /** Derived recruitment status badge (Part 7.2). Computed on the client so "now" is fresh. */
-export function RecruitmentStatusBadge({ cycles, className }: { cycles: CycleSummary[]; className?: string }) {
+export function RecruitmentStatusBadge({ cycles, className, clubName, cardLabel = false }: { cycles: CycleSummary[]; className?: string; clubName?: string; cardLabel?: boolean }) {
   const now = useNow();
   if (!now) return <span className={cn("inline-block h-[22px] w-24 rounded-xs bg-surface-sunken", className)} aria-hidden="true" />;
   const status = getRecruitmentStatus(cycles, now);
+  if (cardLabel && clubName) {
+    const onQuad = usesQuadApplicantPortal(clubName);
+    const nextOpen = status.cycle?.opensAt && new Date(status.cycle.opensAt) > now ? status.cycle.opensAt : null;
+    const open = status.kind === "open_now";
+    const date = open && status.cycle?.deadlineAt
+      ? ` · closes ${formatShortDate(status.cycle.deadlineAt)}`
+      : nextOpen
+        ? ` · ${formatShortDate(nextOpen)}`
+        : "";
+    const label = onQuad
+      ? open
+        ? `On Quad · Apps open${date}`
+        : cycles.length
+          ? "On Quad · Recruitment listed · Apps soon"
+          : "On Quad · Apps soon"
+      : open
+        ? `Off Quad · Recruitment listed · Apps open${date}`
+        : "Off Quad · Apply off Quad soon";
+    return <Badge tone={open ? "gold" : "neutral"} className={className}>{label}</Badge>;
+  }
   return (
     <Badge tone={status.kind === "not_listed" ? "gold" : STATUS_TONE[status.kind]} className={className}>
       {status.label}

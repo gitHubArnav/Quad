@@ -127,7 +127,7 @@ export function ClubCard({ club, reasons, from }: { club: ClubSummary; reasons?:
         )}
       </div>
       <div className="mt-auto flex items-center justify-between gap-2">
-        <RecruitmentStatusBadge cycles={club.cycles} />
+        <RecruitmentStatusBadge cycles={club.cycles} clubName={club.name} cardLabel />
       </div>
     </div>
   );

@@ -43,7 +43,7 @@ export function ClubWorkspace({ children, email }: { children: ReactNode; email:
             side="top"
             align="start"
             items={[
-              { label: "Profile", onSelect: () => router.push("/profile"), icon: <UserRound size={16} strokeWidth={1.75} /> },
+              { label: "Profile", onSelect: () => router.push("/club/profile"), icon: <UserRound size={16} strokeWidth={1.75} /> },
               { label: "Appearance", onSelect: () => router.push("/club/appearance"), icon: <SunMoon size={16} strokeWidth={1.75} /> },
               { label: "Settings", onSelect: () => router.push("/club/settings"), icon: <Settings size={16} strokeWidth={1.75} /> },
               { type: "divider" },

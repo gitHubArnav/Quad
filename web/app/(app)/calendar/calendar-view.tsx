@@ -96,26 +96,19 @@ export function CalendarView({
   const now = useNow();
   const todayKey = now ? dayKey(now) : null;
   const [isMobile, setIsMobile] = useState(false);
-  const [isTablet, setIsTablet] = useState(false);
   useEffect(() => {
     const m = window.matchMedia("(max-width: 639px)");
-    const t = window.matchMedia("(min-width: 640px) and (max-width: 1023px)");
-    const set = () => {
-      setIsMobile(m.matches);
-      setIsTablet(t.matches);
-    };
+    const set = () => setIsMobile(m.matches);
     const tm = setTimeout(set, 0);
     m.addEventListener("change", set);
-    t.addEventListener("change", set);
     return () => {
       clearTimeout(tm);
       m.removeEventListener("change", set);
-      t.removeEventListener("change", set);
     };
   }, []);
 
   const urlView = params.get("view") as View | null;
-  const view: View = urlView && ["month", "week", "agenda"].includes(urlView) ? urlView : isMobile ? "agenda" : isTablet ? "week" : "month";
+  const view: View = urlView && ["month", "week", "agenda"].includes(urlView) ? urlView : "month";
   const anchor = params.get("date") ?? todayKey ?? dayKey(new Date(0));
   const setParams = useCallback(
     (patch: Record<string, string | null>, push = false) => {
