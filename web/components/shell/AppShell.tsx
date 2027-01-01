@@ -309,6 +309,7 @@ function Sidebar({
         {user.isAdmin && (
           <>
             <li aria-hidden="true" className="my-3 h-px bg-rule" />
+            {navItem("/club", "Club workspace", ClipboardList, null, null)}
             {navItem("/admin", "Admin", Shield, null, null)}
           </>
         )}
@@ -332,6 +333,7 @@ function Sidebar({
             { label: "FAQs", onSelect: () => router.push("/faqs"), icon: <CircleHelp size={16} strokeWidth={1.75} /> },
             { label: "Appearance", onSelect: () => router.push("/appearance"), icon: <SunMoon size={16} strokeWidth={1.75} /> },
             { label: "Settings", onSelect: () => router.push("/settings"), icon: <Settings size={16} strokeWidth={1.75} /> },
+            ...(user.isAdmin ? [{ label: "Club workspace", onSelect: () => router.push("/club"), icon: <ClipboardList size={16} strokeWidth={1.75} /> }] : []),
             { type: "divider" },
             {
               label: "Sign out",
@@ -442,6 +444,7 @@ function TopBar({ scrolled, sync, onSearch, user }: { scrolled: boolean; sync: S
             { label: "FAQs", onSelect: () => router.push("/faqs"), icon: <CircleHelp size={16} strokeWidth={1.75} /> },
             { label: "Appearance", onSelect: () => router.push("/appearance"), icon: <SunMoon size={16} strokeWidth={1.75} /> },
             { label: "Settings", onSelect: () => router.push("/settings"), icon: <Settings size={16} strokeWidth={1.75} /> },
+            ...(user.isAdmin ? [{ label: "Club workspace", onSelect: () => router.push("/club"), icon: <ClipboardList size={16} strokeWidth={1.75} /> }] : []),
             ...(user.isAdmin ? [{ label: "Admin", onSelect: () => router.push("/admin") }] : []),
             { type: "divider" as const },
             {
