@@ -1,14 +1,15 @@
 // Interest, tag, major and category taxonomy (spec Appendix B and C, Part 10.4).
 
 export const QUAD_CATEGORIES = [
-  "Finance",
+  "Investing & Markets",
   "Consulting",
-  "Business",
-  "Entrepreneurship",
-  "Technology",
-  "Engineering",
-  "Science & Math",
+  "Venture Capital & Entrepreneurship",
+  "Industry-Specific",
+  "General Business & Econ",
+  "Social Impact & Financial Literacy",
 ] as const;
+
+export const AFFINITY_TAGS = ["women", "cultural", "religious", "lgbtq", "international", "first_gen"] as const;
 
 export type InterestKey =
   | "finance" | "consulting" | "technology" | "product" | "data" | "pre_med" | "pre_law"
@@ -115,8 +116,22 @@ export const TAG_LABELS: Record<string, string> = {
   research: "Research", health: "Health", pre_law: "Pre-Law", policy: "Policy", service: "Service",
   women: "Women", cultural: "Cultural", international: "International", faith: "Faith", sports: "Sports",
   media: "Media", design: "Design", music: "Music", technology: "Technology", engineering: "Engineering",
-  science: "Science & Math",
+  science: "Science & Math", lgbtq: "LGBTQ+", first_gen: "First-generation",
 };
+
+/** Primary and additional Explore categories derived from club names and onboarding tags. */
+export function exploreCategories(name: string, organizationCategories: string[], categoryTags: string[]): string[] {
+  const hints = [...organizationCategories, ...categoryTags, name].join(" ").toLowerCase();
+  const categories = new Set<string>();
+  if (/consult/.test(hints)) categories.add("Consulting");
+  if (/finance|invest|quant|trading|asset|equity|hedge|capital/.test(hints)) categories.add("Investing & Markets");
+  if (/venture|\bvc\b|entrepreneur|startup/.test(hints)) categories.add("Venture Capital & Entrepreneurship");
+  if (/sports|entertainment|media|film|healthcare|medical|biotech/.test(hints)) categories.add("Industry-Specific");
+  if (/business|econom|accounting|marketing/.test(hints)) categories.add("General Business & Econ");
+  if (/social impact|community service|financial literacy|microfinance|service|nonprofit|sustainab/.test(hints)) categories.add("Social Impact & Financial Literacy");
+  if (!categories.size) categories.add("General Business & Econ");
+  return QUAD_CATEGORIES.filter((category) => categories.has(category));
+}
 
 /** Category → its own tag key (the seed adds this tag to every club). */
 export const CATEGORY_TAG: Record<string, string> = {
@@ -160,6 +175,8 @@ export const TAG_RULES: TagRule[] = [
     sole: /service/i,
   },
   { tag: "women", name: /women|girls|\bWIE\b|\bSWE\b/ },
+  { tag: "lgbtq", name: /lgbtq|queer|pride/i },
+  { tag: "first_gen", name: /first.?gen/i },
   { tag: "cultural", name: /black|latin|korean/i, sole: /african american|asian|latino|latina|cultural/i },
   { tag: "international", name: /international|global/i },
   { tag: "faith", sole: /^religious/i },

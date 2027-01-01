@@ -22,6 +22,7 @@ export type ClubSummary = {
   slug: string;
   name: string;
   category: string;
+  categories?: string[];
   tags: string[];
   majors: string[];
   memberType: MemberType;

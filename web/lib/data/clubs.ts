@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
-import { deriveTags } from "@/lib/taxonomy";
+import { deriveTags, exploreCategories } from "@/lib/taxonomy";
 import { uniqueSlug } from "@/lib/slug";
 import { isApplicationClubName } from "@/lib/application-clubs";
 import { clubDescription } from "@/lib/club-descriptions";
@@ -14,7 +14,7 @@ type Row = Record<string, any>;
 // the UCLA organization import (id/name/organization_categories/category_tags),
 // so use those columns for the directory until the full schema is migrated.
 const LEGACY_DIRECTORY_FIELDS = "id, name, slug, organization_categories, category_tags, membership_type";
-const DIRECTORY_WITH_BRANDING = `${LEGACY_DIRECTORY_FIELDS}, logo_url, brand_colors`;
+const DIRECTORY_WITH_BRANDING = `${LEGACY_DIRECTORY_FIELDS}, logo_url, brand_colors, explore_categories`;
 const QUAD_TEAM_DEADLINE = "2027-01-02T07:59:59.000Z";
 const STEM_CATEGORIES = new Set(["Technology", "Engineering", "Science & Math"]);
 
@@ -24,15 +24,22 @@ function withQuadTeamDeadline<T extends CycleSummary>(clubId: string, cycles: T[
 }
 
 function legacyCategory(name: string, organizationCategories: string[], categoryTags: string[]): string {
-  const hints = [...categoryTags, ...organizationCategories, name].join(" ").toLowerCase();
-  if (hints.includes("consult")) return "Consulting";
-  if (hints.includes("finance")) return "Finance";
-  if (hints.includes("entrepreneur")) return "Entrepreneurship";
-  if (hints.includes("engineering")) return "Engineering";
-  if (hints.includes("technology") || hints.includes("computer") || hints.includes("software")) return "Technology";
-  if (hints.includes("science") || hints.includes("math") || hints.includes("stem")) return "Science & Math";
-  if (hints.includes("business")) return "Business";
-  return "Business";
+  if (/180 degrees consulting|bruin microfinance/i.test(name)) return "Consulting";
+  if (/ascend/i.test(name)) return "General Business & Econ";
+  const hints = [...organizationCategories, ...categoryTags, name].join(" ").toLowerCase();
+  const mapped = exploreCategories(name, organizationCategories, categoryTags);
+  const priority = /consult/.test(hints)
+    ? "Consulting"
+    : /venture|\bvc\b|entrepreneur|startup/.test(hints)
+      ? "Venture Capital & Entrepreneurship"
+      : /sports|entertainment|media|film|healthcare|medical|biotech/.test(hints)
+        ? "Industry-Specific"
+        : /social impact|community service|financial literacy|microfinance|service|nonprofit|sustainab/.test(hints)
+          ? "Social Impact & Financial Literacy"
+          : /finance|invest|quant|trading|asset|equity|hedge|capital/.test(hints)
+            ? "Investing & Markets"
+            : "General Business & Econ";
+  return mapped.includes(priority) ? priority : mapped[0];
 }
 
 export function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
@@ -41,7 +48,12 @@ export function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
     const name = String(r.name ?? "");
     const organizationCategories = (r.organization_categories ?? []) as string[];
     const categoryTags = (r.category_tags ?? []) as string[];
-    const category = legacyCategory(name, organizationCategories, categoryTags);
+    const mappedCategories = Array.isArray(r.explore_categories) && r.explore_categories.length
+      ? r.explore_categories as string[]
+      : exploreCategories(name, organizationCategories, categoryTags);
+    const category = mappedCategories.includes(legacyCategory(name, organizationCategories, categoryTags))
+      ? legacyCategory(name, organizationCategories, categoryTags)
+      : mappedCategories[0];
     const rawMemberType = String(r.membership_type ?? "").toLowerCase();
     const memberType = rawMemberType.includes("graduate") && rawMemberType.includes("undergraduate")
       ? "both"
@@ -49,7 +61,7 @@ export function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
     const slug = String(r.slug ?? "").trim() || uniqueSlug(name, names);
     names.add(slug);
     return {
-      id: String(r.id), slug, name, category,
+      id: String(r.id), slug, name, category, categories: mappedCategories,
       tags: [...new Set([...deriveTags({ name, category, sole1: categoryTags[0], sole2: categoryTags[1] }), ...categoryTags])],
       majors: [], memberType,
       commitmentMin: null, commitmentMax: null,

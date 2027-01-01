@@ -50,7 +50,7 @@ export function applyFilters(
   ignore?: "cat",
 ): ClubSummary[] {
   const out = clubs.filter((c) => {
-    if (ignore !== "cat" && f.cat && c.category !== f.cat) return false;
+    if (ignore !== "cat" && f.cat && !(c.categories ?? [c.category]).includes(f.cat)) return false;
     if (f.major && !clubMatchesMajor(c, f.major)) return false;
     if (f.interests.length && !f.interests.some((i) => c.tags.includes(i))) return false;
     if (f.mem.length && !f.mem.includes(c.memberType)) return false;

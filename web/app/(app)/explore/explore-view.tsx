@@ -25,7 +25,7 @@ import {
   serializeFilters,
   type ExploreFilters,
 } from "@/lib/explore";
-import { QUAD_CATEGORIES, TAG_LABELS } from "@/lib/taxonomy";
+import { AFFINITY_TAGS, QUAD_CATEGORIES, TAG_LABELS } from "@/lib/taxonomy";
 import type { ClubSummary } from "@/lib/types";
 
 const PAGE = 30;
@@ -116,16 +116,20 @@ export function ExploreView({
   const forCounts = useMemo(() => applyFilters(clubs, filters, ctx, "cat"), [clubs, filters, ctx]);
   const catCounts = useMemo(() => {
     const m = new Map<string, number>();
-    for (const c of forCounts) m.set(c.category, (m.get(c.category) ?? 0) + 1);
+    for (const c of forCounts) for (const category of c.categories ?? [c.category]) m.set(category, (m.get(category) ?? 0) + 1);
     return m;
   }, [forCounts]);
   const categories = useMemo(() => {
-    const present = new Set(clubs.map((c) => c.category));
+    const present = new Set(clubs.flatMap((c) => c.categories ?? [c.category]));
     return [...QUAD_CATEGORIES.filter((c) => present.has(c)), ...[...present].filter((c) => !(QUAD_CATEGORIES as readonly string[]).includes(c)).sort()];
   }, [clubs]);
   const interestOptions = useMemo(() => {
     const tags = new Set(clubs.flatMap((c) => c.tags));
-    return [...tags].filter((t) => TAG_LABELS[t]).sort((a, b) => TAG_LABELS[a].localeCompare(TAG_LABELS[b]));
+    return [...tags].filter((t) => TAG_LABELS[t]).sort((a, b) => {
+      const aAffinity = (AFFINITY_TAGS as readonly string[]).includes(a);
+      const bAffinity = (AFFINITY_TAGS as readonly string[]).includes(b);
+      return Number(aAffinity) - Number(bAffinity) || TAG_LABELS[a].localeCompare(TAG_LABELS[b]);
+    });
   }, [clubs]);
 
   const nActive = activeFilterCount(filters);
@@ -417,7 +421,16 @@ function FiltersPanel({
         </FilterSection>
         {interestOptions.length > 0 && (
           <FilterSection label="Interests">
-            {interestOptions.map((t) => (
+            {interestOptions.filter((t) => !(AFFINITY_TAGS as readonly string[]).includes(t)).map((t) => (
+              <Chip key={t} selected={filters.interests.includes(t)} onClick={() => onChange({ interests: toggle(filters.interests, t) })}>
+                {TAG_LABELS[t]}
+              </Chip>
+            ))}
+          </FilterSection>
+        )}
+        {interestOptions.some((t) => (AFFINITY_TAGS as readonly string[]).includes(t)) && (
+          <FilterSection label="Affinity / Identity">
+            {interestOptions.filter((t) => (AFFINITY_TAGS as readonly string[]).includes(t)).map((t) => (
               <Chip key={t} selected={filters.interests.includes(t)} onClick={() => onChange({ interests: toggle(filters.interests, t) })}>
                 {TAG_LABELS[t]}
               </Chip>
