@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { useNow } from "@/components/ui/useNow";
@@ -18,6 +18,19 @@ const CATEGORY_COLORS: Record<string, [string, string]> = {
   Engineering: ["#E6ECE8", "#3D5C4E"],
   "Science & Math": ["#EDE9E6", "#5B4B43"],
 };
+
+const ONBOARDING_BRAND_COLORS: Record<string, string[]> = {
+  "180 Degrees Consulting": ["#7AAE36", "#FFFFFF", "#231F20"],
+  "Ascend at UCLA": ["#FF5E00", "#00BF63", "#FFFFFF"],
+  "Bruin Microfinance": ["#2AA967", "#FFFFFF"],
+};
+
+/** Brand color from the onboarding form, with a fallback to the submitted logo palette. */
+export function clubBrandStyle(club: { name: string; brandColors?: string[] }): CSSProperties {
+  const colors = club.brandColors?.length ? club.brandColors : ONBOARDING_BRAND_COLORS[club.name] ?? [];
+  const primary = colors.find((color) => /^#[0-9a-f]{6}$/i.test(color)) ?? "#6B7280";
+  return { "--club-brand-color": primary } as CSSProperties;
+}
 
 const STOP = new Set(["at", "ucla", "of", "the", "and", "@", "for", "in", "group", "&"]);
 

@@ -1116,3 +1116,24 @@ body:has(.landing-wrap) > div > header nav a.public-sign-in.public-applicant-sig
 @media (min-width: 1280px) {
   body:has([data-quad-page]:not([data-quad-page="club-workspace"])) [data-legal-footer] { margin-left: 248px; }
 }
+
+.club-brand-row {
+  background-color: color-mix(in srgb, var(--club-brand-color, #6b7280) 4%, var(--surface));
+}
+.club-brand-row::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--club-brand-color, #6b7280);
+  content: "";
+}
+.club-brand-row:hover {
+  background-color: color-mix(in srgb, var(--club-brand-color, #6b7280) 8%, var(--surface-hover));
+}
+.club-brand-card {
+  border-top: 3px solid var(--club-brand-color, #6b7280);
+  background-color: color-mix(in srgb, var(--club-brand-color, #6b7280) 4%, var(--surface));
+}
+.club-brand-card:hover {
+  background-color: color-mix(in srgb, var(--club-brand-color, #6b7280) 8%, var(--surface));
+}

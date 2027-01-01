@@ -9,7 +9,7 @@ import { CountdownChip, StatusPill } from "@/components/ui/Status";
 import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { useNow } from "@/components/ui/useNow";
 import type { ClubSummary, Reminder, TrackerEntry } from "@/lib/types";
-import { ClubAvatar } from "./ClubBits";
+import { ClubAvatar, clubBrandStyle } from "./ClubBits";
 
 /** The next thing to do for an entry (coffee chat / interview time or deadline). */
 export function nextAction(entry: TrackerEntry, club: ClubSummary, now: Date | null) {
@@ -52,11 +52,12 @@ export const TrackerCard = forwardRef<HTMLDivElement, Props>(function TrackerCar
       ref={ref}
       data-club-id={club.id}
       className={cn(
-        "group relative rounded-md border border-rule bg-surface p-3 transition-[box-shadow,transform] duration-[var(--dur-base)]",
+        "club-brand-card group relative rounded-md border border-rule bg-surface p-3 transition-[box-shadow,transform] duration-[var(--dur-base)]",
         dragging && "scale-[1.02] shadow-pop",
         className,
       )}
       {...rest}
+      style={{ ...clubBrandStyle(club), ...rest.style }}
     >
       <div className="flex items-center gap-2">
         <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={24} />

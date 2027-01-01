@@ -8,7 +8,7 @@ import { Menu, type MenuItem } from "@/components/ui/Menu";
 import { nextDeadline } from "@/lib/recruitment";
 import { useNow } from "@/components/ui/useNow";
 import type { ClubSummary } from "@/lib/types";
-import { ClubAvatar, RecruitmentStatusBadge, WhyLine } from "./ClubBits";
+import { ClubAvatar, clubBrandStyle, RecruitmentStatusBadge, WhyLine } from "./ClubBits";
 import { TrackButton } from "./ClubActions";
 
 export function clubHref(slug: string, from?: string) {
@@ -42,7 +42,7 @@ export function ClubRow({
 }) {
   if (compact) {
     return (
-      <div className="group relative flex h-[52px] items-center gap-3 px-4 hover:bg-surface-hover">
+      <div className="club-brand-row group relative flex h-[52px] items-center gap-3 px-4 hover:bg-surface-hover" style={clubBrandStyle(club)}>
         <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={24} />
         <Link href={clubHref(club.slug, from)} className="min-w-0 flex-1 truncate text-[14px] font-bold text-ink after:absolute after:inset-0">
           {club.name}
@@ -56,7 +56,7 @@ export function ClubRow({
     ? "md:grid md:grid-cols-[16px_32px_minmax(0,1fr)_164px_80px_136px] md:items-center md:gap-4"
     : CLUB_ROW_GRID;
   return (
-    <div data-club-id={club.id} className={cn("group relative min-w-0 px-4 py-3 hover:bg-surface-hover md:h-16 md:py-0", rowGrid)}>
+    <div data-club-id={club.id} className={cn("club-brand-row group relative min-w-0 px-4 py-3 hover:bg-surface-hover md:h-16 md:py-0", rowGrid)} style={clubBrandStyle(club)}>
       <div className="flex items-start gap-3 md:contents">
         {leading}
         <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={32} />
@@ -107,7 +107,7 @@ function RowMenu({ items, name }: { items: MenuItem[]; name: string }) {
 /** Grid card (Explore grid, welcome screen, Dashboard "Recommended"). Fixed 196px. */
 export function ClubCard({ club, reasons, from }: { club: ClubSummary; reasons?: string[]; tier?: number; from?: string; animateMeter?: boolean }) {
   return (
-    <div className="group relative flex h-[196px] flex-col rounded-md border border-rule bg-surface p-4 transition-[border-color,transform] duration-[var(--dur-fast)] hover:-translate-y-px hover:border-ink-3">
+    <div className="club-brand-card group relative flex h-[196px] flex-col rounded-md border border-rule bg-surface p-4 transition-[border-color,transform] duration-[var(--dur-fast)] hover:-translate-y-px hover:border-ink-3" style={clubBrandStyle(club)}>
       <div className="flex items-start gap-3">
         <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={40} />
         <Link href={clubHref(club.slug, from)} className="line-clamp-2 min-w-0 flex-1 text-[15px] font-bold leading-[22px] text-ink after:absolute after:inset-0 after:rounded-md">

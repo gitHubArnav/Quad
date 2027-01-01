@@ -30,6 +30,7 @@ export type ClubSummary = {
   meetingDays: number[];
   shortDescription: string | null;
   logoUrl: string | null;
+  brandColors?: string[];
   saveCount: number;
   /** Derived per request from cycles (see lib/recruitment.ts). */
   cycles: CycleSummary[];
