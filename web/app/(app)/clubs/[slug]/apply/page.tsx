@@ -1,8 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getClubIndex } from "@/lib/data/clubs";
+import { getClubCycles, getClubIndex } from "@/lib/data/clubs";
 import { getViewer } from "@/lib/data/user";
+import { getRecruitmentStatus } from "@/lib/recruitment";
 import { ApplicationForm } from "./application-form";
 
 export default async function ClubApplyPage({ params }: PageProps<"/clubs/[slug]/apply">) {
@@ -10,6 +11,10 @@ export default async function ClubApplyPage({ params }: PageProps<"/clubs/[slug]
   const index = await getClubIndex();
   const club = index.ok ? index.clubs.find((item) => item.slug === slug) : null;
   if (!club) notFound();
+  const recruitment = getRecruitmentStatus(await getClubCycles(club.id));
+  if (recruitment.kind !== "open_now") {
+    return <div className="mx-auto max-w-2xl py-12"><p className="eyebrow">{club.name}</p><h1 className="h1 mt-2">Applications not open</h1><p className="mt-3 text-ink-3">{recruitment.kind === "opens_soon" ? recruitment.label : "This club is not currently accepting applications on Quad."}</p><Link href={`/clubs/${slug}`} className="mt-5 inline-flex font-semibold text-ink">Back to club</Link></div>;
+  }
   const viewer = await getViewer();
   if (!viewer) redirect(`/login?next=${encodeURIComponent(`/clubs/${slug}/apply`)}`);
   const supabase = await createClient();

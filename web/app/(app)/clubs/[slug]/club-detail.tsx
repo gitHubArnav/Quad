@@ -91,6 +91,7 @@ export function ClubDetail({
   const cycle = cycles.find((c) => c.id === cycleId) ?? (relevant ? cycles.find((c) => c.id === relevant.id) : null) ?? null;
   const status = now ? getRecruitmentStatus(cycles, now) : null;
   const usesQuadPortal = usesQuadApplicantPortal(club.name);
+  const applicationsOpen = status?.kind === "open_now";
   const applyUrl = usesQuadPortal ? cycle?.applyUrl ?? club.applyUrl : club.websiteUrl ?? cycle?.applyUrl ?? club.applyUrl;
   const externalApplyAction = !usesQuadPortal && applyUrl ? (
     <a href={applyUrl} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md")}>
@@ -173,19 +174,6 @@ export function ClubDetail({
   );
 
   const primaryAction = (() => {
-    if (usesQuadPortal && status?.kind === "open_now" && applyUrl) {
-      return (
-        <a
-          href={applyUrl}
-          target="_blank"
-          rel="noreferrer"
-          className={buttonClass("primary", "md")}
-        >
-          Apply
-          <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" />
-        </a>
-      );
-    }
     if (tracked) {
       return (
         <Menu
@@ -368,7 +356,13 @@ export function ClubDetail({
               <div className="flex flex-wrap items-center gap-2">
                 {primaryAction}
                 {externalApplyAction}
-                {signedIn && usesQuadPortal && <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("secondary", "md")}>Apply on Quad</Link>}
+                {usesQuadPortal && (applicationsOpen ? (
+                  <Link href={`/clubs/${club.slug}/apply`} className={buttonClass("primary", "md")}>Apply on Quad</Link>
+                ) : status && (
+                  <span className="rounded-sm border border-rule bg-surface px-3 py-2 text-[14px] font-medium text-ink-3">
+                    Applications not open
+                  </span>
+                ))}
               </div>
               <RecruitmentStatusBadge cycles={cycles} />
             </div>

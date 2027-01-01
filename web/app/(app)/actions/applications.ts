@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { fail, ok, requireUser } from "@/lib/actions";
 import { answerToPlainText, countWords, sanitizeAnswerHtml } from "@/lib/application-progress";
 import { isEmailConfigured } from "@/lib/env";
+import { getClubCycles } from "@/lib/data/clubs";
+import { getRecruitmentStatus } from "@/lib/recruitment";
 import type { ActionResult } from "@/lib/types";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
@@ -28,6 +30,8 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
 
   const { data: club } = await supabase.from("clubs").select("id").eq("id", clubId).maybeSingle();
   if (!club) return fail("This club is not available for applications yet.");
+  const recruitment = getRecruitmentStatus(await getClubCycles(clubId));
+  if (recruitment.kind !== "open_now") return fail("Applications are not currently open for this club.");
 
   const { data: prompts, error: promptsError } = await supabase
     .from("club_application_prompts")

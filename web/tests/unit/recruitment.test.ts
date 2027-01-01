@@ -7,6 +7,10 @@ const cyc = (o: Partial<CycleSummary>): CycleSummary => ({ id: Math.random().toS
 
 describe("getRecruitmentStatus", () => {
   it("not listed without cycles", () => expect(getRecruitmentStatus([], now).kind).toBe("not_listed"));
+  it("does not open applications without an opening date", () =>
+    expect(getRecruitmentStatus([cyc({ deadlineAt: "2027-02-01T00:00:00Z" })], now).kind).toBe("not_listed"));
+  it("does not open applications without a deadline", () =>
+    expect(getRecruitmentStatus([cyc({ opensAt: "2027-01-01T00:00:00Z" })], now).kind).toBe("not_listed"));
   it("open now between opens and deadline", () => {
     const s = getRecruitmentStatus([cyc({ opensAt: "2027-01-01T00:00:00Z", deadlineAt: "2027-01-16T07:59:00Z" })], now);
     expect(s.kind).toBe("open_now");

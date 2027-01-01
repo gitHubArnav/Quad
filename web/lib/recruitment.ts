@@ -93,16 +93,8 @@ export function getRecruitmentStatus(
       sortDate: futureOpening.opensAt,
     };
   }
-  // spec-extension: Part 10.2 does not cover a cycle with a future deadline but no opening
-  // date. The admin entered a deadline without saying applications are closed, so it reads
-  // as accepting applications until the deadline.
-  if (relevant && relevant.deadlineAt && t(relevant.deadlineAt)! > nowMs && !relevant.opensAt) {
-    return {
-      kind: "open_now",
-      label: `Open now · closes ${formatShortDate(relevant.deadlineAt)}`,
-      cycle: relevant,
-      sortDate: relevant.deadlineAt,
-    };
+  if (relevant && (!relevant.opensAt || !relevant.deadlineAt)) {
+    return { kind: "not_listed", label: "Recruitment not listed", cycle: relevant, sortDate: null };
   }
   return { kind: "closed", label: `Closed for ${termOf(now)}`, cycle: relevant, sortDate: null };
 }
