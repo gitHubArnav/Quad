@@ -51,7 +51,12 @@ export async function saveInterviewSlot(form: FormData): Promise<ActionResult> {
       if (!app) return fail("Choose a submitted application.");
     }
     const { data: slot, error } = await portal.supabase.from("club_interview_slots").insert({ club_id: clubId, kind, starts_at: new Date(starts).toISOString(), ends_at: new Date(ends).toISOString(), location: text(form, "location", 300), public_notes: text(form, "publicNotes", 2000), bookable: mode === "slot" }).select("id").single();
-    if (error || !slot) return fail("Couldn’t create the time slot.");
+    if (error || !slot) {
+      if (error && ["PGRST205", "42P01", "PGRST204"].includes(String(error.code))) {
+        return fail("Scheduling setup is incomplete. Ask your Quad administrator to apply the recruitment scheduling update.");
+      }
+      return fail("Couldn’t create the time slot. Please try again.");
+    }
     const staffing = await portal.supabase.from("club_interview_staffing").insert({ slot_id: slot.id, officer_ids: officerIds, notes: text(form, "privateNotes", 2000) });
     if (staffing.error) { await portal.supabase.from("club_interview_slots").delete().eq("id", slot.id); return fail("Couldn’t save interview staffing."); }
     if (mode === "assign") {
