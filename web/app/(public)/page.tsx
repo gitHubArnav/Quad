@@ -6,6 +6,7 @@ import { LegacyHashRedirect } from "./legacy-hash-redirect";
 import { LivePreview } from "./live-preview";
 import { PublicEventRow } from "./public-event-row";
 import { LandingTour } from "./landing-tour";
+import { ClubInterestForm } from "./club-interest-form";
 
 async function SessionRedirect() {
   const viewer = await getViewer();
@@ -64,7 +65,11 @@ export default function LandingPage() {
             </article>)}
           </div>
         </section>
-        <section className="landing-club-section" aria-labelledby="for-clubs"><div className="landing-story-copy"><p className="landing-kicker">For clubs and organizations</p><h2 id="for-clubs">If you are a club.</h2><p>Manage your club applications and access your applicant workspace on Quad.</p></div><a href="/club-login" className="landing-pill landing-pill-secondary">Club sign in <span aria-hidden="true">→</span></a></section>
+        <section className="landing-club-section" aria-labelledby="for-clubs"><div className="landing-story-copy"><p className="landing-kicker">For clubs and organizations</p><h2 id="for-clubs">Bring your club to Quad.</h2><p>List your recruitment and events, or use the Application Portal to review applicants with your team.</p></div><a href="#join-quad" className="landing-pill landing-pill-secondary">Request to join <span aria-hidden="true">→</span></a><a href="/club-login" className="landing-pill landing-pill-secondary">Club sign in <span aria-hidden="true">→</span></a></section>
+        <section id="join-quad" aria-labelledby="join-quad-heading" className="mx-auto w-full max-w-6xl scroll-mt-8 px-6 py-10 md:px-10">
+          <div className="mb-5 max-w-2xl"><p className="landing-kicker">Get started</p><h2 id="join-quad-heading" className="mt-2 text-3xl font-bold tracking-tight text-ink">Tell us about your club.</h2><p className="mt-2 text-[15px] leading-6 text-ink-3">Share a few details and the Quad team will follow up by email about joining.</p></div>
+          <ClubInterestForm />
+        </section>
         <Suspense fallback={null}><ComingUp /></Suspense>
         <section className="landing-close" aria-labelledby="landing-close-title"><p className="landing-kicker">Your next step starts here</p><h2 id="landing-close-title">Stop juggling spreadsheets.<br/>Start applying.</h2><div className="landing-actions"><a className="landing-pill landing-pill-primary" href="/login">Sign in</a><a className="landing-pill landing-pill-inverse" href="/explore">Browse clubs</a></div></section>
       </div>
