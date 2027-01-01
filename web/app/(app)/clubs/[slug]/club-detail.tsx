@@ -158,7 +158,7 @@ export function ClubDetail({
   };
 
   const prompts = cycle?.prompts ?? [];
-  const requirements = cycle?.requirements ?? [];
+  const requirements = (cycle?.requirements ?? []).filter((requirement) => requirement.toLowerCase() !== "resume");
   const hasApplication = prompts.length > 0 || requirements.length > 0;
   const completeness = Math.round(
     ([club.shortDescription, club.about, club.meetingDays.length, club.websiteUrl, cycles.length, events.length].filter(Boolean).length / 6) * 100,
