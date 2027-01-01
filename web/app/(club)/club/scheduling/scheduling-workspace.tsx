@@ -17,7 +17,7 @@ const field = "h-10 w-full rounded-sm border border-rule-strong bg-surface px-3 
 function Staffing({ officers, selected = [] }: { officers: Person[]; selected?: string[] }) {
   return <details className="rounded-md border border-rule bg-surface-sunken/40 p-4">
     <summary className="cursor-pointer text-[15px] font-bold text-ink"><UsersRound size={16} className="mr-2 inline" />Club officers {selected.length ? `(${selected.length} assigned)` : ""}</summary>
-    <div className="mt-3 grid gap-2">{officers.length ? officers.map((officer) => <label key={officer.id} className="flex items-center gap-3 rounded-sm border border-rule bg-surface px-3 py-2 text-[14px] font-medium"><input type="checkbox" name="officerId" value={officer.id} defaultChecked={selected.includes(officer.id)} />{officer.name}</label>) : <p className="text-[14px] text-ink-3">No club officers available here. Add an interviewer by name below.</p>}</div>
+    <div className="mt-3 grid gap-2">{officers.length ? officers.map((officer) => <label key={officer.id} className="flex items-center gap-3 rounded-sm border border-rule bg-surface px-3 py-2 text-[14px] font-medium"><input type="checkbox" name="officerId" value={officer.id} defaultChecked={selected.includes(officer.id)} />{officer.name}</label>) : <p className="text-[14px] text-ink-3">No club officers available. Add an interviewer by name below.</p>}</div>
   </details>;
 }
 
@@ -38,6 +38,7 @@ function InterviewNotes({ initial = "", suggested = [] }: { initial?: string; su
     <div><h3 className="flex items-center gap-2 text-[16px] font-bold text-ink"><UsersRound size={18} aria-hidden="true" />Interview team</h3>
       <p className="mt-1 text-[13px] leading-5 text-ink-3">Add interviewers by name or reuse a name from another slot.</p></div>
     <div className="grid gap-2">
+      {names.length === 0 && <p className="rounded-sm border border-rule bg-surface px-3 py-2 text-[13px] text-ink-3">No interviewers added by name yet. Add a name below.</p>}
       <label htmlFor={inputId} className="text-[14px] font-bold text-ink">Interviewer name</label>
       <div className="flex gap-2"><input id={inputId} value={draft} maxLength={100} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(draft); } }} className={field + " min-w-0 flex-1"} placeholder="Enter full name" />
         <button type="button" className="inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-blue-700 px-3 text-[14px] font-semibold text-white disabled:opacity-50" disabled={!draft.trim()} onClick={() => add(draft)}><Plus size={15} />Add</button></div>
