@@ -34,7 +34,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`h-full antialiased ${geist.variable} ${geistMono.variable} ${dmSans.variable} ${ibmPlexSans.variable}`} data-theme="system" data-font="quad" data-font-size="standard">
+    <html lang="en" className={`h-full antialiased ${geist.variable} ${geistMono.variable} ${dmSans.variable} ${ibmPlexSans.variable}`} data-theme="system" data-font="ibm-plex" data-font-size="standard">
       <body className="min-h-full bg-paper font-ui text-ink">
         <Script id="quad-appearance-bootstrap" strategy="beforeInteractive">{`(function(){
   var key = "quad-appearance=";
@@ -42,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   var parts = [];
   try { parts = cookie ? decodeURIComponent(cookie.slice(key.length)).split("|") : []; } catch (e) {}
   var theme = ["system", "light", "dark"].indexOf(parts[0]) >= 0 ? parts[0] : "system";
-  var font = ["quad", "geist", "dm-sans", "ibm-plex", "geist-mono"].indexOf(parts[1]) >= 0 ? parts[1] : "quad";
+  var font = ["quad", "geist", "dm-sans", "ibm-plex", "geist-mono"].indexOf(parts[1]) >= 0 ? parts[1] : "ibm-plex";
   var size = ["small", "standard", "large"].indexOf(parts[2]) >= 0 ? parts[2] : "standard";
   var root = document.documentElement;
   var authCookies = document.cookie.split(";").map(function(part){ return part.trim(); });

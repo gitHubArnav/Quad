@@ -9,7 +9,7 @@ export type Appearance = {
 };
 
 export const APPEARANCE_COOKIE = "quad-appearance";
-export const DEFAULT_APPEARANCE: Appearance = { theme: "system", font: "quad", size: "standard" };
+export const DEFAULT_APPEARANCE: Appearance = { theme: "system", font: "ibm-plex", size: "standard" };
 
 const themes: AppearanceTheme[] = ["system", "light", "dark"];
 const fonts: AppearanceFont[] = ["quad", "geist", "dm-sans", "ibm-plex", "geist-mono"];

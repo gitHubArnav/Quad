@@ -79,13 +79,14 @@
 
   --hover-tint: rgba(19, 27, 44, 0.05);
   --scrim: rgba(19, 27, 44, 0.24);
-  --ui-font: Helvetica, Arial, sans-serif;
+  --ui-font: var(--font-ibm-plex-sans), Arial, sans-serif;
   --mono-font: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-scale: 1;
   color-scheme: light dark;
 }
 
 :root[data-theme="light"] { color-scheme: light; }
+:root[data-font="quad"] { --ui-font: Helvetica, Arial, sans-serif; }
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="dark"] .quad-mark-light { display: none; }
 :root[data-theme="dark"] .quad-mark-dark { display: block; }
