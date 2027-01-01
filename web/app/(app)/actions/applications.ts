@@ -1,5 +1,6 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { refresh } from "next/cache";
 import { revalidatePath } from "next/cache";
 import { fail, ok, requireUser } from "@/lib/actions";
@@ -10,6 +11,11 @@ import { getRecruitmentStatus } from "@/lib/recruitment";
 import type { ActionResult } from "@/lib/types";
 
 const MAX_RESUME_BYTES = 10 * 1024 * 1024;
+
+async function isPlatformAdmin(supabase: SupabaseClient, userId: string) {
+  const { data } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
+  return data?.role === "admin";
+}
 
 function applicationWriteError(error: { code?: string; message: string } | null) {
   if (error?.code === "23514" && error.message.includes("club_applications_status_check")) {
@@ -245,7 +251,7 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
   if (!clubId || plainPrompt.length < 8 || plainPrompt.length > 500) return fail("Write a question between 8 and 500 characters.");
   if (maxWords !== null && (!Number.isInteger(maxWords) || maxWords < 1 || maxWords > 2000)) return fail("Word limit must be between 1 and 2,000.");
   const { data: assignment } = await session.supabase.from("club_admins").select("club_id").eq("club_id", clubId).eq("user_id", session.user.id).maybeSingle();
-  if (!assignment) return fail("You are not assigned to manage this club.");
+  if (!assignment && !(await isPlatformAdmin(session.supabase, session.user.id))) return fail("You are not assigned to manage this club.");
   if (trackId) {
     const { data: track } = await session.supabase.from("club_recruitment_tracks").select("id").eq("id", trackId).eq("club_id", clubId).maybeSingle();
     if (!track) return fail("Choose a track belonging to this club.");
@@ -279,7 +285,7 @@ export async function setClubApplicationDecision(_previousState: ActionResult<{ 
     .maybeSingle();
   if (!application) return fail("This submitted application could not be found.");
   const { data: assignment } = await session.supabase.from("club_admins").select("club_id").eq("club_id", application.club_id).eq("user_id", session.user.id).maybeSingle();
-  if (!assignment) return fail("You are not assigned to review this club's applications.");
+  if (!assignment && !(await isPlatformAdmin(session.supabase, session.user.id))) return fail("You are not assigned to review this club's applications.");
 
   const { data: updated, error } = await session.supabase
     .from("club_applications")
@@ -373,7 +379,7 @@ export async function updateClubApplicationStages(_previousState: ActionResult<S
   const clubIds = [...new Set(applications.map((app) => String(app.club_id)))];
   const { data: assignments } = await session.supabase.from("club_admins").select("club_id").eq("user_id", session.user.id).in("club_id", clubIds);
   const assigned = new Set((assignments ?? []).map((row) => String(row.club_id)));
-  if (clubIds.some((id) => !assigned.has(id))) return fail("You are not assigned to review every selected club.");
+  if (clubIds.some((id) => !assigned.has(id)) && !(await isPlatformAdmin(session.supabase, session.user.id))) return fail("You are not assigned to review every selected club.");
   const newById = new Map(changes.map((change) => [change.id, change.reviewStatus]));
   const previous: StageChange[] = applications.map((app) => ({ id: String(app.id), reviewStatus: APPLICATION_STAGES.includes(String(app.review_status ?? "applied") as StageChange["reviewStatus"]) ? String(app.review_status ?? "applied") as StageChange["reviewStatus"] : "applied" }));
   const changed = previous.filter((item) => newById.get(item.id) !== item.reviewStatus);
@@ -463,7 +469,7 @@ export async function saveClubApplicationReview(formData: FormData): Promise<Act
   const { data: application } = await session.supabase.from("club_applications").select("id, club_id, status").eq("id", applicationId).maybeSingle();
   if (!application || application.status !== "submitted") return fail("This submitted application could not be found.");
   const { data: assignment } = await session.supabase.from("club_admins").select("club_id").eq("club_id", application.club_id).eq("user_id", session.user.id).maybeSingle();
-  if (!assignment) return fail("You are not assigned to review this club's applications.");
+  if (!assignment && !(await isPlatformAdmin(session.supabase, session.user.id))) return fail("You are not assigned to review this club's applications.");
   const reviewedAt = reviewed ? new Date().toISOString() : null;
   const { error } = await session.supabase.from("club_application_reviews").upsert({
     application_id: applicationId,

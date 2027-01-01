@@ -1,8 +1,43 @@
 "use server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { emailSchema, firstError, otpSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
+
+async function hasOfficerInvite(email: string) {
+  const admin = createAdminClient();
+  if (!admin) return false;
+  const { data, error } = await admin.from("club_officer_invites").select("club_id").eq("email", email.toLowerCase()).limit(1);
+  return !error && Boolean(data?.length);
+}
+
+async function isPlatformAdminEmail(email: string) {
+  const admin = createAdminClient();
+  if (!admin) return false;
+  const { data, error } = await admin.from("profiles").select("id").eq("email", email.toLowerCase()).eq("role", "admin").maybeSingle();
+  return !error && Boolean(data);
+}
+
+async function acceptOfficerInvites(userId: string, email: string) {
+  const admin = createAdminClient();
+  if (!admin) return false;
+  const { data: invites, error } = await admin.from("club_officer_invites").select("club_id").eq("email", email.toLowerCase());
+  if (error) return false;
+  if (!invites?.length) return true;
+  let complete = true;
+  for (const invite of invites) {
+    const { error: assignmentError } = await admin.from("club_admins").upsert({ club_id: invite.club_id, user_id: userId }, { onConflict: "club_id,user_id", ignoreDuplicates: true });
+    if (assignmentError) {
+      console.error("Club officer invite could not be accepted", assignmentError.code);
+      complete = false;
+      continue;
+    }
+    const { error: deleteError } = await admin.from("club_officer_invites").delete().eq("club_id", invite.club_id).eq("email", email.toLowerCase());
+    if (deleteError) complete = false;
+  }
+  return complete;
+}
 
 /** Validate the email on the server before calling Supabase. */
 export async function sendCode(email: string, isClub = false, isRegistration = false, displayName = ""): Promise<ActionResult> {
@@ -13,16 +48,20 @@ export async function sendCode(email: string, isClub = false, isRegistration = f
   const supabase = await createClient();
   if (!supabase) return { ok: false, error: "Sign-in isn't configured on this server." };
 
+  const [invited, platformAdmin] = isClub
+    ? await Promise.all([hasOfficerInvite(parsed.data), isPlatformAdminEmail(parsed.data)])
+    : [false, false];
+
   if (isClub) {
     const { data: isRegistered, error: checkError } = await supabase.rpc(
       "is_club_registered",
       { check_email: parsed.data }
     );
-    if (checkError) {
+    if (checkError && !invited && !platformAdmin) {
       console.error("Club registration check failed", checkError);
       return { ok: false, error: "Something went wrong. Please try again." };
     }
-    if (!isRegistered) {
+    if (!isRegistered && !invited && !platformAdmin) {
       return { ok: false, error: "Club not registered with Quad" };
     }
   }
@@ -30,7 +69,7 @@ export async function sendCode(email: string, isClub = false, isRegistration = f
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data,
     options: {
-      shouldCreateUser: isRegistration,
+      shouldCreateUser: isRegistration || invited,
       ...(isRegistration ? { data: { display_name: safeDisplayName } } : {}),
       emailRedirectTo: `${env.siteUrl}/auth/confirm`,
     },
@@ -58,12 +97,16 @@ export async function verifyCode(email: string, token: string, isClub = false, d
   const supabase = await createClient();
   if (!supabase) return { ok: false, error: "Sign-in isn't configured on this server." };
 
+  const [invited, platformAdmin] = isClub
+    ? await Promise.all([hasOfficerInvite(parsed.data.email), isPlatformAdminEmail(parsed.data.email)])
+    : [false, false];
+
   if (isClub) {
     const { data: isRegistered, error: checkError } = await supabase.rpc(
       "is_club_registered",
       { check_email: parsed.data.email }
     );
-    if (checkError || !isRegistered) {
+    if ((checkError || !isRegistered) && !invited && !platformAdmin) {
       return { ok: false, error: "Club not registered with Quad" };
     }
   }
@@ -72,6 +115,9 @@ export async function verifyCode(email: string, token: string, isClub = false, d
   if (error || !data.user) {
     if (error?.status === 429) return { ok: false, error: "Too many attempts. Wait a minute and try again." };
     return { ok: false, error: "That code didn't work. Check it or resend." };
+  }
+  if (isClub && invited && !(await acceptOfficerInvites(data.user.id, parsed.data.email))) {
+    return { ok: false, error: "You signed in, but your club access could not be activated yet. Ask the officer who invited you to try again." };
   }
   const cleanName = displayName?.trim().slice(0, 60);
   if (cleanName) {

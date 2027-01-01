@@ -42,7 +42,7 @@ export default function FaqsPage() {
         <FaqItem question="Which clubs are on Quad?">Quad is new, and Winter 2027 is our first recruitment cycle. We’re launching with the clubs that have partnered with us this quarter, and more are joining every week. We expect many more clubs on Quad by Spring quarter, once they see it in action. If a club you’re interested in isn’t here yet, let us know at {mailLink()} and we’ll reach out to them.</FaqItem>
         <FaqItem question="Can I apply to clubs through Quad?">Yes, for clubs using the Quad Application Portal. You fill in your details once, each club’s essay prompts sit in their own tab, and you submit directly on Quad. For other clubs, Quad shows their timeline and links to their own application.</FaqItem>
         <FaqItem question="Does Quad guarantee I’ll get into a club?">No. Each club makes its own decisions. Quad just makes it easier to find clubs and apply.</FaqItem>
-        <FaqItem question="Who can see my application?">Only the clubs you submit it to. Clubs never see drafts you haven’t submitted, and the Quad team cannot view your application or resume.</FaqItem>
+        <FaqItem question="Who can see my application?">The club you submit it to and authorized Quad administrators. Clubs never see drafts you haven’t submitted.</FaqItem>
         <FaqItem question="Can I delete my account?">Yes, anytime, in Settings. You can also download your data there.</FaqItem>
         <FaqItem question="Are the dates and deadlines always accurate?">We work with clubs to keep them up to date, but details can change. Always double-check important deadlines with the club.</FaqItem>
       </FaqSection>

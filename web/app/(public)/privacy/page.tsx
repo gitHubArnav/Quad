@@ -48,7 +48,7 @@ export default function PrivacyPage() {
         <LegalList>
           <li><strong>You:</strong> You can see and export your data from Settings.</li>
           <li><strong>Clubs you apply to:</strong> They see your submitted answers, your resume and your name, email, year and majors. They never see drafts you haven&apos;t submitted. Clubs can download applications, including a resume link valid for 7 days. Copies a club downloads are held by that club, and we cannot delete them.</li>
-          <li><strong>The Quad team:</strong> can access basic account details (such as your email) to run and support the service, but cannot view your applications or resumes.</li>
+          <li><strong>The Quad team:</strong> can access account details and submitted applications or resumes when needed to operate, support, or secure Quad.</li>
           <li><strong>Anyone with your profile photo link:</strong> Can view the photo, because photos are stored publicly.</li>
           <li><strong>Anyone you give your calendar feed link:</strong> Can see the events in your Quad calendar. You can reset the link in Settings.</li>
           <li><strong>Others, if the law requires:</strong> For example, in response to a valid legal request.</li>
@@ -105,7 +105,7 @@ export default function PrivacyPage() {
       </LegalSection>
       <LegalSection title="10. Security">
         <p>We use access rules so you can only reach your own data and clubs only reach applications submitted to them.</p>
-        <p>We keep resumes in private storage, and the Quad team cannot view submitted applications or resumes.</p>
+        <p>We keep resumes in private storage. Access is limited by account permissions: assigned officers can access applications for their club, and Quad administrators can access applications to operate and support the service.</p>
         <p>No system is completely secure, and we cannot guarantee that your information will never be accessed without permission.</p>
         <p>If we learn of a breach affecting your information, we will tell you as the law requires.</p>
       </LegalSection>
