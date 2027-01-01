@@ -14,6 +14,7 @@ type Row = Record<string, any>;
 // the UCLA organization import (id/name/organization_categories/category_tags),
 // so use those columns for the directory until the full schema is migrated.
 const LEGACY_DIRECTORY_FIELDS = "id, name, slug, organization_categories, category_tags, membership_type";
+const DIRECTORY_WITH_LOGOS = `${LEGACY_DIRECTORY_FIELDS}, logo_url`;
 const QUAD_TEAM_DEADLINE = "2027-01-02T07:59:59.000Z";
 
 function withQuadTeamDeadline<T extends CycleSummary>(clubId: string, cycles: T[], extend: (cycle: CycleSummary) => T): T[] {
@@ -33,7 +34,7 @@ function legacyCategory(name: string, organizationCategories: string[], category
   return "Business";
 }
 
-function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
+export function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
   const names = new Set<string>();
   return rows.map((r) => {
     const name = String(r.name ?? "");
@@ -51,7 +52,7 @@ function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
       tags: [...new Set([...deriveTags({ name, category, sole1: categoryTags[0], sole2: categoryTags[1] }), ...categoryTags])],
       majors: [], memberType,
       commitmentMin: null, commitmentMax: null,
-      meetingDays: [], shortDescription: clubDescription(name), logoUrl: null, saveCount: 0,
+      meetingDays: [], shortDescription: clubDescription(name), logoUrl: r.logo_url || (name === "Ascend at UCLA" ? "/clubs/ascend-at-ucla.png" : name === "180 Degrees Consulting" ? "/clubs/180-degrees-consulting.png" : null), saveCount: 0,
       cycles: [], nextEventAt: null,
     };
   });
@@ -89,7 +90,7 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const supabase = createPublicClient();
   if (!supabase) return { ok: false, reason: "not_configured" };
   const [clubsRes, cyclesRes, countsRes, eventsRes] = await Promise.all([
-    supabase.from("clubs").select(LEGACY_DIRECTORY_FIELDS).order("name"),
+    supabase.from("clubs").select(DIRECTORY_WITH_LOGOS).order("name"),
     supabase.from("recruitment_cycles").select("id, club_id, term, year, opens_at, deadline_at, decisions_at"),
     supabase.from("club_save_counts").select("club_id, count"),
     supabase.from("club_events").select("club_id, starts_at").gte("starts_at", new Date(Date.now() - 86_400_000).toISOString()).order("starts_at"),
@@ -100,12 +101,15 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
     // Retry with only stable directory fields so optional metadata never takes
     // Explore, the tracker, or the applicant portal offline.
     console.warn("getClubIndex: retrying minimal club fields", clubsRes.error.message);
-    const fallback = await supabase.from("clubs").select("id, name").order("name");
+    const fallback = await supabase.from("clubs").select(LEGACY_DIRECTORY_FIELDS).order("name");
     if (fallback.error) {
-      console.error("getClubIndex", fallback.error.message);
-      return { ok: false, reason: "error" };
-    }
-    directoryRows = fallback.data as Row[] | null;
+      const minimal = await supabase.from("clubs").select("id, name").order("name");
+      if (minimal.error) {
+        console.error("getClubIndex", minimal.error.message);
+        return { ok: false, reason: "error" };
+      }
+      directoryRows = minimal.data as Row[] | null;
+    } else directoryRows = fallback.data as Row[] | null;
   }
   const cyclesByClub = new Map<string, CycleSummary[]>();
   for (const c of cyclesRes.data ?? []) {

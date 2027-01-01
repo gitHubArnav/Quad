@@ -7,7 +7,8 @@ import { PageContainer, PageHeader } from "@/components/quad/PageHeader";
 import { ApplicationProgress } from "@/components/applications/ApplicationProgress";
 import { countRequiredAnswers } from "@/lib/application-progress";
 import { createClient } from "@/lib/supabase/server";
-import { getClubIndex } from "@/lib/data/clubs";
+import { getClubIndex, mapLegacyDirectory } from "@/lib/data/clubs";
+import { ClubAvatar } from "@/components/quad/ClubBits";
 import { RemoveDraftApplicationForm } from "./remove-draft-application-form";
 import { WithdrawApplicationForm } from "./withdraw-application-form";
 import { getStudentClubPosts } from "@/lib/data/clubs";
@@ -64,6 +65,19 @@ export default async function ApplicantPortalPage() {
   }
   const clubs = directory.ok ? directory.clubs : [];
   const clubsById = new Map(clubs.map((club) => [club.id, club]));
+  const trackedClubIds = [...new Set((trackedForPosts.data ?? []).map((row) => String(row.club_id)))];
+  const missingClubIds = [...new Set([...trackedClubIds, ...applications.map((a) => String(a.club_id))])].filter((id) => !clubsById.has(id));
+  if (missingClubIds.length) {
+    const missingClubs = await supabase.from("clubs")
+      .select("id, name, slug, organization_categories, category_tags, membership_type, logo_url")
+      .in("id", missingClubIds);
+    let rows: Parameters<typeof mapLegacyDirectory>[0] = missingClubs.data ?? [];
+    if (missingClubs.error) {
+      const fallback = await supabase.from("clubs").select("id, name, slug, organization_categories, category_tags, membership_type").in("id", missingClubIds);
+      rows = fallback.data ?? [];
+    }
+    for (const club of mapLegacyDirectory(rows)) clubsById.set(club.id, club);
+  }
   const appByClub = new Map<string, ApplicationRow>();
   for (const application of applications) {
     if (!appByClub.has(application.club_id)) appByClub.set(application.club_id, application);
@@ -86,6 +100,30 @@ export default async function ApplicantPortalPage() {
       <ClubUpdates posts={studentPosts} hasConnections={hasPostConnections} />
 
       <section id="tracked-clubs" className="mt-10 scroll-mt-20">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div><p className="eyebrow">YOUR WORKSPACE</p><h2 className="h2 mt-1">Tracked clubs</h2></div>
+          <Link href="/tracker" className="text-[14px] font-medium text-blue-700 hover:underline">Open tracker</Link>
+        </div>
+        {trackedClubIds.length ? (
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {trackedClubIds.map((id) => {
+              const club = clubsById.get(id);
+              if (!club) return null;
+              return (
+                <article key={id} className="flex min-w-0 items-center gap-3 rounded-md border border-rule bg-surface p-4">
+                  <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={48} />
+                  <div className="min-w-0 flex-1"><p className="eyebrow">{club.category}</p><h3 className="truncate text-[17px] font-semibold text-ink">{club.name}</h3></div>
+                  <Link href={`/clubs/${club.slug}`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">View club</Link>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="mt-4 rounded-md border border-rule bg-surface p-5 text-[14px] text-ink-3">No tracked clubs yet. <Link href="/explore" className="font-medium text-blue-700 hover:underline">Explore clubs</Link></p>
+        )}
+      </section>
+
+      <section id="in-progress" className="mt-10 scroll-mt-20">
         <h2 className="h2">In progress</h2>
         {inProgressClubIds.size ? (
           <div className="mt-4 grid gap-3 md:grid-cols-2">
