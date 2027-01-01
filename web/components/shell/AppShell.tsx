@@ -2,6 +2,7 @@
 import {
   AlertCircle,
   CalendarDays,
+  CircleHelp,
   Newspaper,
   FileText,
   ClipboardList,
@@ -328,6 +329,7 @@ function Sidebar({
           align="start"
           items={[
             { label: "Profile", onSelect: () => router.push("/profile"), icon: <UserRound size={16} strokeWidth={1.75} /> },
+            { label: "FAQs", onSelect: () => router.push("/faqs"), icon: <CircleHelp size={16} strokeWidth={1.75} /> },
             { label: "Appearance", onSelect: () => router.push("/appearance"), icon: <SunMoon size={16} strokeWidth={1.75} /> },
             { label: "Settings", onSelect: () => router.push("/settings"), icon: <Settings size={16} strokeWidth={1.75} /> },
             { type: "divider" },
@@ -368,6 +370,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/posts": "Posts",
   "/documents": "Documents",
   "/profile": "Profile",
+  "/faqs": "FAQs",
   "/appearance": "Appearance",
   "/settings": "Settings",
   "/admin": "Admin",
@@ -436,6 +439,7 @@ function TopBar({ scrolled, sync, onSearch, user }: { scrolled: boolean; sync: S
           label="Account"
           items={[
             { label: "Profile", onSelect: () => router.push("/profile"), icon: <UserRound size={16} strokeWidth={1.75} /> },
+            { label: "FAQs", onSelect: () => router.push("/faqs"), icon: <CircleHelp size={16} strokeWidth={1.75} /> },
             { label: "Appearance", onSelect: () => router.push("/appearance"), icon: <SunMoon size={16} strokeWidth={1.75} /> },
             { label: "Settings", onSelect: () => router.push("/settings"), icon: <Settings size={16} strokeWidth={1.75} /> },
             ...(user.isAdmin ? [{ label: "Admin", onSelect: () => router.push("/admin") }] : []),
