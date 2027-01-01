@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Club } from "@/lib/types";
 import { isApplicationClubName } from "@/lib/application-clubs";
 import { mapClub, mapCycle, mapEvent, mapPost } from "./clubs";
@@ -8,12 +9,13 @@ import { mapClub, mapCycle, mapEvent, mapPost } from "./clubs";
 export async function adminClubsOverview() {
   const supabase = await createClient();
   if (!supabase) return null;
+  const admin = createAdminClient();
   const [clubs, cycles, events, suggestions, users] = await Promise.all([
     supabase.from("clubs").select("*").order("name"),
     supabase.from("recruitment_cycles").select("id, club_id, term, year, opens_at, deadline_at, decisions_at"),
     supabase.from("club_events").select("id, club_id"),
     supabase.from("club_suggestions").select("id, status"),
-    supabase.from("profiles").select("id", { count: "exact", head: true }),
+    admin ? admin.from("profiles").select("id", { count: "exact", head: true }) : Promise.resolve({ count: null }),
   ]);
   const list = (clubs.data ?? []).filter((r) => isApplicationClubName(r.name)).map(mapClub);
   const cyclesBy = new Map<string, typeof cycles.data>();
@@ -55,15 +57,23 @@ export async function adminSuggestions(status: string) {
   if (!supabase) return [];
   const { data } = await supabase
     .from("club_suggestions")
-    .select("*, clubs(name, id), profiles(email)")
+    .select("*, clubs(name, id)")
     .eq("status", status)
     .order("created_at", { ascending: false });
-  return data ?? [];
+  const admin = createAdminClient();
+  const userIds = [...new Set((data ?? []).map((row) => row.user_id).filter(Boolean))];
+  const { data: profiles } = admin && userIds.length ? await admin.from("profiles").select("id, email").in("id", userIds) : { data: [] };
+  const emailById = new Map((profiles ?? []).map((row) => [String(row.id), row.email]));
+  return (data ?? []).map((row) => ({ ...row, profiles: { email: emailById.get(String(row.user_id)) ?? null } }));
 }
 
 export async function adminFeedback() {
   const supabase = await createClient();
   if (!supabase) return [];
-  const { data } = await supabase.from("feedback").select("*, profiles(email)").order("created_at", { ascending: false }).limit(500);
-  return data ?? [];
+  const { data } = await supabase.from("feedback").select("*").order("created_at", { ascending: false }).limit(500);
+  const admin = createAdminClient();
+  const userIds = [...new Set((data ?? []).map((row) => row.user_id).filter(Boolean))];
+  const { data: profiles } = admin && userIds.length ? await admin.from("profiles").select("id, email").in("id", userIds) : { data: [] };
+  const emailById = new Map((profiles ?? []).map((row) => [String(row.id), row.email]));
+  return (data ?? []).map((row) => ({ ...row, profiles: { email: emailById.get(String(row.user_id)) ?? null } }));
 }

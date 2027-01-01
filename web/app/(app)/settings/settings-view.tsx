@@ -315,7 +315,7 @@ export function SettingsView({
           </>
         }
       >
-        <p className="text-[15px] leading-[23px] text-ink-2">This deletes your profile, saved and tracked clubs, notes, reminders and events. It can&apos;t be undone.</p>
+        <p className="text-[15px] leading-[23px] text-ink-2">This deletes your profile, saved and tracked clubs, notes, reminders, events, applications, answers, resumes and profile photo. Copies a club has already downloaded are not affected. It can&apos;t be undone.</p>
         <Field label='Type "delete" to confirm' className="mt-4">
           {({ id }) => <Input id={id} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />}
         </Field>

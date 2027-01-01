@@ -134,6 +134,47 @@ export async function deleteAccount(confirmation: string): Promise<ActionResult>
       // Token already invalid; the connection row is deleted below anyway.
     }
   }
+  const [{ data: applications, error: applicationsError }, { data: documents, error: documentsError }, { data: profile, error: profileError }] = await Promise.all([
+    admin.from("club_applications").select("id").eq("user_id", userId),
+    admin.from("student_resume_documents").select("storage_path").eq("user_id", userId),
+    admin.from("profiles").select("avatar_url").eq("id", userId).maybeSingle(),
+  ]);
+  if (applicationsError || documentsError || profileError) return fail("Your account data could not be prepared for deletion. Nothing was deleted; please try again.");
+  const applicationIds = (applications ?? []).map((row) => String(row.id));
+  const { data: files, error: filesError } = applicationIds.length
+    ? await admin.from("club_application_files").select("storage_path").in("application_id", applicationIds)
+    : { data: [], error: null };
+  if (filesError) return fail("Your application files could not be prepared for deletion. Nothing was deleted; please try again.");
+
+  const applicationPaths = [...new Set([
+    ...(files ?? []).map((row) => String(row.storage_path)),
+    ...applicationIds.flatMap((id) => [`${userId}/${id}/resume.pdf`, `${userId}/${id}/resume.docx`]),
+  ].filter(Boolean))];
+  const documentPaths = [...new Set((documents ?? []).map((row) => String(row.storage_path)).filter(Boolean))];
+  if (applicationPaths.length) {
+    const { error } = await admin.storage.from("application-resumes").remove(applicationPaths);
+    if (error) return fail("Application resume cleanup was incomplete. Your account is still active; please retry or contact Quad support.");
+  }
+  if (documentPaths.length) {
+    const { error } = await admin.storage.from("student-documents").remove(documentPaths);
+    if (error) return fail("Saved resume cleanup was incomplete. Your account is still active; please retry or contact Quad support.");
+  }
+  const avatarPaths = ["jpg", "png", "webp"].map((extension) => `${userId}/avatar.${extension}`);
+  const { error: avatarError } = await admin.storage.from("profile-avatars").remove(avatarPaths);
+  if (avatarError) return fail("Profile photo cleanup was incomplete. Your account is still active; please retry or contact Quad support.");
+  if (applicationIds.length) {
+    const idList = applicationIds.join(",");
+    const { error: matchupError } = await admin.from("club_application_elo_matchups").delete().or(`left_application_id.in.(${idList}),right_application_id.in.(${idList})`);
+    if (matchupError) return fail("Application review cleanup was incomplete. Your account is still active; please retry or contact Quad support.");
+    for (const table of ["club_interview_bookings", "club_application_reviews", "club_application_answers", "club_application_files", "club_application_elo_ratings"] as const) {
+      const { error } = await admin.from(table).delete().in("application_id", applicationIds);
+      if (error) return fail("Application cleanup was incomplete. Your account is still active; please retry or contact Quad support.");
+    }
+    const { error } = await admin.from("club_applications").delete().eq("user_id", userId);
+    if (error) return fail("Your applications could not be deleted. Please try again or contact Quad support.");
+  }
+  const { error: documentsDeleteError } = await admin.from("student_resume_documents").delete().eq("user_id", userId);
+  if (documentsDeleteError) return fail("Saved resume cleanup was incomplete. Your account is still active; please retry or contact Quad support.");
   const { error: delProfileError } = await admin.from("profiles").delete().eq("id", userId);
   if (delProfileError) return fail(delProfileError.message);
   const { error: delUserError } = await admin.auth.admin.deleteUser(userId);

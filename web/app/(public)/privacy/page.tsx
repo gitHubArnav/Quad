@@ -48,7 +48,7 @@ export default function PrivacyPage() {
         <LegalList>
           <li><strong>You:</strong> You can see and export your data from Settings.</li>
           <li><strong>Clubs you apply to:</strong> They see your submitted answers, your resume and your name, email, year and majors. They never see drafts you haven&apos;t submitted. Clubs can download applications, including a resume link valid for 7 days. Copies a club downloads are held by that club, and we cannot delete them.</li>
-          <li><strong>Quad administrators:</strong> The Quad team can access accounts and applications to run and support the service.</li>
+          <li><strong>The Quad team:</strong> can access basic account details (such as your email) to run and support the service, but cannot view your applications or resumes.</li>
           <li><strong>Anyone with your profile photo link:</strong> Can view the photo, because photos are stored publicly.</li>
           <li><strong>Anyone you give your calendar feed link:</strong> Can see the events in your Quad calendar. You can reset the link in Settings.</li>
           <li><strong>Others, if the law requires:</strong> For example, in response to a valid legal request.</li>
@@ -63,13 +63,13 @@ export default function PrivacyPage() {
             <tr><td className="border-b border-rule px-3 py-2">Database and file storage provider</td><td className="border-b border-rule px-3 py-2">Database, file storage, sign-in</td><td className="border-b border-rule px-3 py-2">Everything stored in your account</td></tr>
             <tr><td className="border-b border-rule px-3 py-2">Hosting provider</td><td className="border-b border-rule px-3 py-2">Hosting and scheduled jobs</td><td className="border-b border-rule px-3 py-2">Requests to the site, including IP addresses in server logs</td></tr>
             <tr><td className="px-3 py-2">Resend</td><td className="px-3 py-2">Sends sign-in code emails, and reminder emails if you turn them on</td><td className="px-3 py-2">Your email address, sign-in codes and reminder text</td></tr>
+            <tr><td className="px-3 py-2">Google</td><td className="px-3 py-2">Creates and syncs the Quad calendar in your Google account, if you connect it</td><td className="px-3 py-2">Your Google account email and the Quad events and reminders you choose to sync</td></tr>
           </tbody>
         </LegalTable>
       </LegalSection>
       <LegalSection title="6. Google Calendar">
-        <p>Quad does not currently connect to your Google Calendar or your Google account.</p>
-        <p>Quad uses its own Gmail account only to send sign-in emails.</p>
-        <p>If we add Google Calendar sync, we will update this section before it goes live and ask for your permission when you choose to connect.</p>
+        <p>If you choose to connect Google Calendar in Settings, Quad creates a separate calendar in your Google account and syncs Quad events and reminders to that calendar. Quad does not read or change your other Google calendars.</p>
+        <p>Quad stores the Google authorization needed to keep that calendar in sync. You can disconnect at any time in Settings. Disconnecting revokes Quad&apos;s access and removes its sync data; you can also choose whether to delete the Quad calendar from Google.</p>
       </LegalSection>
       <LegalSection title="7. Cookies and browser storage">
         <p>Quad uses a small number of first-party cookies and browser storage.</p>
@@ -88,16 +88,14 @@ export default function PrivacyPage() {
         <p>If analytics or other tracking is ever added, this section and its date must be updated first.</p>
       </LegalSection>
       <LegalSection title="8. How long we keep it">
-        <p>We keep your account data until you delete your account.</p>
-        <p>[RETENTION: inactive accounts, submitted applications after a cycle ends, and the club-view log.]</p>
+        <p>We keep your account data while your account is active. We do not currently set a separate automatic deletion date for inactive accounts or submitted applications.</p>
         <p>Server logs kept by our hosting provider follow that provider&apos;s retention.</p>
-        <p>When you delete your account, we delete your profile, saved and tracked clubs, notes, reminders and events.</p>
-        <p>[CONFIRM: whether applications, essay answers, resumes and profile photos are also deleted.]</p>
+        <p>When account deletion completes, we delete your profile, saved and tracked clubs, notes, reminders, events, applications, essay answers, resumes and profile photo.</p>
         <p>Copies already downloaded by clubs are not affected.</p>
       </LegalSection>
       <LegalSection title="9. Your choices and rights">
         <LegalList>
-          <li><strong>See and download your data:</strong> Settings → export.</li>
+          <li><strong>See and download your data:</strong> View your applications in Applicant Portal and export your profile, saved clubs, tracker details, reminders and personal events from Settings.</li>
           <li><strong>Change it:</strong> Edit your profile and settings at any time.</li>
           <li><strong>Delete it:</strong> Settings → Delete account, or email <a className="underline underline-offset-4" href="mailto:quad.ucla@gmail.com">quad.ucla@gmail.com</a>.</li>
           <li><strong>Emails:</strong> Reminder emails are off unless you turn them on, and every reminder email has an unsubscribe link. Sign-in codes are sent only when you request one.</li>
@@ -107,13 +105,12 @@ export default function PrivacyPage() {
       </LegalSection>
       <LegalSection title="10. Security">
         <p>We use access rules so you can only reach your own data and clubs only reach applications submitted to them.</p>
-        <p>We keep resumes in private storage and limit who on the Quad team can access accounts.</p>
+        <p>We keep resumes in private storage, and the Quad team cannot view submitted applications or resumes.</p>
         <p>No system is completely secure, and we cannot guarantee that your information will never be accessed without permission.</p>
         <p>If we learn of a breach affecting your information, we will tell you as the law requires.</p>
       </LegalSection>
       <LegalSection title="11. Where your data is stored">
         <p>Quad&apos;s service providers may process or store data in different locations.</p>
-        <p>If you use Quad from outside the United States, your information will be processed in the United States [CONFIRM].</p>
       </LegalSection>
       <LegalSection title="12. Children">
         <p>Quad is for university students and is not meant for children under 13.</p>
@@ -122,7 +119,7 @@ export default function PrivacyPage() {
       </LegalSection>
       <LegalSection title="13. Changes">
         <p>When this policy changes, we will update the &ldquo;Last updated&rdquo; date.</p>
-        <p>For material changes, we will tell you by email or in the app before they take effect.</p>
+        <p>For material changes, we will tell you by email or on the website before they take effect.</p>
       </LegalSection>
       <LegalSection title="14. Contact">
         <p>Quad Support</p>
