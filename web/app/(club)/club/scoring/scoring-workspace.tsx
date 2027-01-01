@@ -16,12 +16,13 @@ function pairKey(a: string, b: string) { return [a, b].sort().join("|"); }
 function nextPair(applicants: ScoringApplicant[], seen: [string, string][]): Pair | null {
   if (applicants.length < 2) return null;
   const played = new Set(seen.map(([a, b]) => pairKey(a, b)));
-  const pairs: { left: ScoringApplicant; right: ScoringApplicant; repeated: number; workload: number; gap: number }[] = [];
+  const pairs: { left: ScoringApplicant; right: ScoringApplicant; workload: number; gap: number }[] = [];
   for (let i = 0; i < applicants.length; i++) for (let j = i + 1; j < applicants.length; j++) {
     const left = applicants[i]; const right = applicants[j];
-    pairs.push({ left, right, repeated: played.has(pairKey(left.id, right.id)) ? 1 : 0, workload: left.comparisons + right.comparisons, gap: Math.abs(left.rating - right.rating) });
+    if (played.has(pairKey(left.id, right.id))) continue;
+    pairs.push({ left, right, workload: left.comparisons + right.comparisons, gap: Math.abs(left.rating - right.rating) });
   }
-  pairs.sort((a, b) => a.repeated - b.repeated || a.workload - b.workload || a.gap - b.gap || a.left.name.localeCompare(b.left.name) || a.right.name.localeCompare(b.right.name));
+  pairs.sort((a, b) => a.workload - b.workload || a.gap - b.gap || a.left.name.localeCompare(b.left.name) || a.right.name.localeCompare(b.right.name));
   return pairs[0] ?? null;
 }
 
@@ -33,8 +34,13 @@ export function ScoringWorkspace({ clubs, selectedClubId, applicants, seenPairs,
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [localPairs, setLocalPairs] = useState<Record<string, [string, string][]>>({});
   const selectedClub = clubs.find((club) => club.id === selectedClubId);
-  const pair = useMemo(() => nextPair(applicants, seenPairs), [applicants, seenPairs]);
+  const reviewedPairs = useMemo(() => [...seenPairs, ...(localPairs[selectedClubId] ?? [])], [seenPairs, localPairs, selectedClubId]);
+  const pair = useMemo(() => nextPair(applicants, reviewedPairs), [applicants, reviewedPairs]);
+  const applicantSet = new Set(applicants.map((a) => a.id));
+  const completedPairs = new Set(reviewedPairs.filter(([a, b]) => a !== b && applicantSet.has(a) && applicantSet.has(b)).map(([a, b]) => pairKey(a, b))).size;
+  const totalPossiblePairs = applicants.length * (applicants.length - 1) / 2;
   const ranked = useMemo(() => [...applicants].sort((a, b) => b.rating - a.rating || b.comparisons - a.comparisons || a.name.localeCompare(b.name)), [applicants]);
   const totalMatchups = Math.floor(applicants.reduce((sum, applicant) => sum + applicant.comparisons, 0) / 2);
   const lessReviewed = applicants.filter((applicant) => applicant.comparisons < 12).length;
@@ -46,6 +52,7 @@ export function ScoringWorkspace({ clubs, selectedClubId, applicants, seenPairs,
     const result = await recordEloMatchup({ clubId: selectedClubId, leftApplicationId: pair.left.id, rightApplicationId: pair.right.id, outcome });
     setBusy(false);
     if (!result.ok) { toast({ message: result.error, tone: "error" }); return; }
+    setLocalPairs((current) => ({ ...current, [selectedClubId]: [...(current[selectedClubId] ?? []), [pair.left.id, pair.right.id]] }));
     toast({ message: `Comparison saved · K-factor ${result.data.kFactor}`, tone: "success" });
     router.refresh();
   }
@@ -62,7 +69,7 @@ export function ScoringWorkspace({ clubs, selectedClubId, applicants, seenPairs,
     {setupError && <div role="status" className="mt-5 rounded-md border border-amber-300 bg-amber-50 p-4 text-[14px] leading-6 text-amber-950"><strong>Scoring setup is still needed.</strong> Apply the included scoring update before recording comparisons. Applicant list and existing review tools are still available on the Applications page.</div>}
     <div className="mt-7 grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,0.9fr)]">
       <section className="rounded-md border border-rule bg-surface p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="eyebrow">PAIRWISE ELO · {totalMatchups} TEAM COMPARISONS</p><h2 className="h2 mt-1">Which application is stronger?</h2></div><span className="rounded-full bg-surface-sunken px-3 py-1 text-[12px] font-medium text-ink-3">1200 start · K 32 for first 12 comparisons, then 16</span></div>
-        {setupError ? <p className="mt-5 rounded-sm bg-surface-sunken p-4 text-[14px] text-ink-3">Pairwise comparisons will be ready after the scoring setup is applied.</p> : applicants.length < 2 ? <p className="mt-5 rounded-sm bg-surface-sunken p-4 text-[14px] text-ink-3">At least two active submitted applications are needed to start comparing.</p> : pair && <><div className="mt-5 grid gap-3 md:grid-cols-2"><ApplicantSide applicant={pair.left} side="A" /><ApplicantSide applicant={pair.right} side="B" /></div><p className="mt-4 text-center text-[12px] text-ink-3">Choose the application that best fits your club’s criteria. A tie keeps both ratings balanced. The next pair updates after your choice.</p><div className="mt-4 flex flex-wrap justify-center gap-2"><Button variant="primary" disabled={busy} loading={busy} icon={<Check size={15} aria-hidden="true" />} onClick={() => void vote("left")}>{pair.left.name} is stronger</Button><Button variant="secondary" disabled={busy} icon={<Minus size={15} aria-hidden="true" />} onClick={() => void vote("tie")}>Tie</Button><Button variant="primary" disabled={busy} icon={<Check size={15} aria-hidden="true" />} onClick={() => void vote("right")}>{pair.right.name} is stronger</Button></div></>}
+        {setupError ? <p className="mt-5 rounded-sm bg-surface-sunken p-4 text-[14px] text-ink-3">Pairwise comparisons will be ready after the scoring setup is applied.</p> : applicants.length < 2 ? <p className="mt-5 rounded-sm bg-surface-sunken p-4 text-[14px] text-ink-3">At least two active submitted applications are needed to start comparing.</p> : !pair ? <p role="status" className="mt-5 rounded-sm bg-surface-sunken p-4 text-[14px] text-ink-3">You’ve reviewed every available pair. New pairs will appear when more applications arrive.</p> : <><p className="meta mt-3 text-ink-3">Your pairs reviewed: {completedPairs} / {totalPossiblePairs}</p><div className="mt-5 grid gap-3 md:grid-cols-2"><ApplicantSide applicant={pair.left} side="A" /><ApplicantSide applicant={pair.right} side="B" /></div><p className="mt-4 text-center text-[12px] text-ink-3">Choose the application that best fits your club’s criteria. A tie keeps both ratings balanced. The next pair updates after your choice.</p><div className="mt-4 flex flex-wrap justify-center gap-2"><Button variant="primary" disabled={busy} loading={busy} icon={<Check size={15} aria-hidden="true" />} onClick={() => void vote("left")}>{pair.left.name} is stronger</Button><Button variant="secondary" disabled={busy} icon={<Minus size={15} aria-hidden="true" />} onClick={() => void vote("tie")}>Tie</Button><Button variant="primary" disabled={busy} icon={<Check size={15} aria-hidden="true" />} onClick={() => void vote("right")}>{pair.right.name} is stronger</Button></div></>}
       </section>
       <section className="overflow-hidden rounded-md border border-rule bg-surface"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule p-4 sm:p-5"><div><p className="eyebrow">CURRENT ORDER</p><h2 className="h2 mt-1">Elo rankings</h2></div><Button size="sm" variant="secondary" icon={<ArrowDownToLine size={15} aria-hidden="true" />} disabled={!ranked.length} onClick={downloadSheet}>Download score sheet</Button></div>{ranked.length ? <div className="max-h-[650px] overflow-auto"><table className="w-full min-w-[560px] text-left text-[13px]"><thead className="sticky top-0 bg-surface-sunken text-[11px] uppercase tracking-wide text-ink-3"><tr><th className="px-3 py-2.5">Rank</th><th className="px-3 py-2.5">Applicant</th><th className="px-3 py-2.5 text-right">Elo</th><th className="px-3 py-2.5 text-right">Rubric</th><th className="px-3 py-2.5 text-right">Pairs</th></tr></thead><tbody>{ranked.map((applicant, index) => <tr key={applicant.id} className="border-t border-rule"><td className="px-3 py-3 font-semibold text-ink-3">{index + 1}</td><td className="px-3 py-3"><span className="block font-semibold text-ink">{applicant.name}</span><span className="meta block text-ink-3">{applicant.email}</span></td><td className="px-3 py-3 text-right font-bold tabular-nums text-ink">{applicant.rating}</td><td className="px-3 py-3 text-right tabular-nums text-ink-3">{applicant.rubricAverage === null ? "—" : `${applicant.rubricAverage} / 5`}<span className="block text-[11px]">{applicant.rubricCount} review{applicant.rubricCount === 1 ? "" : "s"}</span></td><td className="px-3 py-3 text-right tabular-nums text-ink-3">{applicant.comparisons}</td></tr>)}</tbody></table></div> : <p className="p-5 text-[14px] text-ink-3">No submitted applications to rank yet.</p>}<p className="border-t border-rule px-4 py-3 text-[12px] leading-5 text-ink-3">Elo reflects head-to-head choices. Rubric averages remain visible beside it so officers can consider both signals.</p></section>
     </div>
