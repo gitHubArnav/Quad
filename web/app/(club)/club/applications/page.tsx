@@ -34,18 +34,19 @@ export default async function ClubApplicationsPage() {
 
   const [{ data: clubRows }, { data: appRows }] = await Promise.all([
     supabase.from("clubs").select("id, name").in("id", ids).order("name"),
-    supabase.from("club_applications").select("id, club_id, user_id, status, review_status, created_at").in("club_id", ids).eq("status", "submitted").order("created_at", { ascending: false }),
+    supabase.from("club_applications").select("*").in("club_id", ids).eq("status", "submitted").order("created_at", { ascending: false }),
   ]);
   const apps = (appRows ?? []) as Row[];
   const applicationIds = apps.map((app) => String(app.id));
   const clubIds = (clubRows ?? []).map((club) => String(club.id));
-  const [{ data: reviewerAssignments }, { data: answers }, { data: prompts }, { data: files }, { data: reviewRows }, auditResult] = await Promise.all([
+  const [{ data: reviewerAssignments }, { data: answers }, { data: prompts }, { data: files }, { data: reviewRows }, auditResult, { data: tracks }] = await Promise.all([
     supabase.from("club_admins").select("club_id, user_id").in("club_id", clubIds),
     applicationIds.length ? supabase.from("club_application_answers").select("application_id, prompt_id, answer").in("application_id", applicationIds) : Promise.resolve({ data: [] }),
     clubIds.length ? supabase.from("club_application_prompts").select("id, club_id, prompt, sort_order").in("club_id", clubIds).order("sort_order") : Promise.resolve({ data: [] }),
     applicationIds.length ? supabase.from("club_application_files").select("application_id, storage_path, file_name").in("application_id", applicationIds) : Promise.resolve({ data: [] }),
     applicationIds.length ? supabase.from("club_application_reviews").select("application_id, officer_id, rating, notes, reviewed_at").in("application_id", applicationIds) : Promise.resolve({ data: [] }),
     applicationIds.length ? supabase.from("club_applications").select("id, review_status_updated_at, review_status_updated_by").in("id", applicationIds) : Promise.resolve({ data: [] }),
+    supabase.from("club_recruitment_tracks").select("id, club_id, name").in("club_id", clubIds),
   ]);
   const auditRows = ("data" in auditResult ? auditResult.data ?? [] : []) as Row[];
   const officerIds = [...new Set([
@@ -107,7 +108,8 @@ export default async function ClubApplicationsPage() {
       answers: responses,
       resumeUrl,
       resumeName: resume?.file_name ? String(resume.file_name) : null,
-      portfolioLinks: portfolioLinks(responses.map((response) => response.answer)),
+      portfolioLinks: [...new Set([...((app.portfolio_urls ?? []) as string[]), ...portfolioLinks(responses.map((response) => response.answer))])],
+      tracks: ((app.track_ids ?? []) as string[]).map((id) => String((tracks ?? []).find((track) => String(track.id) === id)?.name ?? "Archived track")),
       rating: currentReview?.rating == null ? null : Number(currentReview.rating),
       notes: String(currentReview?.notes ?? ""),
       reviewedAt: currentReview?.reviewed_at ? String(currentReview.reviewed_at) : null,
@@ -121,6 +123,7 @@ export default async function ClubApplicationsPage() {
   const clubs: ReviewClub[] = (clubRows ?? []).map((club) => ({
     id: String(club.id),
     name: String(club.name),
+    tracks: (tracks ?? []).filter((track) => String(track.club_id) === String(club.id)).map((track) => String(track.name)),
     applications: loadedApplications.filter((app) => app.clubId === String(club.id)),
   }));
 

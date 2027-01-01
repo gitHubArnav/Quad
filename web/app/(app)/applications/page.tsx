@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { currentTime } from "@/lib/dates";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApplicationOverview } from "@/components/applications/ApplicationOverview";
@@ -13,10 +14,11 @@ import { RemoveDraftApplicationForm } from "./remove-draft-application-form";
 import { WithdrawApplicationForm } from "./withdraw-application-form";
 import { getStudentClubPosts } from "@/lib/data/clubs";
 import { ClubUpdates } from "@/components/posts/ClubUpdates";
+import { StudentScheduling } from "@/components/applications/StudentScheduling";
 
 export const metadata: Metadata = { title: "Applicant Portal" };
 
-type ApplicationRow = { id: string; club_id: string; status: string; review_status: string; created_at: string };
+type ApplicationRow = { id: string; club_id: string; status: string; review_status: string; created_at: string; track_ids: string[] };
 
 export default async function ApplicantPortalPage() {
   const [supabase, directory] = await Promise.all([
@@ -35,13 +37,17 @@ export default async function ApplicantPortalPage() {
   const hasPostConnections = (trackedForPosts.data?.length ?? 0) > 0 || (appliedForPosts.data?.length ?? 0) > 0;
 
   const [applicationResult, promptResult] = await Promise.all([
-    supabase.from("club_applications").select("id, club_id, status, review_status, created_at").eq("user_id", user.id).order("created_at", { ascending: false }),
+    supabase.from("club_applications").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
     supabase.from("club_application_prompts").select("id, club_id, required, max_words"),
   ]);
   const applications = (applicationResult.data ?? []) as ApplicationRow[];
+  const trackIds = [...new Set(applications.flatMap((a) => a.track_ids ?? []))];
+  const { data: trackRows } = trackIds.length ? await supabase.from("club_recruitment_tracks").select("id, name").in("id", trackIds) : { data: [] };
+  const trackNames = new Map((trackRows ?? []).map((t) => [String(t.id), String(t.name)]));
   const { data: deadlineRows } = applications.length
     ? await supabase.from("clubs").select("id, application_deadline_at").in("id", [...new Set(applications.map((a) => a.club_id))])
     : { data: [] };
+  const now = currentTime();
   const deadlinesByClub = new Map((deadlineRows ?? []).map((row) => [String(row.id), row.application_deadline_at ? new Date(row.application_deadline_at).getTime() : null]));
   if (!deadlinesByClub.get("quad")) deadlinesByClub.set("quad", Date.parse("2027-01-02T07:59:59.000Z"));
   const promptRows = promptResult.data ?? [];
@@ -98,10 +104,11 @@ export default async function ApplicantPortalPage() {
       </div>
 
       <ClubUpdates posts={studentPosts} hasConnections={hasPostConnections} />
+      <StudentScheduling applications={applications.filter((a) => a.status === "submitted" && a.review_status !== "withdrawn")} clubNames={Object.fromEntries([...clubsById].map(([id, club]) => [id, club.name]))} />
 
       <section id="tracked-clubs" className="mt-10 scroll-mt-20">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><p className="eyebrow">YOUR WORKSPACE</p><h2 className="h2 mt-1">Tracked clubs</h2></div>
+          <h2 className="h2">Tracked clubs</h2>
           <Link href="/tracker" className="text-[14px] font-medium text-blue-700 hover:underline">Open tracker</Link>
         </div>
         {trackedClubIds.length ? (
@@ -158,7 +165,7 @@ export default async function ApplicantPortalPage() {
 
       <section id="my-applications" className="mt-10 scroll-mt-20">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><p className="eyebrow">YOUR WORKSPACE</p><h2 className="h2 mt-1">My submissions</h2></div>
+          <h2 className="h2">My submissions</h2>
           <Link href="/tracker" className="text-[14px] font-medium text-blue-700 hover:underline">Open application tracker</Link>
         </div>
         {submittedApplications.length ? (
@@ -169,14 +176,14 @@ export default async function ApplicantPortalPage() {
               return (
                 <article key={application.id} className="flex flex-col justify-between gap-4 rounded-md border border-rule bg-surface p-5">
                   <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0"><p className="eyebrow">{club.category}</p><h3 className="mt-1 truncate text-[18px] font-semibold text-ink">{club.name}</h3><p className="meta mt-1 text-ink-3">{promptCounts.get(club.id) ?? 0} essay prompts</p></div>
+                    <div className="min-w-0"><p className="eyebrow">{club.category}</p><h3 className="mt-1 truncate text-[18px] font-semibold text-ink">{club.name}</h3><p className="meta mt-1 text-ink-3">{application.track_ids?.length ? application.track_ids.map((id) => trackNames.get(id) ?? "Archived track").join(", ") : `${promptCounts.get(club.id) ?? 0} essay prompts`}</p></div>
                     <span className="shrink-0 rounded-full bg-green-50 px-2.5 py-1 text-[12px] font-semibold text-green-800">{decisionLabel(application.review_status)}</span>
                   </div>
                   <div className="mt-5 flex items-center justify-between gap-3">
                     <p className="meta text-ink-3">{application.review_status === "withdrawn" ? "You withdrew this application." : "The club’s latest decision is reflected in your tracker."}</p>
                     <div className="flex flex-wrap items-center justify-end gap-3">
                       <Link href={`/clubs/${club.slug}/apply`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">View</Link>
-                      {application.review_status === "applied" && (deadlinesByClub.get(application.club_id) ?? 0) > Date.now() && <WithdrawApplicationForm applicationId={application.id} />}
+                      {application.review_status === "applied" && (deadlinesByClub.get(application.club_id) ?? 0) > now && <WithdrawApplicationForm applicationId={application.id} />}
                     </div>
                   </div>
                 </article>

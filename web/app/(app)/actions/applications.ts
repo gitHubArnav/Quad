@@ -31,12 +31,16 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
 
   const { data: prompts, error: promptsError } = await supabase
     .from("club_application_prompts")
-    .select("id, prompt, required, max_words")
+    .select("*")
     .eq("club_id", clubId)
     .order("sort_order");
   if (promptsError || !prompts?.length) return fail("This club's application questions are not set up yet.");
 
-  const answers = prompts.map((prompt) => ({
+  const trackIds = [...new Set(formData.getAll("trackId").map(String))];
+  const { data: tracks, error: trackError } = await supabase.from("club_recruitment_tracks").select("id").eq("club_id", clubId).eq("published", true);
+  if (trackError && (trackIds.length || formData.getAll("portfolioUrl").some((v) => String(v).trim()))) return fail("Track and portfolio support is being updated. Please try again later.");
+  if (trackIds.some((id) => !tracks?.some((track) => String(track.id) === id)) || (tracks?.length && !trackIds.length)) return fail("Choose at least one available track.");
+  const answers = prompts.filter((prompt) => !prompt.track_id || trackIds.includes(String(prompt.track_id))).map((prompt) => ({
     prompt,
     answer: sanitizeAnswerHtml(String(formData.get(`answer:${prompt.id}`) ?? "").trim()),
   }));
@@ -48,14 +52,24 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
   }
 
   const uploaded = formData.get("resume");
-  const resume = uploaded instanceof File && uploaded.size > 0 ? uploaded : null;
-  if (resume) {
-    if (resume.size > MAX_RESUME_BYTES) return fail("Your PDF must be 10 MB or smaller.");
-    if (resume.type && resume.type !== "application/pdf") return fail("Upload your document as a PDF.");
-    if (!resume.name.toLowerCase().endsWith(".pdf") || (await resume.slice(0, 5).text()) !== "%PDF-") {
-      return fail("That file does not look like a PDF. Please choose a PDF document.");
-    }
+  let resume = uploaded instanceof File && uploaded.size > 0 ? uploaded : null;
+  const documentId = String(formData.get("resumeDocumentId") ?? "");
+  if (!resume && documentId) {
+    const { data: doc } = await supabase.from("student_resume_documents").select("name, storage_path, content_type").eq("id", documentId).eq("user_id", user.id).maybeSingle();
+    if (!doc) return fail("This saved resume is unavailable.");
+    const { data: blob, error } = await supabase.storage.from("student-documents").download(String(doc.storage_path));
+    if (error || !blob) return fail("Couldn’t read this saved resume.");
+    const extension = doc.content_type === "application/pdf" ? ".pdf" : ".docx";
+    resume = new File([blob], `${String(doc.name).replace(/\.(pdf|docx)$/i, "")}${extension}`, { type: String(doc.content_type) });
   }
+  if (resume) {
+    if (resume.size > MAX_RESUME_BYTES) return fail("Your resume must be 10 MB or smaller.");
+    const pdf = resume.name.toLowerCase().endsWith(".pdf") && (await resume.slice(0, 5).text()) === "%PDF-";
+    const docx = resume.name.toLowerCase().endsWith(".docx") && (await resume.slice(0, 2).text()) === "PK";
+    if (!pdf && !docx) return fail("Choose a valid PDF or DOCX resume.");
+  }
+  const portfolioUrls = formData.getAll("portfolioUrl").map(String).map((v) => v.trim()).filter(Boolean);
+  if (portfolioUrls.length > 5 || portfolioUrls.some((url) => { try { return !["https:", "http:"].includes(new URL(url).protocol); } catch { return true; } })) return fail("Add up to five valid portfolio links.");
 
   const { data: existing, error: findError } = await supabase
     .from("club_applications")
@@ -93,17 +107,19 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
   }
 
   if (resume) {
-    const storagePath = `${user.id}/${applicationId}/resume.pdf`;
+    const extension = resume.name.toLowerCase().endsWith(".pdf") ? "pdf" : "docx";
+    const contentType = extension === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const storagePath = `${user.id}/${applicationId}/resume.${extension}`;
     const { error: uploadError } = await supabase.storage
       .from("application-resumes")
-      .upload(storagePath, resume, { contentType: "application/pdf", upsert: true });
+      .upload(storagePath, resume, { contentType, upsert: true });
     if (uploadError) return fail(uploadError.message);
     await supabase.from("club_application_files").delete().eq("application_id", applicationId);
     const { error: fileError } = await supabase.from("club_application_files").insert({
       application_id: applicationId,
       storage_path: storagePath,
       file_name: resume.name,
-      content_type: "application/pdf",
+      content_type: contentType,
       size_bytes: resume.size,
     });
     if (fileError) return fail(fileError.message);
@@ -112,7 +128,7 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
   const status = intent;
   const { error: updateError } = await supabase
     .from("club_applications")
-    .update({ status })
+    .update(trackError ? { status } : { status, track_ids: trackIds, portfolio_urls: portfolioUrls })
     .eq("id", applicationId)
     .eq("user_id", user.id);
   if (updateError) return fail(applicationWriteError(updateError));
@@ -219,6 +235,7 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
   const maxWords = maxWordsRaw ? Number(maxWordsRaw) : null;
   const required = formData.get("required") === "on";
   const promptId = String(formData.get("promptId") ?? "").trim();
+  const trackId = String(formData.get("trackId") ?? "").trim();
   const instructions = String(formData.get("instructions") ?? "").trim();
   if (instructions.length > 2000) return fail("Instructions must be 2,000 characters or fewer.");
   if (!clubId || plainPrompt.length < 8 || plainPrompt.length > 500) return fail("Write a question between 8 and 500 characters.");
@@ -226,9 +243,13 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
   const { data: assignment } = await session.supabase.from("club_admins").select("club_id").eq("club_id", clubId).eq("user_id", session.user.id).maybeSingle();
   const { data: profile } = await session.supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
   if (!assignment && profile?.role !== "admin") return fail("You are not assigned to manage this club.");
+  if (trackId) {
+    const { data: track } = await session.supabase.from("club_recruitment_tracks").select("id").eq("id", trackId).eq("club_id", clubId).maybeSingle();
+    if (!track) return fail("Choose a track belonging to this club.");
+  }
   const { data: current } = await session.supabase.from("club_application_prompts").select("sort_order").eq("club_id", clubId).order("sort_order", { ascending: false }).limit(1);
   const sortOrder = Number(current?.[0]?.sort_order ?? 0) + 1;
-  const values = { prompt, required, max_words: maxWords, instructions: instructions || null };
+  const values = { prompt, required, max_words: maxWords, instructions: instructions || null, track_id: trackId || null };
   const { error } = promptId
     ? await session.supabase.from("club_application_prompts").update(values).eq("id", promptId).eq("club_id", clubId)
     : await session.supabase.from("club_application_prompts").insert({ club_id: clubId, ...values, sort_order: sortOrder });

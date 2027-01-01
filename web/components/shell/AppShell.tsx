@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CalendarDays,
   Newspaper,
+  FileText,
   ClipboardList,
   ChevronUp,
   Compass,
@@ -49,6 +50,7 @@ const NAV: { href: string; label: string; shortLabel?: string; icon: LucideIcon;
   { href: "/applications", label: "Applicant Portal", shortLabel: "Apply", icon: ClipboardList, key: null },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, key: "upcoming48h" },
   { href: "/posts", label: "Posts", icon: Newspaper, key: null },
+  { href: "/documents", label: "Documents", icon: FileText, key: null },
 ];
 
 function isActive(path: string, href: string, from: string | null) {
@@ -364,6 +366,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/tracker": "Tracker",
   "/calendar": "Calendar",
   "/posts": "Posts",
+  "/documents": "Documents",
   "/profile": "Profile",
   "/appearance": "Appearance",
   "/settings": "Settings",

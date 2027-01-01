@@ -48,6 +48,7 @@ export function mapEntry(r: Row): TrackerEntry {
     clubId: r.club_id,
     pipeline: r.pipeline === "open" ? "open" : "application",
     applicationSubmitted: Boolean(r.application_submitted),
+    trackNames: r.track_names ?? [],
     status: r.status,
     resultOutcome: r.result_outcome ?? null,
     coffeeChatAt: r.coffee_chat_at ?? null,
@@ -115,11 +116,15 @@ export const getTrackerEntries = cache(async (): Promise<TrackerEntry[]> => {
   const clubIds = [...new Set(rows.map((row: Row) => String(row.club_id)))];
   const { data: submittedApplications } = await supabase
     .from("club_applications")
-    .select("club_id")
+    .select("*")
     .in("club_id", clubIds)
     .eq("status", "submitted");
   const submittedClubIds = new Set((submittedApplications ?? []).map((application) => String(application.club_id)));
-  return rows.map((row: Row) => mapEntry({ ...row, application_submitted: submittedClubIds.has(String(row.club_id)) }));
+  const trackIds = [...new Set((submittedApplications ?? []).flatMap((a: Row) => a.track_ids ?? []))];
+  const { data: tracks } = trackIds.length ? await supabase.from("club_recruitment_tracks").select("id, name").in("id", trackIds) : { data: [] };
+  const names = new Map((tracks ?? []).map((t: Row) => [String(t.id), String(t.name)]));
+  const tracksByClub = new Map((submittedApplications ?? []).map((a: Row) => [String(a.club_id), (a.track_ids ?? []).map((id: string) => names.get(id)).filter(Boolean)]));
+  return rows.map((row: Row) => mapEntry({ ...row, application_submitted: submittedClubIds.has(String(row.club_id)), track_names: tracksByClub.get(String(row.club_id)) ?? [] }));
 });
 
 export async function getStatusHistory(entryId: string): Promise<StatusHistory[]> {

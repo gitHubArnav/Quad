@@ -6,7 +6,7 @@ import { fail, ok, requireUser } from "@/lib/actions";
 import type { ActionResult } from "@/lib/types";
 
 const matchupSchema = z.object({
-  clubId: z.string().uuid(),
+  clubId: z.string().trim().min(1).max(120),
   leftApplicationId: z.string().uuid(),
   rightApplicationId: z.string().uuid(),
   outcome: z.enum(["left", "right", "tie"]),

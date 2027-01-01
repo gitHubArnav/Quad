@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Check, Search, Star, X } from "lucide-react";
 import { updateClubApplicationStages, saveClubApplicationReview } from "@/app/(app)/actions/applications";
 import { Button } from "@/components/ui/Button";
@@ -31,6 +32,7 @@ export type ReviewApplication = {
   resumeUrl: string | null;
   resumeName: string | null;
   portfolioLinks: string[];
+  tracks?: string[];
   rating: number | null;
   notes: string;
   reviewedAt: string | null;
@@ -40,7 +42,7 @@ export type ReviewApplication = {
   lastChangedBy: string | null;
   duplicate: boolean;
 };
-export type ReviewClub = { id: string; name: string; applications: ReviewApplication[] };
+export type ReviewClub = { id: string; name: string; applications: ReviewApplication[]; tracks?: string[] };
 
 const stageLabel = (value: string) => STAGES.find(([stage]) => stage === value)?.[1] ?? "Application received";
 const emptyAction = { ok: true as const, data: { previous: [], changedCount: 0, emailFailedCount: 0, emailSentCount: 0 } };
@@ -115,6 +117,7 @@ export function ReviewWorkspace({ clubs, emailConfigured }: { clubs: ReviewClub[
 
 function ClubApplicationsCard({ club, onOpen, onRequestStage }: { club: ReviewClub; onOpen: (application: ReviewApplication) => void; onRequestStage: (ids: string[], stage: Stage) => void }) {
   const [filter, setFilter] = useState("all");
+  const [trackFilter, setTrackFilter] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
   const [selection, setSelection] = useState<Set<string>>(new Set());
@@ -125,14 +128,14 @@ function ClubApplicationsCard({ club, onOpen, onRequestStage }: { club: ReviewCl
   const withdrawnApplications = club.applications.filter((app) => app.stage === "withdrawn");
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const list = activeApplications.filter((app) => (filter === "all" || app.stage === filter) && (!needle || `${app.name} ${app.email}`.toLowerCase().includes(needle)));
+    const list = activeApplications.filter((app) => (filter === "all" || app.stage === filter) && (!trackFilter || app.tracks?.includes(trackFilter)) && (!needle || `${app.name} ${app.email}`.toLowerCase().includes(needle)));
     return list.sort((a, b) => {
       if (sort === "oldest") return a.submittedAt.localeCompare(b.submittedAt);
       if (sort === "name") return a.name.localeCompare(b.name);
       if (sort === "stage") return stageLabel(a.stage).localeCompare(stageLabel(b.stage)) || b.submittedAt.localeCompare(a.submittedAt);
       return b.submittedAt.localeCompare(a.submittedAt);
     });
-  }, [activeApplications, filter, query, sort]);
+  }, [activeApplications, filter, query, sort, trackFilter]);
   const selectableVisible = visible.filter((app) => app.stage !== "withdrawn");
   const allChecked = selectableVisible.length > 0 && selectableVisible.every((app) => selection.has(app.id));
   const toggleOne = (id: string) => setSelection((current) => {
@@ -159,6 +162,7 @@ function ClubApplicationsCard({ club, onOpen, onRequestStage }: { club: ReviewCl
         {STAGES.filter(([stage]) => stage !== "withdrawn").map(([stage, label]) => <StagePill key={stage} label={label} count={Number(counts[stage])} selected={filter === stage} onClick={() => { setFilter(stage); setSelection(new Set()); }} />)}
       </div>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        {!!club.tracks?.length && <select aria-label="Filter by track" value={trackFilter} onChange={(event) => { setTrackFilter(event.target.value); setSelection(new Set()); }} className="h-10 rounded-sm border border-rule-strong bg-surface px-3 text-[14px]"><option value="">All tracks</option>{club.tracks.map((track) => <option key={track}>{track}</option>)}</select>}
         <label className="relative min-w-0 flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden="true" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name or email" aria-label="Search applicants by name or email" className="h-10 w-full rounded-sm border border-rule-strong bg-surface px-3 pl-9 text-[14px] text-ink placeholder:text-ink-3" />
@@ -291,7 +295,10 @@ function ApplicationDrawer({ application, onClose }: { application: ReviewApplic
   return (
     <Dialog open={Boolean(application)} onClose={onClose} title={application && <div className="truncate"><span className="block text-[12px] font-medium text-ink-3">{application.clubName}</span><span className="block truncate text-[18px] font-semibold text-ink">{application.name || "Applicant"}</span></div>} variant="drawer" className="bg-surface">
       {application && <div className="space-y-6 pb-6">
-        <div><p className="text-[14px] text-ink-2">{application.email}</p><p className="meta mt-1 text-ink-3">Submitted {new Date(application.submittedAt).toLocaleString()} · {stageLabel(application.stage)}</p></div>
+        <div><p className="text-[14px] text-ink-2">{application.email}</p><p className="meta mt-1 text-ink-3">Submitted {new Date(application.submittedAt).toLocaleString()} · {stageLabel(application.stage)}</p>
+          {!!application.tracks?.length && <p className="meta mt-1 text-ink-3">Tracks · {application.tracks.join(", ")}</p>}
+          {application.stage !== "withdrawn" && <Link href={`/club/scheduling?clubId=${encodeURIComponent(application.clubId)}&applicationId=${encodeURIComponent(application.id)}`} className="mt-2 inline-block text-[14px] font-medium text-blue-700 hover:underline">Schedule coffee chat or interview</Link>}
+        </div>
         <div className="rounded-sm border border-rule bg-surface-sunken p-3">
           <p className="label text-ink-3">REVIEW PROGRESS</p>
           <p className="mt-1 text-[14px] font-semibold text-ink">{application.reviewCount}/{application.reviewerCount} officers reviewed</p>

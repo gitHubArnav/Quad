@@ -4,8 +4,11 @@ import { addClubApplicationPrompt } from "@/app/(app)/actions/applications";
 import type { ActionResult } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Redo2, Undo2 } from "lucide-react";
+import { ActionPanel } from "@/components/applications/ActionPanel";
+import { saveRecruitmentTrack } from "@/app/(app)/actions/recruitment";
 
-type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null; instructions: string };
+type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null; instructions: string; trackId: string | null };
+type Track = { id: string; name: string; published: boolean };
 const initial: ActionResult<null> = { ok: true, data: null };
 
 function formatPrompt(value: string) {
@@ -53,7 +56,7 @@ function PromptEditor({ value }: { value?: string }) {
   </div>;
 }
 
-function QuestionForm({ clubId, question, onClose }: { clubId: string; question?: Prompt; onClose?: () => void }) {
+function QuestionForm({ clubId, tracks, question, onClose }: { clubId: string; tracks: Track[]; question?: Prompt; onClose?: () => void }) {
   const [state, action, pending] = useActionState(addClubApplicationPrompt, initial);
   const form = useRef<HTMLFormElement>(null);
   const saved = useRef(false);
@@ -63,6 +66,7 @@ function QuestionForm({ clubId, question, onClose }: { clubId: string; question?
       <input type="hidden" name="clubId" value={clubId} />
       {question && <input type="hidden" name="promptId" value={question.id} />}
       <h2 className="h3">{question ? "Edit question" : "Add a question"}</h2>
+      <label className="grid gap-1 text-[14px] font-medium">Question applies to<select name="trackId" defaultValue={question?.trackId ?? ""} className="h-10 rounded-sm border border-rule px-3"><option value="">All tracks</option>{tracks.map((track) => <option key={track.id} value={track.id}>{track.name}</option>)}</select></label>
       <div className="grid gap-1 text-[14px] font-medium"><span>Question</span>
         <PromptEditor value={question?.prompt} />
       </div>
@@ -83,10 +87,17 @@ function QuestionForm({ clubId, question, onClose }: { clubId: string; question?
   );
 }
 
-export function QuestionManager({ clubId, prompts }: { clubId: string; prompts: Prompt[] }) {
+export function QuestionManager({ clubId, prompts, tracks }: { clubId: string; prompts: Prompt[]; tracks: Track[] }) {
   const [editing, setEditing] = useState<string | null>(null);
   return (
     <div className="mt-6 grid gap-6">
+      <section className="grid gap-3"><h2 className="h3">Roles and tracks</h2><p className="text-[14px] text-ink-3">Publish roles to let applicants select multiple tracks.</p>
+        {[...tracks, { id: "", name: "", published: false }].map((track) => <div key={track.id || "new"} className="rounded-md border border-rule bg-surface p-4"><ActionPanel action={saveRecruitmentTrack} submitLabel={track.id ? "Save track" : "Add track"}>
+          <input type="hidden" name="clubId" value={clubId} /><input type="hidden" name="id" value={track.id} />
+          <label className="grid gap-1 text-[14px]">Track name<input name="name" required maxLength={80} defaultValue={track.name} placeholder="e.g. Research" className="h-10 rounded-sm border border-rule px-3" /></label>
+          <label className="flex items-center gap-2 text-[14px]"><input type="checkbox" name="published" defaultChecked={track.published} />Published</label>
+        </ActionPanel></div>)}
+      </section>
       <section>
         <h2 className="h3 mb-3">Questions applicants see</h2>
         {prompts.length === 0 && <p className="text-ink-3">No questions added yet.</p>}
@@ -96,13 +107,14 @@ export function QuestionManager({ clubId, prompts }: { clubId: string; prompts: 
               <p className="font-medium">{i + 1}. {p.prompt}</p>
               {p.instructions && <p className="mt-1 text-[14px] text-ink-2">{p.instructions}</p>}
               <p className="meta mt-1 text-ink-3">{p.required ? "Required" : "Optional"}{p.maxWords ? ` · ${p.maxWords} word limit` : ""}</p>
+              <p className="meta text-ink-3">{tracks.find((track) => track.id === p.trackId)?.name ?? "All tracks"}</p>
               <Button variant="secondary" className="mt-3" onClick={() => setEditing(editing === p.id ? null : p.id)}>{editing === p.id ? "Close editor" : "Edit question"}</Button>
             </div>
-            {editing === p.id && <div className="mt-2"><QuestionForm key={p.id} clubId={clubId} question={p} onClose={() => setEditing(null)} /></div>}
+            {editing === p.id && <div className="mt-2"><QuestionForm key={p.id} clubId={clubId} tracks={tracks} question={p} onClose={() => setEditing(null)} /></div>}
           </li>)}
         </ol>
       </section>
-      <QuestionForm clubId={clubId} />
+      <QuestionForm clubId={clubId} tracks={tracks} />
     </div>
   );
 }

@@ -45,7 +45,7 @@ export default async function ClubDashboardPage() {
   const questionCounts = new Map<string, number>();
   for (const prompt of prompts ?? []) questionCounts.set(String(prompt.club_id), (questionCounts.get(String(prompt.club_id)) ?? 0) + 1);
   const reviewedByApp = new Set(reviewRows.filter((review) => Boolean(review.reviewed_at)).map((review) => String(review.application_id)));
-  return <PageContainer className="max-w-[1180px]"><PageHeader title="Dashboard" meta="Your club’s application cycle at a glance" />
+  return <PageContainer><PageHeader title="Dashboard" meta="Your club’s application cycle at a glance" />
     <section aria-label="Application cycle summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Stat icon={Users} label="Submitted applications" value={String(total)} detail="All active submissions" />
       <Stat icon={ClipboardList} label="In review" value={String(inReview)} detail="Awaiting a final decision" />

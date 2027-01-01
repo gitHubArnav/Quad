@@ -1,0 +1,38 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { registerResumeDocument } from "@/app/(app)/actions/recruitment";
+
+export function ResumeUpload() {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [message, setMessage] = useState("");
+  return <form className="grid gap-3" onSubmit={(event) => {
+    event.preventDefault();
+    const element = event.currentTarget, form = new FormData(element), file = form.get("file");
+    if (!(file instanceof File) || !file.size || file.size > 10 * 1024 * 1024) { setMessage("Choose a PDF or DOCX up to 10 MB."); return; }
+    const extension = file.name.toLowerCase().endsWith(".pdf") ? "pdf" : file.name.toLowerCase().endsWith(".docx") ? "docx" : "";
+    if (!extension) { setMessage("Choose a PDF or DOCX."); return; }
+    start(async () => {
+      const db = createClient();
+      if (!db) { setMessage("Upload is unavailable."); return; }
+      const { data: { user } } = await db.auth.getUser();
+      if (!user) { setMessage("Sign in to upload a resume."); return; }
+      const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
+      const contentType = extension === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      const { error } = await db.storage.from("student-documents").upload(path, file, { contentType });
+      if (error) { setMessage("Couldn’t upload this resume. Try again."); return; }
+      const registration = new FormData(); registration.set("path", path); registration.set("name", String(form.get("name") || file.name));
+      const result = await registerResumeDocument(registration);
+      if (!result.ok) { await db.storage.from("student-documents").remove([path]); setMessage(result.error); return; }
+      element.reset(); setMessage("Resume saved."); router.refresh();
+    });
+  }}>
+    <label className="grid gap-1 text-[14px]">Version name<input name="name" maxLength={100} placeholder="e.g. Consulting resume" className="h-10 rounded-sm border border-rule px-3" /></label>
+    <label className="grid gap-1 text-[14px]">PDF or DOCX, up to 10 MB<input name="file" type="file" required accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="text-[14px]" /></label>
+    <button disabled={pending} className="h-10 justify-self-start rounded-sm bg-blue-700 px-4 text-[14px] font-semibold text-white disabled:opacity-60">{pending ? "Uploading…" : "Upload resume"}</button>
+    {message && <p role="status" className="text-[14px] text-ink-2">{message}</p>}
+  </form>;
+}

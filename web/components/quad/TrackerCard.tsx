@@ -83,6 +83,7 @@ export const TrackerCard = forwardRef<HTMLDivElement, Props>(function TrackerCar
           </span>
         )}
       </div>
+      {!!entry.trackNames?.length && <p className="meta mt-1 text-ink-3">Tracks: {entry.trackNames.join(", ")}</p>}
       <p className={cn("mt-1.5 truncate text-[14px] leading-5", step ? "text-ink-2" : "text-ink-4")}>
         {step ? `${step.label} · ${formatDate(step.at).split(",")[0]} ${formatTime(step.at)}` : "Add a date"}
       </p>
