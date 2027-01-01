@@ -11,7 +11,7 @@ function FaqItem({ question, children }: { question: string; children: React.Rea
         {question}
         <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-ink-3 transition-transform group-open:rotate-180" />
       </summary>
-      <div className="max-w-[72ch] pb-5 pr-8 text-[15px] leading-7 text-ink-3">{children}</div>
+      <div className="w-full pb-5 text-[15px] leading-7 text-ink-3">{children}</div>
     </details>
   );
 }
