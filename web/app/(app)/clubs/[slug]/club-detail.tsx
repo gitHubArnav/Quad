@@ -19,7 +19,6 @@ import { ClubAboutContent, ClubMetadataRail, ClubProfileHeader } from "@/compone
 import { TrackButton } from "@/components/quad/ClubActions";
 import { ClubRow } from "@/components/quad/ClubRow";
 import { EventRow } from "@/components/quad/EventRow";
-import { Timeline, type TimelineStage } from "@/components/quad/Timeline";
 import { useUserState } from "@/components/quad/UserState";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Bits";
@@ -28,7 +27,7 @@ import { SegmentedControl, Tabs } from "@/components/ui/SegmentedControl";
 import { STAGE_LABELS } from "@/components/ui/Status";
 import { useToast } from "@/components/ui/Toast";
 import { useNow } from "@/components/ui/useNow";
-import { formatLongDate } from "@/lib/dates";
+import { formatLongDate, formatRange, zonedParts } from "@/lib/dates";
 import { getRecruitmentStatus, pickRelevantCycle, TERM_LABEL } from "@/lib/recruitment";
 import { cn } from "@/lib/cn";
 import type { Club, ClubEvent, ClubPost, ClubSummary, RecruitmentCycle, TrackerEntry } from "@/lib/types";
@@ -101,26 +100,18 @@ export function ClubDetail({
   ) : null;
 
   const isIncluded = (eventId: string) => incl.has(eventId) || (Boolean(tracked) && autoAdd && !excl.has(eventId));
-  const cycleEvents = cycle ? events.filter((e) => e.cycleId === cycle.id) : [];
+  const recruitmentTypes = new Set(["info_session", "coffee_chat", "interview", "deadline", "recruitment_event"]);
+  const cycleEvents = events.filter((event) => recruitmentTypes.has(event.type) &&
+    (!cycle || event.cycleId === cycle.id || (!event.cycleId && cycles.length <= 1)));
+  const recruitmentItems = [
+    ...cycleEvents.map((event) => ({ key: event.id, title: event.title, startsAt: event.startsAt, endsAt: event.endsAt, allDay: event.allDay, type: event.type, event })),
+    ...(cycle?.opensAt && !cycleEvents.some((event) => /applications? (open|begin)/i.test(event.title))
+      ? [{ key: "application-open", title: "Applications open", startsAt: cycle.opensAt, endsAt: null, allDay: false, type: "recruitment_event", event: null }] : []),
+    ...(cycle?.deadlineAt && !cycleEvents.some((event) => event.type === "deadline")
+      ? [{ key: "application-deadline", title: "Application deadline", startsAt: cycle.deadlineAt, endsAt: null, allDay: false, type: "deadline", event: null }] : []),
+  ].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   const upcoming = events.filter((e) => !now || new Date(e.endsAt ?? e.startsAt) >= now);
   const past = events.filter((e) => now && new Date(e.endsAt ?? e.startsAt) < now);
-
-  const stages: TimelineStage[] = [];
-  if (cycle) {
-    const ofType = (t: string) => cycleEvents.filter((e) => e.type === t);
-    if (cycle.opensAt) stages.push({ key: "open", label: "Applications open", date: cycle.opensAt });
-    const info = ofType("info_session");
-    if (info.length) info.forEach((e, i) => stages.push({ key: `info-${e.id}`, label: info.length > 1 ? `Info session ${i + 1}` : "Info session", date: e.startsAt, eventIds: [e.id] }));
-    else if (cycle.hasInfoSession) stages.push({ key: "info", label: "Info session", date: null });
-    if (cycle.deadlineAt) stages.push({ key: "deadline", label: "Application deadline", date: cycle.deadlineAt });
-    const coffee = ofType("coffee_chat");
-    if (coffee.length) stages.push({ key: "coffee", label: "Coffee chats", date: coffee[0].startsAt, eventIds: coffee.map((e) => e.id) });
-    else if (cycle.hasCoffeeChats) stages.push({ key: "coffee", label: "Coffee chats", date: null });
-    const interviews = ofType("interview");
-    if (interviews.length) stages.push({ key: "interview", label: "Interviews", date: interviews[0].startsAt, eventIds: interviews.map((e) => e.id) });
-    else if (cycle.hasInterviews) stages.push({ key: "interview", label: "Interviews", date: null });
-    if (cycle.decisionsAt) stages.push({ key: "decisions", label: "Decisions", date: cycle.decisionsAt });
-  }
 
   const addEvents = (ids: string[], label?: string) => {
     if (!signedIn) {
@@ -209,25 +200,45 @@ export function ClubDetail({
           ) : undefined
         }
       />
-      {cycle && stages.length > 0 ? (
+      {recruitmentItems.length > 0 ? (
         <div>
-          <div className="rounded-md border border-rule bg-surface p-5">
-            <Timeline stages={stages} onAdd={(s) => addEvents(s.eventIds ?? [])} />
-          </div>
-          <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
-            {cycleEvents.length > 0 && (
-              <Button variant="secondary" size="sm" icon={<CalendarIcon size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => addEvents(cycleEvents.map((e) => e.id))}>
-                Add all dates to calendar
-              </Button>
-            )}
-          </div>
+          <ul className="divide-y divide-rule overflow-hidden rounded-md border border-rule bg-surface">
+            {recruitmentItems.map((item) => {
+              const start = zonedParts(item.startsAt);
+              const end = item.endsAt ? zonedParts(item.endsAt) : null;
+              const midnight = start.hour === 0 && start.minute === 0;
+              const endMidnight = end && end.hour === 0 && end.minute === 0;
+              const lastDate = item.endsAt && endMidnight ? new Date(Date.parse(item.endsAt) - 1).toISOString() : item.endsAt;
+              const dateLabel = lastDate && formatLongDate(lastDate) !== formatLongDate(item.startsAt)
+                ? `${formatLongDate(item.startsAt)} – ${formatLongDate(lastDate)}`
+                : formatLongDate(item.startsAt);
+              const timeLabel = !item.allDay && !midnight
+                ? formatRange(item.startsAt, item.endsAt && !endMidnight && formatLongDate(item.endsAt) === formatLongDate(item.startsAt) ? item.endsAt : null)
+                : null;
+              return (
+                <li key={item.key} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-ink">{item.title}</p>
+                    <p className="mt-0.5 text-[14px] text-ink-3">{dateLabel}{timeLabel ? ` · ${timeLabel} PT` : ""}</p>
+                    {item.event?.location && <p className="text-[14px] text-ink-3">{item.event.location}</p>}
+                  </div>
+                  {item.event && <Button variant="secondary" size="sm" onClick={() => toggleEvent(item.event!)}>{isIncluded(item.event.id) ? "On your calendar" : "Add to calendar"}</Button>}
+                </li>
+              );
+            })}
+          </ul>
+          {cycleEvents.length > 0 && (
+            <div className="mt-3 flex justify-end">
+              <Button variant="secondary" size="sm" icon={<CalendarIcon size={16} strokeWidth={1.75} />} onClick={() => addEvents(cycleEvents.map((event) => event.id))}>Add all dates to calendar</Button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="rounded-md border border-dashed border-rule-strong p-5">
           <h3 className="h3">{club.recruitingWindow ? "Recruitment dates coming soon" : "Recruitment not listed yet"}</h3>
           {club.recruitingWindow ? (
             <p className="mt-1 text-[14px] leading-5 text-ink-3">
-              Ascend recruits in {club.recruitingWindow}. Winter 2027 dates, application prompts, and the decision timeline are being finalized.
+              Recruitment is typically held in {club.recruitingWindow}. Specific dates have not been posted yet.
             </p>
           ) : (
             <p className="mt-1 text-[14px] leading-5 text-ink-3">Recruitment dates have not been posted here yet.</p>
