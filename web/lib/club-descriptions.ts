@@ -25,7 +25,7 @@ const descriptions: Record<string, string> = {
   "The Bruin Group": "Business consulting and projects",
   "UConsulting LA": "Management consulting and projects",
   "Undergraduate Business Society at UCLA": "Business careers and networking",
-  "Volunteer Income Tax Assistance": "Volunteer tax preparation services",
+  "Volunteer Income Tax Assistance": "Free tax filing and financial education for underserved communities",
   "Bruin Algorithmic Traders": "Algorithmic trading and finance",
   "Bruin Alpha Investment": "Investment research and analysis",
   "Bruin Asset Management": "Student managed investment portfolios",

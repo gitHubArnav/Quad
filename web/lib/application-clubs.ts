@@ -81,7 +81,11 @@ export function isApplicationClubName(name: string | null | undefined): boolean 
 }
 
 /** Clubs listed in Explore that take applications outside Quad's applicant portal. */
-const EXTERNAL_APPLICATION_CLUB_NAMES = new Set(["180 Degrees Consulting"]);
+const EXTERNAL_APPLICATION_CLUB_NAMES = new Set([
+  "180 Degrees Consulting",
+  "Volunteer Income Tax Assistance",
+  "Volunteer Income Tax Assistance (VITA)",
+]);
 
 export function usesQuadApplicantPortal(name: string | null | undefined): boolean {
   return isApplicationClubName(name) && !EXTERNAL_APPLICATION_CLUB_NAMES.has(name!.trim());
