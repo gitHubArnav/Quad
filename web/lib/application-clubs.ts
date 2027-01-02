@@ -87,6 +87,15 @@ const EXTERNAL_APPLICATION_CLUB_NAMES = new Set([
   "Volunteer Income Tax Assistance (VITA)",
 ]);
 
+export type ApplicationChannel = "quad" | "external" | "not_listed";
+
+export function applicationChannelForClub(name: string | null | undefined): ApplicationChannel {
+  const normalized = name?.trim();
+  if (!normalized) return "not_listed";
+  if (EXTERNAL_APPLICATION_CLUB_NAMES.has(normalized)) return "external";
+  return APPLICATION_CLUB_NAMES.has(normalized) ? "quad" : "not_listed";
+}
+
 export function usesQuadApplicantPortal(name: string | null | undefined): boolean {
-  return isApplicationClubName(name) && !EXTERNAL_APPLICATION_CLUB_NAMES.has(name!.trim());
+  return applicationChannelForClub(name) === "quad";
 }

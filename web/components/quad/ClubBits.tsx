@@ -6,7 +6,7 @@ import { useNow } from "@/components/ui/useNow";
 import { Badge } from "@/components/ui/Status";
 import { getRecruitmentStatus, type RecruitmentStatusKind } from "@/lib/recruitment";
 import { formatShortDate } from "@/lib/dates";
-import { usesQuadApplicantPortal } from "@/lib/application-clubs";
+import { applicationChannelForClub } from "@/lib/application-clubs";
 import type { CycleSummary } from "@/lib/types";
 
 const CATEGORY_COLORS: Record<string, [string, string]> = {
@@ -141,22 +141,14 @@ export function RecruitmentStatusBadge({ cycles, className, clubName, cardLabel 
   if (!now) return <span className={cn("inline-block h-[22px] w-24 rounded-xs bg-surface-sunken", className)} aria-hidden="true" />;
   const status = getRecruitmentStatus(cycles, now, applicationsOpenOverride);
   if (cardLabel && clubName) {
-    const onQuad = usesQuadApplicantPortal(clubName);
-    const nextOpen = status.cycle?.opensAt && new Date(status.cycle.opensAt) > now ? status.cycle.opensAt : null;
+    const channel = applicationChannelForClub(clubName);
     const open = status.kind === "open_now";
     const date = open && status.cycle?.deadlineAt
       ? ` · closes ${formatShortDate(status.cycle.deadlineAt)}`
-      : nextOpen
-        ? ` · ${formatShortDate(nextOpen)}`
-        : "";
-    const label = onQuad
-      ? open
-        ? `On Quad · Apps open${date}`
-        : "Not on Quad yet"
-      : open
-        ? `Off Quad · Recruitment listed · Apps open${date}`
-        : "Off Quad · Apply off Quad soon";
-    return <Badge tone={open ? "gold" : "neutral"} className={className}>{label}</Badge>;
+      : "";
+    if (channel === "external") return <Badge tone="neutral" className={className}>On Quad · Apply through club&apos;s website</Badge>;
+    if (channel === "not_listed") return <Badge tone="neutral" className={className}>Not on Quad yet</Badge>;
+    return <Badge tone={open ? "gold" : "neutral"} className={className}>{open ? `On Quad · Apps open${date}` : "On Quad · Apps closed"}</Badge>;
   }
   return (
     <Badge tone={status.kind === "not_listed" ? "gold" : STATUS_TONE[status.kind]} className={className}>
