@@ -1,4 +1,5 @@
 import { getRecruitmentStatus, nextDeadline } from "./recruitment";
+import { applicationChannelForClub } from "./application-clubs";
 import { MAJOR_BY_NAME } from "./taxonomy";
 import type { ClubSummary } from "./types";
 import { matchRank } from "./search";
@@ -55,7 +56,7 @@ export function applyFilters(
     if (f.interests.length && !f.interests.some((i) => c.tags.includes(i))) return false;
     if (f.mem.length && !f.mem.includes(c.memberType)) return false;
     if (!f.mem.length && ctx.excludeGradByDefault && c.memberType === "graduate") return false;
-    if (f.recruitment === "listed" && c.cycles.length === 0) return false;
+    if (f.recruitment === "listed" && applicationChannelForClub(c.name) === "not_listed") return false;
     if (f.status.length) {
       const kind = getRecruitmentStatus(c.cycles, ctx.now, c.applicationsOpenOverride ?? null).kind;
       const status = kind === "opens_soon" ? "closed" : kind;
