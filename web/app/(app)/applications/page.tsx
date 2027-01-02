@@ -3,7 +3,7 @@ import { currentTime } from "@/lib/dates";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApplicationOverview } from "@/components/applications/ApplicationOverview";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { PageContainer, PageHeader } from "@/components/quad/PageHeader";
 import { ApplicationProgress } from "@/components/applications/ApplicationProgress";
 import { countRequiredAnswers } from "@/lib/application-progress";
@@ -16,7 +16,7 @@ import { getStudentClubPosts } from "@/lib/data/clubs";
 import { ClubUpdates } from "@/components/posts/ClubUpdates";
 import { StudentScheduling } from "@/components/applications/StudentScheduling";
 import { getRecruitmentStatus } from "@/lib/recruitment";
-import { usesQuadApplicantPortal } from "@/lib/application-clubs";
+import { applicationChannelForClub } from "@/lib/application-clubs";
 
 export const metadata: Metadata = { title: "Applicant Portal" };
 
@@ -74,6 +74,10 @@ export default async function ApplicantPortalPage() {
   const clubs = directory.ok ? directory.clubs : [];
   const clubsById = new Map(clubs.map((club) => [club.id, club]));
   const trackedClubIds = [...new Set((trackedForPosts.data ?? []).map((row) => String(row.club_id)))];
+  const { data: trackedApplyRows } = trackedClubIds.length
+    ? await supabase.from("clubs").select("id, apply_url").in("id", trackedClubIds)
+    : { data: [] };
+  const applyUrls = new Map((trackedApplyRows ?? []).map((row) => [String(row.id), row.apply_url ? String(row.apply_url) : null]));
   const missingClubIds = [...new Set([...trackedClubIds, ...applications.map((a) => String(a.club_id))])].filter((id) => !clubsById.has(id));
   if (missingClubIds.length) {
     const missingClubs = await supabase.from("clubs")
@@ -119,14 +123,33 @@ export default async function ApplicantPortalPage() {
               const club = clubsById.get(id);
               if (!club) return null;
               const applicationStatus = getRecruitmentStatus(club.cycles, new Date(now), club.applicationsOpenOverride ?? null);
-              const quadPortal = usesQuadApplicantPortal(club.name);
+              const channel = applicationChannelForClub(club.name);
               const hasForm = (promptCounts.get(id) ?? 0) > 0;
-              const canApply = quadPortal && hasForm && applicationStatus.kind === "open_now";
+              const applyUrl = applyUrls.get(id) ?? null;
+              const canApply = applicationStatus.kind === "open_now" && (
+                (channel === "quad" && hasForm) || (channel === "external" && !!applyUrl)
+              );
               return (
                 <article key={id} className="flex min-w-0 items-center gap-3 rounded-md border border-rule bg-surface p-4">
                   <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={48} />
-                  <div className="min-w-0 flex-1"><p className="eyebrow">{club.category}</p><h3 className="truncate text-[17px] font-semibold text-ink">{club.name}</h3>{quadPortal && <p className={`meta mt-1 ${applicationStatus.kind === "open_now" ? "font-semibold text-green-800" : "text-ink-3"}`}>{hasForm ? applicationStatus.label : "Application form not set up yet"}</p>}</div>
-                  <Link href={canApply ? `/clubs/${club.slug}/apply` : `/clubs/${club.slug}`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">{canApply ? "Apply on Quad" : "View club"}</Link>
+                  <div className="min-w-0 flex-1">
+                    <p className="eyebrow">{club.category}</p>
+                    <h3 className="truncate text-[17px] font-semibold text-ink">{club.name}</h3>
+                    <p className="meta mt-1 flex items-center gap-2 text-ink-3">
+                      <span aria-hidden="true" className={`inline-block size-2 shrink-0 rounded-full ${canApply ? "bg-green-600" : "bg-red-600"}`} />
+                      <span>{canApply ? "Applications open" : "Applications closed"}</span>
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <ButtonLink href={`/clubs/${club.slug}`} size="sm">View club</ButtonLink>
+                    {canApply && channel === "external" && applyUrl ? (
+                      <ButtonLink href={applyUrl} external variant="primary" size="sm">Apply</ButtonLink>
+                    ) : canApply ? (
+                      <ButtonLink href={`/clubs/${club.slug}/apply`} variant="primary" size="sm">Apply</ButtonLink>
+                    ) : (
+                      <Button variant="primary" size="sm" disabled aria-label={`Apply to ${club.name} (applications closed)`}>Apply</Button>
+                    )}
+                  </div>
                 </article>
               );
             })}
