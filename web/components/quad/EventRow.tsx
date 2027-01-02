@@ -85,7 +85,11 @@ export function EventRow({
 }) {
   const color = EVENT_COLORS[type] ?? EVENT_COLORS.personal;
   const sub = [clubName, location, note].filter(Boolean).join(" · ");
-  const time = allDay ? "All day" : type === "deadline" ? `Due ${formatRange(startsAt)}` : formatRange(startsAt, endsAt);
+  const start = zonedParts(startsAt);
+  const end = endsAt ? zonedParts(endsAt) : null;
+  const midnightOnly = start.hour === 0 && start.minute === 0 && (!end || (end.hour === 0 && end.minute === 0));
+  const dateOnly = allDay || midnightOnly;
+  const time = dateOnly ? (type === "deadline" ? "Due" : "All day") : type === "deadline" ? `Due ${formatRange(startsAt)}` : formatRange(startsAt, endsAt);
   const titleEl = href ? (
     <Link href={href} className="truncate text-[15px] font-bold leading-[22px] text-ink after:absolute after:inset-0">
       {title}

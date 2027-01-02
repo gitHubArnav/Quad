@@ -3,7 +3,6 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createClient, createPublicClient } from "@/lib/supabase/server";
 import { deriveTags, exploreCategories } from "@/lib/taxonomy";
 import { uniqueSlug } from "@/lib/slug";
-import { isApplicationClubName } from "@/lib/application-clubs";
 import { clubDescription } from "@/lib/club-descriptions";
 import type { Club, ClubEvent, ClubPost, ClubSummary, CycleSummary, RecruitmentCycle, TrackedClubPost } from "@/lib/types";
 
@@ -13,7 +12,7 @@ type Row = Record<string, any>;
 // The connected Supabase project predates the Quad schema. Its clubs table is
 // the UCLA organization import (id/name/organization_categories/category_tags),
 // so use those columns for the directory until the full schema is migrated.
-const LEGACY_DIRECTORY_FIELDS = "id, name, slug, organization_categories, category_tags, membership_type";
+const LEGACY_DIRECTORY_FIELDS = "id, name, slug, is_listed, organization_categories, category_tags, membership_type";
 const DIRECTORY_WITH_BRANDING = `${LEGACY_DIRECTORY_FIELDS}, logo_url, brand_colors, explore_categories, applications_open_override`;
 const QUAD_TEAM_DEADLINE = "2027-01-02T07:59:59.000Z";
 const STEM_CATEGORIES = new Set(["Technology", "Engineering", "Science & Math"]);
@@ -142,7 +141,7 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const counts = new Map<string, number>((countsRes.data ?? []).map((r: Row) => [r.club_id, r.count]));
   const nextEvent = new Map<string, string>();
   for (const e of eventsRes.data ?? []) if (!nextEvent.has(e.club_id)) nextEvent.set(e.club_id, e.starts_at);
-  const clubs: ClubSummary[] = mapLegacyDirectory((directoryRows ?? []).filter((r: Row) => isApplicationClubName(r.name)) as Row[])
+  const clubs: ClubSummary[] = mapLegacyDirectory((directoryRows ?? []).filter((r: Row) => r.is_listed === true && r.name !== "Quad Team") as Row[])
     .filter((club) => !STEM_CATEGORIES.has(club.category))
     .map((club) => ({
     ...club,
@@ -232,7 +231,7 @@ export async function getClubBySlug(slug: string): Promise<ClubPageData | null> 
   const supabase = createPublicClient();
   if (!supabase) return null;
   const { data: row } = await supabase.from("clubs").select("*").eq("slug", slug).maybeSingle();
-  if (!row || !isApplicationClubName(row.name)) return null;
+  if (!row || row.is_listed !== true || row.name === "Quad Team") return null;
   cacheTag(`club:${row.id}`);
   const [cycles, events, posts] = await Promise.all([getClubCycles(row.id), getClubEvents(row.id), getClubPosts(row.id)]);
   // The legacy directory stores public recruitment events without a cycle ID.
@@ -366,6 +365,8 @@ export async function getUpcomingPublicEvents(limit = 6): Promise<(ClubEvent & {
     .from("club_events")
     .select("*, clubs(name, slug)")
     .eq("is_public", true)
+    .eq("clubs.is_listed", true)
+    .neq("clubs.name", "Quad Team")
     .gte("starts_at", new Date().toISOString())
     .order("starts_at")
     .limit(limit);
