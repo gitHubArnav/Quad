@@ -50,8 +50,17 @@ function cycleEnd(c: CycleSummary): number {
 export function getRecruitmentStatus(
   cycles: CycleSummary[],
   now: Date = new Date(),
+  applicationsOpenOverride: boolean | null = null,
 ): RecruitmentStatus {
   const nowMs = now.getTime();
+
+  if (applicationsOpenOverride !== null) {
+    const cycle = pickRelevantCycle(cycles, now);
+    if (applicationsOpenOverride) {
+      return { kind: "open_now", label: cycle?.deadlineAt ? `Open now · closes ${formatShortDate(cycle.deadlineAt)}` : "Applications open", cycle, sortDate: cycle?.deadlineAt ?? null };
+    }
+    return { kind: "closed", label: "Applications closed", cycle, sortDate: null };
+  }
 
   const openCycle = cycles.find((c) => {
     const o = t(c.opensAt);

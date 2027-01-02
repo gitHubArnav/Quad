@@ -11,7 +11,7 @@ export default async function ClubApplyPage({ params }: PageProps<"/clubs/[slug]
   const index = await getClubIndex();
   const club = index.ok ? index.clubs.find((item) => item.slug === slug) : null;
   if (!club) notFound();
-  const recruitment = getRecruitmentStatus(await getClubCycles(club.id));
+  const recruitment = getRecruitmentStatus(await getClubCycles(club.id), new Date(), club.applicationsOpenOverride ?? null);
   if (recruitment.kind !== "open_now") {
     return <div className="mx-auto max-w-2xl py-12"><p className="eyebrow">{club.name}</p><h1 className="h1 mt-2">Applications not open</h1><p className="mt-3 text-ink-3">{recruitment.kind === "opens_soon" ? recruitment.label : "This club is not currently accepting applications on Quad."}</p><Link href={`/clubs/${slug}`} className="mt-5 inline-flex font-semibold text-ink">Back to club</Link></div>;
   }

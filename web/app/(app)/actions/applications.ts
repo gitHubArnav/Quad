@@ -34,9 +34,9 @@ export async function saveClubApplication(_previousState: ActionResult<{ status:
   const intent = formData.get("intent") === "submit" ? "submitted" : "draft";
   if (!clubId || !slug || clubId.length > 120) return fail("This club could not be identified.");
 
-  const { data: club } = await supabase.from("clubs").select("id").eq("id", clubId).maybeSingle();
+  const { data: club } = await supabase.from("clubs").select("id, applications_open_override").eq("id", clubId).maybeSingle();
   if (!club) return fail("This club is not available for applications yet.");
-  const recruitment = getRecruitmentStatus(await getClubCycles(clubId));
+  const recruitment = getRecruitmentStatus(await getClubCycles(clubId), new Date(), typeof club.applications_open_override === "boolean" ? club.applications_open_override : null);
   if (recruitment.kind !== "open_now") return fail("Applications are not currently open for this club.");
 
   const { data: prompts, error: promptsError } = await supabase

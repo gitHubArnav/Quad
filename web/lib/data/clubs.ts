@@ -14,7 +14,7 @@ type Row = Record<string, any>;
 // the UCLA organization import (id/name/organization_categories/category_tags),
 // so use those columns for the directory until the full schema is migrated.
 const LEGACY_DIRECTORY_FIELDS = "id, name, slug, organization_categories, category_tags, membership_type";
-const DIRECTORY_WITH_BRANDING = `${LEGACY_DIRECTORY_FIELDS}, logo_url, brand_colors, explore_categories`;
+const DIRECTORY_WITH_BRANDING = `${LEGACY_DIRECTORY_FIELDS}, logo_url, brand_colors, explore_categories, applications_open_override`;
 const QUAD_TEAM_DEADLINE = "2027-01-02T07:59:59.000Z";
 const STEM_CATEGORIES = new Set(["Technology", "Engineering", "Science & Math"]);
 
@@ -67,6 +67,7 @@ export function mapLegacyDirectory(rows: Row[]): ClubSummary[] {
       commitmentMin: null, commitmentMax: null,
       meetingDays: [], shortDescription: clubDescription(name), logoUrl: r.logo_url || (name === "Ascend at UCLA" ? "/clubs/ascend-at-ucla.png" : name === "180 Degrees Consulting" ? "/clubs/180-degrees-consulting.png" : name === "Bruin Microfinance" ? "/clubs/bruin-microfinance.png" : null),
       brandColors: Array.isArray(r.brand_colors) ? r.brand_colors : [], saveCount: 0,
+      applicationsOpenOverride: typeof r.applications_open_override === "boolean" ? r.applications_open_override : null,
       cycles: [], nextEventAt: null,
     };
   });
@@ -92,6 +93,7 @@ export function mapClubBase(r: Row) {
     shortDescription: clubDescription(r.name, r.short_description),
     logoUrl: r.logo_url || (isAscend ? "/clubs/ascend-at-ucla.png" : r.name === "Bruin Microfinance" ? "/clubs/bruin-microfinance.png" : null),
     brandColors: Array.isArray(r.brand_colors) ? r.brand_colors : [],
+    applicationsOpenOverride: typeof r.applications_open_override === "boolean" ? r.applications_open_override : null,
   };
 }
 

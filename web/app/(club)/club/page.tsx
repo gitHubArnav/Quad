@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { BarChart3, ClipboardList, FileQuestion, Users } from "lucide-react";
 import { getClubPortalSession } from "@/lib/data/club-portal";
 import { PageContainer, PageHeader } from "@/components/quad/PageHeader";
+import { ApplicationWindowControl } from "@/components/club/ApplicationWindowControl";
+import { getRecruitmentStatus } from "@/lib/recruitment";
+import type { CycleSummary } from "@/lib/types";
 
 type Row = Record<string, unknown>;
 const stages = [
@@ -21,14 +24,14 @@ export default async function ClubDashboardPage() {
   const { supabase, clubIds: ids } = portal;
   if (!ids.length) return <PageContainer><PageHeader title="Dashboard" /><p className="rounded-md border border-rule bg-surface p-5 text-[14px] text-ink-3">No club has been assigned to this account yet. Ask a Quad admin to invite you.</p></PageContainer>;
   const [{ data: clubs }, { data: apps }, { data: prompts }] = await Promise.all([
-    supabase.from("clubs").select("id, name").in("id", ids).order("name"),
+    supabase.from("clubs").select("id, name, applications_open_override").in("id", ids).order("name"),
     supabase.from("club_applications").select("id, club_id, review_status, status, created_at").in("club_id", ids).eq("status", "submitted"),
     supabase.from("club_application_prompts").select("id, club_id").in("club_id", ids),
   ]);
   const appIds = (apps ?? []).map((app) => String(app.id));
   const [{ data: reviews }, { data: cycles }] = await Promise.all([
     appIds.length ? supabase.from("club_application_reviews").select("application_id, rating, reviewed_at").in("application_id", appIds) : Promise.resolve({ data: [] }),
-    supabase.from("recruitment_cycles").select("club_id, term, year, opens_at, deadline_at, decisions_at").in("club_id", ids).order("year", { ascending: false }).order("opens_at", { ascending: false }),
+    supabase.from("recruitment_cycles").select("id, club_id, term, year, opens_at, deadline_at, decisions_at").in("club_id", ids).order("year", { ascending: false }).order("opens_at", { ascending: false }),
   ]);
   const cycleByClub = new Map<string, Row>();
   for (const cycle of cycles ?? []) if (!cycleByClub.has(String(cycle.club_id))) cycleByClub.set(String(cycle.club_id), cycle as Row);
@@ -61,7 +64,11 @@ export default async function ClubDashboardPage() {
           const cycle = cycleByClub.get(clubId);
           const cycleName = cycle ? `${String(cycle.term ?? "Recruitment")} ${String(cycle.year ?? "")}`.trim() : "Current application cycle";
           const deadline = cycle?.deadline_at ? new Date(String(cycle.deadline_at)).toLocaleDateString() : "No deadline listed";
+          const cycleSummaries = cycles?.filter((item) => String(item.club_id) === clubId).map((item) => ({ id: String(item.id ?? ""), term: String(item.term ?? "winter") as CycleSummary["term"], year: Number(item.year ?? new Date().getFullYear()), opensAt: item.opens_at ? String(item.opens_at) : null, deadlineAt: item.deadline_at ? String(item.deadline_at) : null, decisionsAt: item.decisions_at ? String(item.decisions_at) : null })) ?? [];
+          const override = typeof club.applications_open_override === "boolean" ? club.applications_open_override : null;
+          const applicationStatus = getRecruitmentStatus(cycleSummaries, new Date(), override);
           return <article key={clubId} className="rounded-md border border-rule bg-surface p-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="eyebrow">{cycleName}</p><h3 className="h3 mt-1">{club.name}</h3><p className="meta mt-1 text-ink-3">{clubApps.length} submissions · deadline {deadline}</p></div><div className="flex flex-wrap gap-2"><Link className="inline-flex h-9 items-center rounded-sm border border-rule-strong px-3 text-[13px] font-medium hover:bg-hover-tint" href={`/club/applications/questions?clubId=${encodeURIComponent(clubId)}`}>Manage questions</Link><Link className="inline-flex h-9 items-center rounded-sm bg-blue-700 px-3 text-[13px] font-semibold text-white hover:bg-blue-600" href={`/club/scoring?clubId=${encodeURIComponent(clubId)}`}>Open scoring</Link></div></div>
+            <ApplicationWindowControl clubId={clubId} isOpen={applicationStatus.kind === "open_now"} override={override} />
             <div className="mt-5 grid gap-2">{stages.map(([key, label, color]) => { const forClub = clubApps.filter((app) => String(app.review_status ?? "applied") === key).length; return <div key={key} className="grid grid-cols-[120px_minmax(0,1fr)_28px] items-center gap-3 text-[12px] text-ink-3"><span>{label}</span><span className="h-2 overflow-hidden rounded-full bg-surface-sunken"><span className={`block h-full rounded-full ${color}`} style={{ width: `${(forClub / max) * 100}%` }} /></span><span className="text-right tabular-nums">{forClub}</span></div>; })}</div>
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 border-t border-rule pt-3 text-[12px] text-ink-3"><span>{questionCounts.get(clubId) ?? 0} application questions</span><span>{clubApps.filter((app) => reviewedByApp.has(String(app.id))).length} applicants reviewed</span><span>{clubApps.filter((app) => ["accepted", "waitlisted", "rejected"].includes(String(app.review_status))).length} decisions</span></div>
           </article>;

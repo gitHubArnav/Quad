@@ -35,6 +35,8 @@ export type ClubSummary = {
   saveCount: number;
   /** Derived per request from cycles (see lib/recruitment.ts). */
   cycles: CycleSummary[];
+  /** Club officer override for whether applications are accepting submissions. Null follows cycle dates. */
+  applicationsOpenOverride?: boolean | null;
   nextEventAt: string | null;
 };
 

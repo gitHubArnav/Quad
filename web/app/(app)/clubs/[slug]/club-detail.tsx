@@ -88,7 +88,7 @@ export function ClubDetail({
   const relevant = useMemo(() => (now ? pickRelevantCycle(cycles, now) : (cycles[0] ?? null)), [cycles, now]);
   const [cycleId, setCycleId] = useState<string | null>(null);
   const cycle = cycles.find((c) => c.id === cycleId) ?? (relevant ? cycles.find((c) => c.id === relevant.id) : null) ?? null;
-  const status = now ? getRecruitmentStatus(cycles, now) : null;
+  const status = now ? getRecruitmentStatus(cycles, now, club.applicationsOpenOverride ?? null) : null;
   const usesQuadPortal = usesQuadApplicantPortal(club.name);
   const applicationsOpen = status?.kind === "open_now";
   const applyUrl = usesQuadPortal ? cycle?.applyUrl ?? club.applyUrl : club.websiteUrl ?? cycle?.applyUrl ?? club.applyUrl;
@@ -363,7 +363,7 @@ export function ClubDetail({
       <BreadcrumbLabel label={club.name} />
       <ClubProfileHeader
         club={club}
-        mobileStatus={<RecruitmentStatusBadge cycles={cycles} />}
+        mobileStatus={<RecruitmentStatusBadge cycles={cycles} applicationsOpenOverride={club.applicationsOpenOverride} />}
         actions={
           <div className="flex min-w-0 items-start gap-2">
             <div className="flex min-w-0 flex-col items-start gap-2">
@@ -378,7 +378,7 @@ export function ClubDetail({
                   </span>
                 ))}
               </div>
-              <RecruitmentStatusBadge cycles={cycles} />
+              <RecruitmentStatusBadge cycles={cycles} applicationsOpenOverride={club.applicationsOpenOverride} />
             </div>
             <Button variant="ghost" size="md" icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={share}>Share</Button>
           </div>

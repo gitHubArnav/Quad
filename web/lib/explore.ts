@@ -57,7 +57,7 @@ export function applyFilters(
     if (!f.mem.length && ctx.excludeGradByDefault && c.memberType === "graduate") return false;
     if (f.recruitment === "listed" && c.cycles.length === 0) return false;
     if (f.status.length) {
-      const kind = getRecruitmentStatus(c.cycles, ctx.now).kind;
+      const kind = getRecruitmentStatus(c.cycles, ctx.now, c.applicationsOpenOverride ?? null).kind;
       const status = kind === "opens_soon" ? "closed" : kind;
       if (status === "not_listed" || !f.status.includes(status)) return false;
     }

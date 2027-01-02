@@ -75,7 +75,7 @@ export function ClubRow({
       </div>
       <div className="mt-2 flex items-center gap-2 pl-11 md:contents">
         <span className="min-w-0">
-          <RecruitmentStatusBadge cycles={club.cycles} />
+          <RecruitmentStatusBadge cycles={club.cycles} applicationsOpenOverride={club.applicationsOpenOverride} />
         </span>
         <span className="ml-auto md:ml-0">
           <NextDate club={club} />
@@ -127,7 +127,7 @@ export function ClubCard({ club, reasons, from }: { club: ClubSummary; reasons?:
         )}
       </div>
       <div className="mt-auto flex items-center justify-between gap-2">
-        <RecruitmentStatusBadge cycles={club.cycles} clubName={club.name} cardLabel />
+        <RecruitmentStatusBadge cycles={club.cycles} clubName={club.name} cardLabel applicationsOpenOverride={club.applicationsOpenOverride} />
       </div>
     </div>
   );
@@ -145,11 +145,11 @@ export function FeedItem({ club, reasons, onDismiss }: { club: ClubSummary; reas
         </Link>
         <WhyLine reasons={reasons} />
         <div className="mt-2 flex flex-wrap items-center gap-3 md:hidden">
-          <RecruitmentStatusBadge cycles={club.cycles} />
+          <RecruitmentStatusBadge cycles={club.cycles} applicationsOpenOverride={club.applicationsOpenOverride} />
         </div>
       </div>
       <div className="hidden shrink-0 flex-col items-end gap-2 md:flex">
-        <RecruitmentStatusBadge cycles={club.cycles} />
+        <RecruitmentStatusBadge cycles={club.cycles} applicationsOpenOverride={club.applicationsOpenOverride} />
       </div>
       <div className="relative z-10 flex shrink-0 items-start gap-1 md:items-center">
         <span className="hidden md:inline-flex">

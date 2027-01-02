@@ -142,7 +142,7 @@ export function rankRecommendations(
     if (opts.dismissed.has(club.id) || opts.tracked.has(club.id)) continue;
     const s = scoreClub(profile, club, signals);
     if (s.excluded || s.tier < minTier) continue;
-    out.push({ club, score: s.score, tier: s.tier, reasons: s.reasons, status: getRecruitmentStatus(club.cycles, now) });
+    out.push({ club, score: s.score, tier: s.tier, reasons: s.reasons, status: getRecruitmentStatus(club.cycles, now, club.applicationsOpenOverride ?? null) });
   }
   return out.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;

@@ -135,10 +135,10 @@ const STATUS_TONE: Record<RecruitmentStatusKind, "gold" | "blue" | "neutral" | "
 };
 
 /** Derived recruitment status badge (Part 7.2). Computed on the client so "now" is fresh. */
-export function RecruitmentStatusBadge({ cycles, className, clubName, cardLabel = false }: { cycles: CycleSummary[]; className?: string; clubName?: string; cardLabel?: boolean }) {
+export function RecruitmentStatusBadge({ cycles, className, clubName, cardLabel = false, applicationsOpenOverride = null }: { cycles: CycleSummary[]; className?: string; clubName?: string; cardLabel?: boolean; applicationsOpenOverride?: boolean | null }) {
   const now = useNow();
   if (!now) return <span className={cn("inline-block h-[22px] w-24 rounded-xs bg-surface-sunken", className)} aria-hidden="true" />;
-  const status = getRecruitmentStatus(cycles, now);
+  const status = getRecruitmentStatus(cycles, now, applicationsOpenOverride);
   if (cardLabel && clubName) {
     const onQuad = usesQuadApplicantPortal(clubName);
     const nextOpen = status.cycle?.opensAt && new Date(status.cycle.opensAt) > now ? status.cycle.opensAt : null;

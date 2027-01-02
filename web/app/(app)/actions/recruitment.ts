@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { fail, ok, requireUser } from "@/lib/actions";
 import { getClubPortalSession } from "@/lib/data/club-portal";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -12,8 +12,29 @@ const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const text = (form: FormData, key: string, max = 500) => String(form.get(key) ?? "").trim().slice(0, max);
 const refreshRecruitment = () => {
-  for (const path of ["/club/scheduling", "/club/applications", "/club/applications/questions", "/applications", "/tracker", "/profile"]) revalidatePath(path);
+  for (const path of ["/club", "/club/scheduling", "/club/applications", "/club/applications/questions", "/applications", "/tracker", "/profile", "/explore", "/for-you"]) revalidatePath(path);
 };
+
+/** Let an assigned club officer override the date-based application window. */
+export async function setApplicationsOpenOverride(form: FormData): Promise<ActionResult> {
+  const portal = await getClubPortalSession();
+  const clubId = text(form, "clubId", 120);
+  const raw = text(form, "applicationsOpenOverride", 10);
+  if (!portal || !portal.clubIds.includes(clubId)) return fail("This club is unavailable.");
+  if (raw !== "true" && raw !== "false" && raw !== "schedule") return fail("Choose whether applications should be open or closed.");
+  const applicationsOpenOverride = raw === "schedule" ? null : raw === "true";
+  const clubDb = createAdminClient() ?? portal.supabase;
+  const { data, error } = await clubDb.from("clubs").update({ applications_open_override: applicationsOpenOverride }).eq("id", clubId).select("id").maybeSingle();
+  if (error || !data) {
+    if (error && ["PGRST204", "42703"].includes(String(error.code))) return fail("Application controls need a database update. Ask your Quad administrator to apply the latest migration.");
+    return fail("Couldn’t update application availability. Refresh and try again.");
+  }
+  const { data: club } = await clubDb.from("clubs").select("slug").eq("id", clubId).maybeSingle();
+  updateTag("clubs");
+  if (club?.slug) updateTag(`club-slug:${club.slug}`);
+  refreshRecruitment();
+  return ok(null);
+}
 
 export async function saveRecruitmentTrack(form: FormData): Promise<ActionResult> {
   const portal = await getClubPortalSession();
