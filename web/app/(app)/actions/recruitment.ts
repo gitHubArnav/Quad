@@ -48,6 +48,23 @@ export async function saveRecruitmentTrack(form: FormData): Promise<ActionResult
   return ok(null);
 }
 
+export async function deleteRecruitmentTrack(form: FormData): Promise<ActionResult> {
+  const portal = await getClubPortalSession();
+  const clubId = text(form, "clubId", 120), id = text(form, "id", 40);
+  if (!portal || !portal.clubIds.includes(clubId)) return fail("This club is unavailable.");
+  if (!uuid.test(id)) return fail("This track is unavailable.");
+  const rpc = (portal.supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string } | null }> }).rpc;
+  const { data, error } = await rpc("delete_club_recruitment_track", { p_club_id: clubId, p_track_id: id });
+  if (error || data !== true) {
+    if (error && ["PGRST202", "42883"].includes(String(error.code))) return fail("Track deletion needs a database update. Ask your Quad administrator to apply the latest migration.");
+    return fail("Couldn’t delete this track. Refresh and try again.");
+  }
+  updateTag("clubs");
+  updateTag(`club:${clubId}`);
+  refreshRecruitment();
+  return ok(null);
+}
+
 export async function saveInterviewSlot(form: FormData): Promise<ActionResult> {
   const portal = await getClubPortalSession();
   const clubId = text(form, "clubId", 120), kind = text(form, "kind"), applicationId = text(form, "applicationId", 40);

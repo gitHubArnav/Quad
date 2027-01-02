@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Redo2, Undo2 } from "lucide-react";
 import { ActionPanel } from "@/components/applications/ActionPanel";
 import { saveRecruitmentTrack } from "@/app/(app)/actions/recruitment";
+import { DeleteRecruitmentTrackButton } from "@/components/club/DeleteRecruitmentTrackButton";
 
 type Prompt = { id: string; prompt: string; required: boolean; maxWords: number | null; instructions: string; trackId: string | null };
 type Track = { id: string; name: string; published: boolean };
@@ -92,11 +93,11 @@ export function QuestionManager({ clubId, prompts, tracks }: { clubId: string; p
   return (
     <div className="mt-6 grid gap-6">
       <section className="grid gap-3"><h2 className="h3">Roles and tracks</h2><p className="text-[14px] text-ink-3">Publish roles to let applicants select multiple tracks.</p>
-        {[...tracks, { id: "", name: "", published: false }].map((track) => <div key={track.id || "new"} className="rounded-md border border-rule bg-surface p-4"><ActionPanel action={saveRecruitmentTrack} submitLabel={track.id ? "Save track" : "Add track"}>
+        {[...tracks, { id: "", name: "", published: false }].map((track) => <div key={track.id || "new"} className="rounded-md border border-rule bg-surface p-4"><div className={track.id ? "flex flex-wrap items-end gap-3" : ""}><ActionPanel action={saveRecruitmentTrack} submitLabel={track.id ? "Save track" : "Add track"}>
           <input type="hidden" name="clubId" value={clubId} /><input type="hidden" name="id" value={track.id} />
           <label className="grid gap-1 text-[14px]">Track name<input name="name" required maxLength={80} defaultValue={track.name} placeholder="e.g. Research" className="h-10 rounded-sm border border-rule px-3" /></label>
           <label className="flex items-center gap-2 text-[14px]"><input type="checkbox" name="published" defaultChecked={track.published} />Published</label>
-        </ActionPanel></div>)}
+        </ActionPanel>{track.id && <DeleteRecruitmentTrackButton clubId={clubId} trackId={track.id} trackName={track.name} />}</div></div>)}
       </section>
       <section>
         <h2 className="h3 mb-3">Questions applicants see</h2>
