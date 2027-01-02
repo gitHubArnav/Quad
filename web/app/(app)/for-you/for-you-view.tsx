@@ -75,7 +75,7 @@ export function ForYouView({
   const name = firstNameFrom(profile.displayName, email);
   const hasRecruiting = recs.some((r) => r.status.kind === "open_now" || r.status.kind === "opens_soon");
   const [mode, setMode] = useState<Mode>(hasRecruiting ? "recruiting" : "all");
-  const [shown, setShown] = useState(8);
+  const [shown, setShown] = useState(4);
 
   const visibleRecs = useMemo(() => {
     const live = recs.filter((r) => !state.dismissed.has(r.club.id) && !state.tracked.has(r.club.id));
@@ -87,7 +87,7 @@ export function ForYouView({
   }, [recs, mode, state.dismissed, state.tracked]);
 
   // Match meters fill once, only for the items in the very first render.
-  const [animateIds] = useState(() => new Set(recs.slice(0, 8).map((r) => r.club.id)));
+  const [animateIds] = useState(() => new Set(recs.slice(0, 4).map((r) => r.club.id)));
 
   const metaParts = [
     counts.deadlinesThisWeek ? `${counts.deadlinesThisWeek} ${counts.deadlinesThisWeek === 1 ? "deadline" : "deadlines"} this week` : null,
@@ -115,7 +115,7 @@ export function ForYouView({
 
   const nextUpSection = (
     <section aria-labelledby="next-up">
-      <SectionHeader id="next-up" title="Next up" action={<SectionLink href="/calendar">Open calendar</SectionLink>} />
+      <SectionHeader id="next-up" title="Next up" action={<SectionLink href="/calendar">View more</SectionLink>} />
       <div className="ledger">
         {nextUp === null ? (
           <p className="px-4 py-4 text-[14px] text-ink-3">
@@ -157,14 +157,14 @@ export function ForYouView({
     <section aria-labelledby="for-you-feed">
       <SectionHeader
         id="for-you-feed"
-        title="Dashboard"
+        title="Recommended"
         action={
           <SegmentedControl
             label="Recommendation filter"
             value={mode}
             onChange={(v) => {
               setMode(v);
-              setShown(8);
+              setShown(4);
             }}
             options={[
               { value: "recruiting", label: "Recruiting" },
@@ -193,10 +193,10 @@ export function ForYouView({
               <FeedItem key={r.club.id} club={r.club} reasons={r.reasons} tier={r.tier} animateMeter={animateIds.has(r.club.id)} onDismiss={() => state.dismiss(r.club)} />
             ))}
           </div>
-          {visibleRecs.length > shown && shown < 40 && (
+          {visibleRecs.length > shown && (
             <div className="mt-3">
-              <Button variant="ghost" onClick={() => setShown((s) => Math.min(s + 8, 40))}>
-                Show more
+              <Button variant="ghost" onClick={() => setShown((s) => s + 4)}>
+                View more
               </Button>
             </div>
           )}

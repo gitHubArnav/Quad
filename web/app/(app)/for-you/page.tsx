@@ -57,7 +57,7 @@ async function ForYouData() {
       });
     }
   }
-  const nextUp = calendar === null ? null : [...calendar, ...savedDeadlines].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 5);
+  const nextUp = calendar === null ? null : [...calendar, ...savedDeadlines].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 3);
 
   const applications = entries.map((e) => ({ entry: e, club: byId.get(e.clubId) })).filter((x) => x.club) as { entry: (typeof entries)[number]; club: (typeof clubs)[number] }[];
 
