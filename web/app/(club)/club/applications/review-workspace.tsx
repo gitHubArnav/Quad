@@ -42,7 +42,7 @@ export type ReviewApplication = {
   lastChangedBy: string | null;
   duplicate: boolean;
 };
-export type ReviewClub = { id: string; name: string; applications: ReviewApplication[]; tracks?: string[] };
+export type ReviewClub = { id: string; name: string; applications: ReviewApplication[]; tracks?: string[]; applicationsLive: boolean };
 
 const stageLabel = (value: string) => STAGES.find(([stage]) => stage === value)?.[1] ?? "Application received";
 const emptyAction = { ok: true as const, data: { previous: [], changedCount: 0, emailFailedCount: 0, emailSentCount: 0 } };
@@ -152,7 +152,7 @@ function ClubApplicationsCard({ club, onOpen, onRequestStage }: { club: ReviewCl
   return (
     <section className="rounded-md border border-rule bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div><h2 className="h3">{club.name}</h2><p className="meta mt-1 text-ink-3">{activeApplications.length} active{submittedSuffix(club.applications.length)}{withdrawnApplications.length ? ` · ${withdrawnApplications.length} withdrawn` : ""}</p></div>
+        <div><h2 className="flex flex-wrap items-center gap-2 text-[18px] font-semibold text-ink">{club.name}{club.applicationsLive && <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800"><span className="size-1.5 rounded-full bg-emerald-600" aria-hidden="true" />Live</span>}</h2><p className="meta mt-1 text-ink-3">{activeApplications.length} active{submittedSuffix(club.applications.length)}{withdrawnApplications.length ? ` · ${withdrawnApplications.length} withdrawn` : ""}</p></div>
         <div className="flex flex-wrap gap-2">
           <a href={`/api/club-applications/export?clubId=${encodeURIComponent(club.id)}`} className="inline-flex h-9 items-center rounded-sm bg-blue-700 px-3.5 text-[14px] font-medium text-white">Download applicant sheet</a>
         </div>

@@ -29,9 +29,10 @@ export default async function ClubApplicationsPage() {
   if (!ids.length) return <main className="mx-auto max-w-3xl py-12"><p className="eyebrow">CLUB PORTAL</p><h1 className="h1 mt-2">Applications</h1><p className="mt-3 text-ink-3">No club has been assigned to this account yet. Ask a Quad admin to invite you.</p></main>;
 
   const [{ data: clubRows }, { data: appRows }] = await Promise.all([
-    supabase.from("clubs").select("id, name").in("id", ids).order("name"),
+    supabase.from("clubs").select("id, name, applications_open_override").in("id", ids).order("name"),
     supabase.from("club_applications").select("*").in("club_id", ids).eq("status", "submitted").order("created_at", { ascending: false }),
   ]);
+  const { data: cycles } = await supabase.from("recruitment_cycles").select("club_id, opens_at, deadline_at").in("club_id", ids);
   const apps = (appRows ?? []) as Row[];
   const applicationIds = apps.map((app) => String(app.id));
   const clubIds = (clubRows ?? []).map((club) => String(club.id));
@@ -116,11 +117,13 @@ export default async function ClubApplicationsPage() {
       duplicate: Boolean(normalizedName && (nameCounts.get(normalizedName) ?? 0) > 1),
     };
   }));
+  const now = Date.now();
   const clubs: ReviewClub[] = (clubRows ?? []).map((club) => ({
     id: String(club.id),
     name: String(club.name),
     tracks: (tracks ?? []).filter((track) => String(track.club_id) === String(club.id)).map((track) => String(track.name)),
     applications: loadedApplications.filter((app) => app.clubId === String(club.id)),
+    applicationsLive: club.applications_open_override === true || (club.applications_open_override !== false && (cycles ?? []).some((cycle) => String(cycle.club_id) === String(club.id) && cycle.opens_at && cycle.deadline_at && Date.parse(String(cycle.opens_at)) <= now && now < Date.parse(String(cycle.deadline_at)))),
   }));
 
   return (

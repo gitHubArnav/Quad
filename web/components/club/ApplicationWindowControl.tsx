@@ -7,7 +7,7 @@ export function ApplicationWindowControl({ clubId, isOpen, override }: { clubId:
   const nextValue = isOpen ? "false" : "true";
   return <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-rule bg-surface-sunken p-3">
     <div>
-      <p className="text-[13px] font-semibold text-ink">Applications are {isOpen ? "open" : "closed"}</p>
+      <p className="flex items-center gap-2 text-[13px] font-semibold text-ink">Applications are {isOpen ? "open" : "closed"}{isOpen && <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800"><span className="size-1.5 rounded-full bg-emerald-600" aria-hidden="true" />Live</span>}</p>
       <p className="meta mt-0.5 text-ink-3">{override === null ? "Following the dates listed for this club." : "Manually set by a club officer."}</p>
     </div>
     <div className="flex flex-wrap items-center gap-2">

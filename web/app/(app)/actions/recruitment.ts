@@ -23,15 +23,13 @@ export async function setApplicationsOpenOverride(form: FormData): Promise<Actio
   if (!portal || !portal.clubIds.includes(clubId)) return fail("This club is unavailable.");
   if (raw !== "true" && raw !== "false" && raw !== "schedule") return fail("Choose whether applications should be open or closed.");
   const applicationsOpenOverride = raw === "schedule" ? null : raw === "true";
-  const clubDb = createAdminClient() ?? portal.supabase;
-  const { data, error } = await clubDb.from("clubs").update({ applications_open_override: applicationsOpenOverride }).eq("id", clubId).select("id").maybeSingle();
-  if (error || !data) {
-    if (error && ["PGRST204", "42703"].includes(String(error.code))) return fail("Application controls need a database update. Ask your Quad administrator to apply the latest migration.");
+  const { data, error } = await portal.supabase.rpc("set_club_application_open_override", { p_club_id: clubId, p_open: applicationsOpenOverride });
+  if (error || data !== true) {
+    if (error && ["PGRST202", "42883"].includes(String(error.code))) return fail("Application controls need a database update. Ask your Quad administrator to apply the latest migration.");
     return fail("Couldn’t update application availability. Refresh and try again.");
   }
-  const { data: club } = await clubDb.from("clubs").select("slug").eq("id", clubId).maybeSingle();
   updateTag("clubs");
-  if (club?.slug) updateTag(`club-slug:${club.slug}`);
+  updateTag(`club:${clubId}`);
   refreshRecruitment();
   return ok(null);
 }
