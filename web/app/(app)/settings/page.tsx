@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PageContainer } from "@/components/quad/PageHeader";
 import { Skeleton } from "@/components/ui/Bits";
 import { getViewer } from "@/lib/data/user";
-import { env, isEmailConfigured, isServiceRoleConfigured } from "@/lib/env";
+import { isEmailConfigured, isServiceRoleConfigured } from "@/lib/env";
 import { SettingsView } from "./settings-view";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -15,7 +15,6 @@ async function SettingsData() {
     <SettingsView
       profile={viewer.profile}
       email={viewer.email}
-      feedBase={`${env.siteUrl}/api/calendar/feed/`}
       capabilities={{ email: isEmailConfigured(), deleteAccount: isServiceRoleConfigured() }}
     />
   );

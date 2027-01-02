@@ -98,15 +98,6 @@ export async function resetDismissals(): Promise<ActionResult<{ count: number }>
   return ok({ count: data?.length ?? 0 });
 }
 
-export async function rotateIcsToken(): Promise<ActionResult<{ token: string }>> {
-  const s = await requireUser();
-  if ("error" in s) return fail(s.error);
-  const { data, error } = await s.supabase.rpc("rotate_ics_token");
-  if (error || !data) return fail(error?.message ?? "Couldn't reset the link.");
-  refresh();
-  return ok({ token: data as string });
-}
-
 export async function signOut(scope: "local" | "global" = "local"): Promise<ActionResult> {
   const s = await requireUser();
   if ("error" in s) return ok(null);

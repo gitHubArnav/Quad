@@ -1,5 +1,5 @@
 "use client";
-import { BellRing, CalendarDays, ChevronLeft, ChevronRight, MoreHorizontal, Plus, SlidersHorizontal } from "lucide-react";
+import { BellRing, CalendarDays, ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -10,10 +10,9 @@ import { Skeleton } from "@/components/ui/Bits";
 import { Checkbox } from "@/components/ui/Field";
 import { Dialog } from "@/components/ui/Dialog";
 import { IconButton } from "@/components/ui/IconButton";
-import { Menu, Popover } from "@/components/ui/Menu";
+import { Popover } from "@/components/ui/Menu";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { EmptyState, ErrorState } from "@/components/ui/States";
-import { useToast } from "@/components/ui/Toast";
 import { useNow } from "@/components/ui/useNow";
 import { cn } from "@/lib/cn";
 import {
@@ -87,7 +86,6 @@ export function CalendarView({
 }) {
   const router = useRouter();
   const params = useSearchParams();
-  const toast = useToast();
   const now = useNow();
   const todayKey = now ? dayKey(now) : null;
   const [isMobile, setIsMobile] = useState(false);
@@ -206,21 +204,6 @@ export function CalendarView({
     </div>
   );
 
-  const overflow = (
-    <Menu
-      label="Calendar options"
-      items={[
-        { label: "Download .ics", onSelect: () => (window.location.assign("/api/calendar/download")) },
-        { label: "Calendar settings", onSelect: () => router.push("/settings#calendar") },
-      ]}
-      trigger={(p) => (
-        <button {...p} type="button" aria-label="More calendar options" className="inline-flex size-8 items-center justify-center rounded-sm text-ink-3 hover:bg-hover-tint hover:text-ink">
-          <MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />
-        </button>
-      )}
-    />
-  );
-
   return (
     <>
       <PageHeader
@@ -264,7 +247,6 @@ export function CalendarView({
             <Button variant="primary" size="sm" className="hidden sm:inline-flex" icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setDialog({ open: true, draft: null })}>
               Add event
             </Button>
-            {overflow}
           </>
         }
       />
