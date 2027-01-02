@@ -15,7 +15,35 @@ type Row = Record<string, any>;
 const LEGACY_DIRECTORY_FIELDS = "id, name, slug, is_listed, organization_categories, category_tags, membership_type";
 const DIRECTORY_WITH_BRANDING = `${LEGACY_DIRECTORY_FIELDS}, logo_url, brand_colors, explore_categories, applications_open_override`;
 const QUAD_TEAM_DEADLINE = "2027-01-02T07:59:59.000Z";
-const STEM_CATEGORIES = new Set(["Technology", "Engineering", "Science & Math"]);
+// The selective clubs source labels these groups as Technology / Engineering / Analytics or Science & Math.
+const ENGINEERING_STEM_CLUB_NAMES = new Set([
+  "AI Safety at UCLA",
+  "Art.ificial",
+  "AWS Cloud Club at UCLA",
+  "Bruin Earth Solutions",
+  "Bruin Formula Racing at UCLA",
+  "Bruin Machine Learning & Analytics",
+  "Bruin Racing",
+  "Bruin Racing Baja SAE",
+  "Bruin Software Engineers",
+  "Bruin Sports Analytics",
+  "Bruin Supermileage",
+  "Creative Labs at UCLA",
+  "CruX @ UCLA",
+  "Design Build Fly at UCLA",
+  "DevX",
+  "Hack at UCLA",
+  "Illuminate",
+  "Quantum Computing Student Association at UCLA",
+  "Student Members of the American Chemical Society, UCLA Chapter",
+  "Undergraduate Mathematics Students Association",
+]);
+
+function isEngineeringOrStemClub(row: Row): boolean {
+  const sourceCategories = [row.organization_categories, row.category_tags]
+    .flatMap((value) => Array.isArray(value) ? value : value == null ? [] : [value]);
+  return sourceCategories.some((value) => /engineering|science\s*(?:&|and)\s*math|\bstem\b|technology/i.test(String(value)));
+}
 
 function withQuadTeamDeadline<T extends CycleSummary>(clubId: string, cycles: T[], extend: (cycle: CycleSummary) => T): T[] {
   if (clubId !== "quad" || cycles.some((cycle) => cycle.deadlineAt === QUAD_TEAM_DEADLINE)) return cycles;
@@ -141,8 +169,7 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const counts = new Map<string, number>((countsRes.data ?? []).map((r: Row) => [r.club_id, r.count]));
   const nextEvent = new Map<string, string>();
   for (const e of eventsRes.data ?? []) if (!nextEvent.has(e.club_id)) nextEvent.set(e.club_id, e.starts_at);
-  const clubs: ClubSummary[] = mapLegacyDirectory((directoryRows ?? []).filter((r: Row) => r.is_listed === true && r.name !== "Quad Team") as Row[])
-    .filter((club) => !STEM_CATEGORIES.has(club.category))
+  const clubs: ClubSummary[] = mapLegacyDirectory((directoryRows ?? []).filter((r: Row) => r.is_listed === true && r.name !== "Quad Team" && !ENGINEERING_STEM_CLUB_NAMES.has(String(r.name)) && !isEngineeringOrStemClub(r)) as Row[])
     .map((club) => ({
     ...club,
     saveCount: counts.get(club.id) ?? 0,
