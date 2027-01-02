@@ -169,7 +169,7 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
   const counts = new Map<string, number>((countsRes.data ?? []).map((r: Row) => [r.club_id, r.count]));
   const nextEvent = new Map<string, string>();
   for (const e of eventsRes.data ?? []) if (!nextEvent.has(e.club_id)) nextEvent.set(e.club_id, e.starts_at);
-  const clubs: ClubSummary[] = mapLegacyDirectory((directoryRows ?? []).filter((r: Row) => r.is_listed === true && r.name !== "Quad Team" && !ENGINEERING_STEM_CLUB_NAMES.has(String(r.name)) && !isEngineeringOrStemClub(r)) as Row[])
+  const clubs: ClubSummary[] = mapLegacyDirectory((directoryRows ?? []).filter((r: Row) => r.is_listed === true && !ENGINEERING_STEM_CLUB_NAMES.has(String(r.name)) && !isEngineeringOrStemClub(r)) as Row[])
     .map((club) => ({
     ...club,
     saveCount: counts.get(club.id) ?? 0,

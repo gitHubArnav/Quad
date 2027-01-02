@@ -151,6 +151,20 @@ export async function updateInterviewStaffing(form: FormData): Promise<ActionRes
   return ok(null);
 }
 
+export async function deleteInterviewSlot(form: FormData): Promise<ActionResult> {
+  const portal = await getClubPortalSession();
+  const clubId = text(form, "clubId", 120), slotId = text(form, "slotId", 40);
+  if (!portal || !portal.clubIds.includes(clubId) || !uuid.test(slotId)) return fail("Slot unavailable.");
+  const client = portal.supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }> };
+  const { data, error } = await client.rpc("delete_club_interview_slot", { p_club_id: clubId, p_slot_id: slotId });
+  if (error || data !== true) {
+    if (error && ["PGRST202", "42883"].includes(String(error.code))) return fail("Event deletion needs a database update. Ask your Quad administrator to apply the latest migration.");
+    return fail("Couldn’t delete this scheduled event. Refresh and try again.");
+  }
+  refreshRecruitment();
+  return ok(null);
+}
+
 export async function registerResumeDocument(form: FormData): Promise<ActionResult<{ id: string }>> {
   const session = await requireUser();
   if ("error" in session) return fail(session.error);

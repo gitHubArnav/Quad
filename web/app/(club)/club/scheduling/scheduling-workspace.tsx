@@ -2,11 +2,12 @@
 
 import { SchedulingCalendar, SlotDatePicker } from "./scheduling-calendar";
 import { formatClock, pacificParts } from "@/lib/scheduling-calendar";
-import { useId, useState } from "react";
-import { Plus, X, UsersRound, LockKeyhole } from "lucide-react";
+import { useId, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, X, UsersRound, LockKeyhole, Trash2 } from "lucide-react";
 import { readInterviewNotes, writeInterviewNotes } from "@/lib/interview-notes";
 import { ActionPanel } from "@/components/applications/ActionPanel";
-import { saveInterviewSlot, updateInterviewStaffing } from "@/app/(app)/actions/recruitment";
+import { deleteInterviewSlot, saveInterviewSlot, updateInterviewStaffing } from "@/app/(app)/actions/recruitment";
 
 type Person = { id: string; name: string };
 type Slot = { id: string; kind: string; startsAt: string; endsAt: string; location: string; bookable: boolean; officerIds: string[]; notes: string; applicant: string | null };
@@ -51,6 +52,27 @@ function InterviewNotes({ initial = "", suggested = [] }: { initial?: string; su
       <p className="meta text-ink-3">Visible to the club team. Names do not create accounts.</p></div>
     <input type="hidden" name="privateNotes" value={writeInterviewNotes(names, notes)} />
   </section>;
+}
+
+function DeleteSlotButton({ clubId, slotId }: { clubId: string; slotId: string }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState("");
+  const router = useRouter();
+  return <div className="mt-3 flex flex-wrap items-center gap-3">
+    <button type="button" disabled={pending} onClick={() => {
+      if (!window.confirm("Delete this scheduled event? Any applicant booking for this time will be removed.")) return;
+      const form = new FormData(); form.set("clubId", clubId); form.set("slotId", slotId);
+      setError("");
+      startTransition(async () => {
+        const result = await deleteInterviewSlot(form);
+        if (result.ok) router.refresh();
+        else setError(result.error);
+      });
+    }} className="inline-flex h-9 items-center gap-2 rounded-sm border border-red-300 px-3 text-[13px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60">
+      <Trash2 size={15} aria-hidden="true" />{pending ? "Deleting…" : "Delete scheduled event"}
+    </button>
+    {error && <p role="alert" className="text-[13px] text-red-700">{error}</p>}
+  </div>;
 }
 
 function SlotForm({ club, mode, selectedApplicationId, today }: { club: SchedulingClub; mode: "slot" | "assign" | "invite"; selectedApplicationId: string; today: string }) {
@@ -100,6 +122,7 @@ export function SchedulingWorkspace({ clubs, selectedClubId, selectedApplication
       <div className="mt-3 grid gap-3">{club.slots.length ? club.slots.map((slot) => <article id={`slot-${slot.id}`} key={slot.id} className="rounded-md border border-rule bg-surface p-4">
         <p className="font-semibold">{kindLabel(slot.kind)} · {new Date(slot.startsAt).toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "medium", timeStyle: "short" })} PT</p>
         <p className="meta mt-1 text-ink-3">{slot.applicant ? `Assigned to ${slot.applicant}` : slot.bookable ? "Booking slot" : "Assigned time"}{slot.location ? ` · ${slot.location}` : ""}</p>
+        <DeleteSlotButton clubId={club.id} slotId={slot.id} />
         <details className="mt-3"><summary className="cursor-pointer text-[14px] text-blue-700">Manage staffing and private notes</summary><div className="mt-3"><ActionPanel action={updateInterviewStaffing} submitLabel="Save staffing"><input type="hidden" name="clubId" value={club.id} /><input type="hidden" name="slotId" value={slot.id} /><Staffing officers={club.officers} selected={slot.officerIds} /><InterviewNotes initial={slot.notes} suggested={[...new Set(club.slots.flatMap((s) => readInterviewNotes(s.notes).names))]} /></ActionPanel></div></details>
       </article>) : <p className="text-ink-3">No times created yet.</p>}</div>
       {club.invitations.length > 0 && <p className="meta mt-4 text-ink-3">Awaiting booking · {club.invitations.map((i) => `${i.name} (${kindLabel(i.kind)})`).join(", ")}</p>}
