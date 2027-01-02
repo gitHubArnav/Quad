@@ -99,9 +99,15 @@ export type ClubIndexResult = { ok: true; clubs: ClubSummary[] } | { ok: false; 
 
 /** All clubs with summary fields for Explore, the palette, the landing and recommendations. Cached. */
 export async function getClubIndex(): Promise<ClubIndexResult> {
+  // Bump this when a directory change is made directly in Supabase so users
+  // don't keep seeing a previously cached club index after the listing flips.
+  return getCachedClubIndex(2);
+}
+
+async function getCachedClubIndex(cacheVersion: number): Promise<ClubIndexResult> {
   "use cache";
   cacheLife("hours");
-  cacheTag("clubs");
+  cacheTag("clubs", `clubs-index-v${cacheVersion}`);
   const supabase = createPublicClient();
   if (!supabase) return { ok: false, reason: "not_configured" };
   const [clubsRes, cyclesRes, countsRes, eventsRes] = await Promise.all([
