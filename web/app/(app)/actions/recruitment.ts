@@ -60,8 +60,28 @@ export async function saveInterviewSlot(form: FormData): Promise<ActionResult> {
     const staffing = await portal.supabase.from("club_interview_staffing").insert({ slot_id: slot.id, officer_ids: officerIds, notes: text(form, "privateNotes", 2000) });
     if (staffing.error) { await portal.supabase.from("club_interview_slots").delete().eq("id", slot.id); return fail("Couldn’t save interview staffing."); }
     if (mode === "assign") {
-      const booking = await portal.supabase.from("club_interview_bookings").upsert({ application_id: applicationId, kind, slot_id: slot.id }, { onConflict: "application_id,kind" });
-      if (booking.error) { await portal.supabase.from("club_interview_slots").delete().eq("id", slot.id); return fail("Couldn’t assign this time."); }
+      const bookingClient = createAdminClient() ?? portal.supabase;
+      const [{ data: occupied, error: occupiedError }, { data: existing, error: lookupError }] = await Promise.all([
+        bookingClient.from("club_interview_bookings").select("id, application_id").eq("slot_id", slot.id).limit(1).maybeSingle(),
+        bookingClient.from("club_interview_bookings").select("id").eq("application_id", applicationId).eq("kind", kind).limit(1).maybeSingle(),
+      ]);
+      if (occupiedError || lookupError) {
+        await portal.supabase.from("club_interview_slots").delete().eq("id", slot.id);
+        console.error("Interview booking lookup failed", occupiedError?.code ?? lookupError?.code);
+        return fail("Couldn’t check the applicant’s existing booking. Refresh and try again.");
+      }
+      if (occupied && occupied.application_id !== applicationId) {
+        await portal.supabase.from("club_interview_slots").delete().eq("id", slot.id);
+        return fail("That time is already assigned to another applicant. Choose another time.");
+      }
+      const booking = existing
+        ? await bookingClient.from("club_interview_bookings").update({ slot_id: slot.id }).eq("id", existing.id)
+        : await bookingClient.from("club_interview_bookings").insert({ application_id: applicationId, kind, slot_id: slot.id });
+      if (booking.error) {
+        console.error("Interview time assignment failed", booking.error.code);
+        await portal.supabase.from("club_interview_slots").delete().eq("id", slot.id);
+        return fail("Couldn’t assign this time. Refresh and try again; if it continues, ask your Quad administrator to update scheduling access.");
+      }
     }
   }
   if (mode === "assign" || mode === "invite") {
