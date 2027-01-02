@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { fail, ok, requireUser } from "@/lib/actions";
 import { answerToPlainText, countWords, sanitizeAnswerHtml } from "@/lib/application-progress";
 import { isEmailConfigured } from "@/lib/env";
+import { sendNotificationEmail } from "@/lib/notification-email";
 import { getClubCycles } from "@/lib/data/clubs";
 import { getRecruitmentStatus } from "@/lib/recruitment";
 import type { ActionResult } from "@/lib/types";
@@ -269,7 +270,7 @@ export async function addClubApplicationPrompt(_previousState: ActionResult<null
 }
 
 /** Only the assigned club team (or a platform admin) may update a submitted applicant's decision. */
-export async function setClubApplicationDecision(_previousState: ActionResult<{ saved: boolean; reviewStatus: string; changed: boolean }>, formData: FormData): Promise<ActionResult<{ saved: boolean; reviewStatus: string; changed: boolean }>> {
+export async function setClubApplicationDecision(_previousState: ActionResult<{ saved: boolean; reviewStatus: string; changed: boolean; emailSent: boolean; emailFailed: boolean }>, formData: FormData): Promise<ActionResult<{ saved: boolean; reviewStatus: string; changed: boolean; emailSent: boolean; emailFailed: boolean }>> {
   const session = await requireUser();
   if ("error" in session) return fail(session.error);
   const applicationId = String(formData.get("applicationId") ?? "").trim();
@@ -279,13 +280,15 @@ export async function setClubApplicationDecision(_previousState: ActionResult<{ 
 
   const { data: application } = await session.supabase
     .from("club_applications")
-    .select("id, club_id, status, review_status")
+    .select("id, club_id, user_id, status, review_status")
     .eq("id", applicationId)
     .eq("status", "submitted")
     .maybeSingle();
   if (!application) return fail("This submitted application could not be found.");
   const { data: assignment } = await session.supabase.from("club_admins").select("club_id").eq("club_id", application.club_id).eq("user_id", session.user.id).maybeSingle();
   if (!assignment && !(await isPlatformAdmin(session.supabase, session.user.id))) return fail("You are not assigned to review this club's applications.");
+  const changed = String(application.review_status ?? "applied") !== reviewStatus;
+  if (changed && !isEmailConfigured()) return fail("Email notifications are not configured yet. The stage was not changed.");
 
   const { data: updated, error } = await session.supabase
     .from("club_applications")
@@ -296,12 +299,29 @@ export async function setClubApplicationDecision(_previousState: ActionResult<{ 
     .maybeSingle();
   if (error || !updated) return fail("Couldn't update this application. Refresh the page and try again.");
 
-  const changed = String(application.review_status ?? "applied") !== String(updated.review_status);
+  const emailState = { emailSent: false, emailFailed: false };
+  if (changed) {
+    const [{ data: applicant }, { data: club }] = await Promise.all([
+      session.supabase.from("profiles").select("email, display_name").eq("id", application.user_id).maybeSingle(),
+      session.supabase.from("clubs").select("name").eq("id", application.club_id).maybeSingle(),
+    ]);
+    const clubName = String(club?.name ?? "The club");
+    const recipient = String(applicant?.email ?? "").trim();
+    if (recipient) {
+      const stageLabel = APPLICATION_STAGE_LABELS[reviewStatus as (typeof APPLICATION_STAGES)[number]];
+      emailState.emailSent = await sendNotificationEmail(
+        recipient,
+        `${clubName}: ${stageLabel}`,
+        `Hi ${String(applicant?.display_name || "there")},\n\nYour application status for ${clubName} is now: ${stageLabel}.\n\nView your applicant portal: ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://quadclubs.com"}/applications\n\nBest,\n${clubName}`,
+      );
+      emailState.emailFailed = !emailState.emailSent;
+    } else emailState.emailFailed = true;
+  }
   revalidatePath("/club/applications");
   revalidatePath("/applications");
   revalidatePath("/tracker");
   refresh();
-  return ok({ saved: true, reviewStatus: String(updated.review_status), changed });
+  return ok({ saved: true, reviewStatus: String(updated.review_status), changed, ...emailState });
 }
 
 const APPLICATION_STAGES = ["applied", "coffee_chat", "interview", "accepted", "waitlisted", "rejected"] as const;
@@ -342,33 +362,12 @@ function parseStageChanges(raw: string): StageChange[] | null {
   }
 }
 
-function replaceEmailTokens(template: string, values: { name: string; club: string; stage: string; link: string }) {
-  return template
-    .replaceAll("{{name}}", values.name)
-    .replaceAll("{{club}}", values.club)
-    .replaceAll("{{stage}}", values.stage)
-    .replaceAll("{{link}}", values.link);
-}
-
-/** Change stages for one or more applications, optionally sending a private notification to each applicant. */
+/** Change stages for one or more applications and email every applicant whose stage changed. */
 export async function updateClubApplicationStages(_previousState: ActionResult<StageUpdateResult>, formData: FormData): Promise<ActionResult<StageUpdateResult>> {
   const session = await requireUser();
   if ("error" in session) return fail(session.error);
   const changes = parseStageChanges(String(formData.get("changes") ?? ""));
   if (!changes) return fail("Choose at least one application and a valid stage.");
-  const sendEmail = formData.get("sendEmail") === "true";
-  if (sendEmail && !isEmailConfigured()) return fail("Email notifications are not configured yet. The stage was not changed.");
-  const emailTemplate = String(formData.get("emailTemplate") ?? "").trim();
-  const scheduleLink = String(formData.get("scheduleLink") ?? "").trim();
-  if (emailTemplate.length > 5000) return fail("The email message is too long.");
-  if (scheduleLink) {
-    try {
-      const parsed = new URL(scheduleLink);
-      if (!["http:", "https:"].includes(parsed.protocol)) return fail("Use a valid HTTPS scheduling link.");
-    } catch {
-      return fail("Use a valid HTTPS scheduling link.");
-    }
-  }
   const ids = changes.map((change) => change.id);
   const { data: applications, error: applicationsError } = await session.supabase
     .from("club_applications")
@@ -383,6 +382,7 @@ export async function updateClubApplicationStages(_previousState: ActionResult<S
   const newById = new Map(changes.map((change) => [change.id, change.reviewStatus]));
   const previous: StageChange[] = applications.map((app) => ({ id: String(app.id), reviewStatus: APPLICATION_STAGES.includes(String(app.review_status ?? "applied") as StageChange["reviewStatus"]) ? String(app.review_status ?? "applied") as StageChange["reviewStatus"] : "applied" }));
   const changed = previous.filter((item) => newById.get(item.id) !== item.reviewStatus);
+  if (changed.length && !isEmailConfigured()) return fail("Email notifications are not configured yet. The stages were not changed.");
   const changedIds = new Set(changed.map((item) => item.id));
   const byStage = new Map<string, string[]>();
   for (const change of changes) if (changedIds.has(change.id)) byStage.set(change.reviewStatus, [...(byStage.get(change.reviewStatus) ?? []), change.id]);
@@ -409,7 +409,7 @@ export async function updateClubApplicationStages(_previousState: ActionResult<S
 
   let emailSentCount = 0;
   let emailFailedCount = 0;
-  if (sendEmail && changed.length) {
+  if (changed.length) {
     const changedApplications = applications.filter((app) => changedIds.has(String(app.id)));
     const userIds = [...new Set(changedApplications.map((app) => String(app.user_id)))];
     const clubIds = [...new Set(changedApplications.map((app) => String(app.club_id)))];
@@ -419,32 +419,23 @@ export async function updateClubApplicationStages(_previousState: ActionResult<S
     ]);
     const applicantById = new Map((applicants ?? []).map((app) => [String(app.id), app]));
     const clubById = new Map((clubs ?? []).map((club) => [String(club.id), String(club.name)]));
+    const messages: { to: string; subject: string; text: string }[] = [];
     for (const app of changedApplications) {
       const applicant = applicantById.get(String(app.user_id));
       const stage = newById.get(String(app.id)) ?? "applied";
       if (!applicant?.email) { emailFailedCount += 1; continue; }
-      const message = replaceEmailTokens(emailTemplate || "Hi {{name}},\n\nYour {{club}} application status is now: {{stage}}.\n\n{{link}}\n\nBest,\n{{club}}", {
-        name: String(applicant.display_name || "there"),
-        club: clubById.get(String(app.club_id)) ?? "the club",
-        stage: APPLICATION_STAGE_LABELS[stage],
-        link: scheduleLink && (stage === "coffee_chat" || stage === "interview") ? `Choose a time: ${scheduleLink}` : "",
+      const clubName = clubById.get(String(app.club_id)) ?? "the club";
+      const stageLabel = APPLICATION_STAGE_LABELS[stage];
+      messages.push({
+        to: String(applicant.email),
+        subject: `${clubName}: ${stageLabel}`,
+        text: `Hi ${String(applicant.display_name || "there")},\n\nYour application status for ${clubName} is now: ${stageLabel}.\n\nView your applicant portal: ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://quadclubs.com"}/applications\n\nBest,\n${clubName}`,
       });
-      try {
-        const response = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            from: process.env.REMINDER_FROM_EMAIL,
-            to: [String(applicant.email)],
-            subject: `${clubById.get(String(app.club_id)) ?? "Club"}: ${APPLICATION_STAGE_LABELS[stage]}`,
-            text: message,
-          }),
-        });
-        if (response.ok) emailSentCount += 1;
-        else emailFailedCount += 1;
-      } catch {
-        emailFailedCount += 1;
-      }
+    }
+    for (let offset = 0; offset < messages.length; offset += 5) {
+      const sent = await Promise.all(messages.slice(offset, offset + 5).map((message) => sendNotificationEmail(message.to, message.subject, message.text)));
+      emailSentCount += sent.filter(Boolean).length;
+      emailFailedCount += sent.filter((ok) => !ok).length;
     }
   }
 

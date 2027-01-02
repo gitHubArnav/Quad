@@ -91,7 +91,7 @@ export async function saveInterviewSlot(form: FormData): Promise<ActionResult> {
   }
   if (mode === "assign" || mode === "invite") {
     const update = new FormData(); update.set("applicationId", applicationId); update.set("reviewStatus", kind);
-    const result = await setClubApplicationDecision({ ok: true, data: { saved: false, reviewStatus: "", changed: false } }, update);
+    const result = await setClubApplicationDecision({ ok: true, data: { saved: false, reviewStatus: "", changed: false, emailSent: false, emailFailed: false } }, update);
     if (!result.ok) { refreshRecruitment(); return fail("Time saved, but the application stage couldn’t be updated."); }
   }
   refreshRecruitment();

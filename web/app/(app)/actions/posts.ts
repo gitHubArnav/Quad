@@ -5,6 +5,7 @@ import { z } from "zod";
 import { fail, ok, requireUser } from "@/lib/actions";
 import { env, isEmailConfigured } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendNotificationEmail } from "@/lib/notification-email";
 import type { ActionResult, ClubPost } from "@/lib/types";
 
 const postInput = z.object({
@@ -28,7 +29,7 @@ function safeUrl(value?: string) {
   } catch { return null; }
 }
 
-export async function saveOfficerPost(input: z.input<typeof postInput>): Promise<ActionResult<ClubPost>> {
+export async function saveOfficerPost(input: z.input<typeof postInput>): Promise<ActionResult<{ post: ClubPost; emailSentCount: number; emailFailedCount: number }>> {
   const parsed = postInput.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the post details.");
   const session = await requireUser();
@@ -62,8 +63,38 @@ export async function saveOfficerPost(input: z.input<typeof postInput>): Promise
     : await session.supabase.from("club_posts").insert(row).select("id, club_id, title, body, image_url, link_url, published_at, event_at, expires_at, is_featured, status").single();
   if (result.error) return fail(result.error.code === "23505" ? "This club already has a featured post. Try again." : result.error.message);
   const r = result.data;
+  let emailSentCount = 0;
+  let emailFailedCount = 0;
+  if (value.status === "published") {
+    const admin = createAdminClient();
+    if (!admin) emailFailedCount = 1;
+    else {
+      const [{ data: club }, { data: applications, error: applicationsError }] = await Promise.all([
+        session.supabase.from("clubs").select("name").eq("id", value.clubId).maybeSingle(),
+        admin.from("club_applications").select("user_id").eq("club_id", value.clubId).eq("status", "submitted"),
+      ]);
+      const userIds = [...new Set((applications ?? []).map((application) => String(application.user_id)))];
+      if (applicationsError) emailFailedCount = 1;
+      else if (userIds.length) {
+        const { data: profiles, error: profilesError } = await admin.from("profiles").select("email").in("id", userIds);
+        const emails = [...new Set((profiles ?? []).map((profile) => String(profile.email ?? "").trim().toLowerCase()).filter((email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)))];
+        if (profilesError) emailFailedCount = userIds.length;
+        else {
+          const clubName = String(club?.name ?? "Your club");
+          const text = `${r.body}\n\nYou’re receiving this because you applied to ${clubName} on Quad.\nView updates: ${env.siteUrl}/posts`;
+          for (let offset = 0; offset < emails.length; offset += 5) {
+            const batch = emails.slice(offset, offset + 5);
+            const sent = await Promise.all(batch.map((email) => sendNotificationEmail(email, `${clubName}: ${r.title}`, text)));
+            emailSentCount += sent.filter(Boolean).length;
+            emailFailedCount += sent.filter((ok) => !ok).length;
+          }
+          emailFailedCount += userIds.length - emails.length;
+        }
+      }
+    }
+  }
   revalidatePath("/club/posts"); revalidatePath("/posts"); revalidatePath("/applications"); revalidatePath("/clubs/[slug]", "page");
-  return ok({ id: r.id, clubId: r.club_id, title: r.title, body: r.body, imageUrl: r.image_url, linkUrl: r.link_url, publishedAt: r.published_at, eventAt: r.event_at, expiresAt: r.expires_at, isFeatured: r.is_featured, status: r.status });
+  return ok({ post: { id: r.id, clubId: r.club_id, title: r.title, body: r.body, imageUrl: r.image_url, linkUrl: r.link_url, publishedAt: r.published_at, eventAt: r.event_at, expiresAt: r.expires_at, isFeatured: r.is_featured, status: r.status }, emailSentCount, emailFailedCount });
 }
 
 export async function deleteOfficerPost(id: string, clubId: string): Promise<ActionResult> {

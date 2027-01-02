@@ -41,7 +41,14 @@ export function ClubPostsManager({ clubs, posts, emailConfigured }: { clubs: Off
     setSaving(false);
     if (!result.ok) { toast({ message: result.error, tone: "error" }); return; }
     setDraft(null); setPreview(false); router.refresh();
-    toast({ message: status === "published" ? "Post published" : "Draft saved", tone: "success" });
+    toast({
+      message: status === "published"
+        ? result.data.emailFailedCount
+          ? `Update published. ${result.data.emailSentCount} applicant emails sent; ${result.data.emailFailedCount} failed.`
+          : `Update published. ${result.data.emailSentCount} applicant emails sent.`
+        : "Draft saved",
+      tone: status === "published" && result.data.emailFailedCount ? "error" : "success",
+    });
   }
   async function save(status: "draft" | "published") { if (draft) await persist(draft, status); }
   async function remove(post: ManagedPost) {
