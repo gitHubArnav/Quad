@@ -81,11 +81,9 @@ function readFilters(): Set<string> {
 export function CalendarView({
   items,
   personal,
-  feedUrl,
 }: {
   items: CalendarItem[] | null;
   personal: PersonalEvent[];
-  feedUrl: string | null;
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -213,21 +211,6 @@ export function CalendarView({
       label="Calendar options"
       items={[
         { label: "Download .ics", onSelect: () => (window.location.assign("/api/calendar/download")) },
-        ...(feedUrl
-          ? [
-              {
-                label: "Subscribe (copy feed link)",
-                onSelect: async () => {
-                  try {
-                    await navigator.clipboard.writeText(feedUrl);
-                    toast({ message: "Copied" });
-                  } catch {
-                    window.prompt("Copy this feed link", feedUrl);
-                  }
-                },
-              },
-            ]
-          : []),
         { label: "Calendar settings", onSelect: () => router.push("/settings#calendar") },
       ]}
       trigger={(p) => (
