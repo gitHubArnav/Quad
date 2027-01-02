@@ -247,7 +247,7 @@ export function ExploreView({
               className={cn(controlClass(), "h-9 w-auto appearance-none px-3 pr-8 text-[14px]")}
             >
               <option value="all">All clubs</option>
-              <option value="listed">Recruitment listed</option>
+              <option value="listed">On Quad</option>
             </select>
           </label>
           <label className="relative inline-flex items-center">
@@ -368,7 +368,7 @@ function FilterTokens({ filters: f, update }: { filters: ExploreFilters; update:
     const l = MEMBER_FILTERS.find((x) => x.key === m)?.label ?? m;
     out.push(<RemovableChip key={`m-${m}`} label={l} onRemove={() => update({ mem: f.mem.filter((x) => x !== m) })}>{l}</RemovableChip>);
   }
-  if (f.recruitment === "listed") out.push(<RemovableChip key="recruitment" label="Recruitment listed" onRemove={() => update({ recruitment: "all" })}>Recruitment listed</RemovableChip>);
+  if (f.recruitment === "listed") out.push(<RemovableChip key="recruitment" label="On Quad" onRemove={() => update({ recruitment: "all" })}>On Quad</RemovableChip>);
   return <>{out}</>;
 }
 
