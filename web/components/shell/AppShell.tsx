@@ -44,7 +44,7 @@ const NAV: { href: string; label: string; shortLabel?: string; icon: LucideIcon;
   { href: "/tracker", label: "Tracker", icon: KanbanSquare, key: "tracker" },
   { href: "/applications", label: "Applicant Portal", shortLabel: "Apply", icon: ClipboardList, key: null },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, key: "upcoming48h" },
-  { href: "/posts", label: "Posts", icon: Newspaper, key: null },
+  { href: "/posts", label: "Updates", icon: Newspaper, key: null },
   { href: "/documents", label: "Documents", icon: FileText, key: null },
 ];
 
@@ -355,7 +355,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/saved": "Saved",
   "/tracker": "Tracker",
   "/calendar": "Calendar",
-  "/posts": "Posts",
+  "/posts": "Updates",
   "/documents": "Documents",
   "/profile": "Profile",
   "/faqs": "FAQs",

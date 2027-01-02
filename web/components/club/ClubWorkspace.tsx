@@ -15,7 +15,7 @@ const links = [
   { href: "/club/applications", label: "Applications", icon: ClipboardList },
   { href: "/club/scheduling", label: "Scheduling", icon: CalendarClock },
   { href: "/club/scoring", label: "Scoring", icon: BarChart3 },
-  { href: "/club/posts", label: "Posts", icon: Newspaper },
+  { href: "/club/posts", label: "Updates", icon: Newspaper },
 ];
 
 export function ClubWorkspace({ children, email }: { children: ReactNode; email: string }) {

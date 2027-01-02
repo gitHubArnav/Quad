@@ -295,7 +295,7 @@ export function ClubDetail({
     </section>
   ) : null;
 
-  const postsSection = posts.length ? <section aria-labelledby="sec-posts" className="border-t border-rule pt-10"><SectionHeader id="sec-posts" title="Posts and updates" /><div className="grid gap-4">{posts.map((post) => <article id={`post-${post.id}`} key={post.id} className="scroll-mt-24 overflow-hidden rounded-md border border-rule bg-surface">{post.imageUrl && <img src={post.imageUrl} alt="" className="max-h-[420px] w-full object-cover" loading="lazy" /> }<div className="p-4 md:p-5"><p className="meta text-ink-3">{formatLongDate(post.publishedAt)}</p><h3 className="h3 mt-1">{post.title}</h3><p className="mt-3 whitespace-pre-line text-[15px] leading-6 text-ink-2">{post.body}</p>{post.linkUrl && <a className="mt-4 inline-flex items-center gap-1 text-[14px] font-semibold text-blue-700 hover:underline" href={post.linkUrl} target="_blank" rel="noreferrer">Learn more <ArrowUpRight size={14} /></a>}</div></article>)}</div></section> : null;
+  const postsSection = posts.length ? <section aria-labelledby="sec-posts" className="border-t border-rule pt-10"><SectionHeader id="sec-posts" title="Updates" /><div className="grid gap-4">{posts.map((post) => <article id={`post-${post.id}`} key={post.id} className="scroll-mt-24 overflow-hidden rounded-md border border-rule bg-surface">{post.imageUrl && <img src={post.imageUrl} alt="" className="max-h-[420px] w-full object-cover" loading="lazy" /> }<div className="p-4 md:p-5"><p className="meta text-ink-3">{formatLongDate(post.publishedAt)}</p><h3 className="h3 mt-1">{post.title}</h3><p className="mt-3 whitespace-pre-line text-[15px] leading-6 text-ink-2">{post.body}</p>{post.linkUrl && <a className="mt-4 inline-flex items-center gap-1 text-[14px] font-semibold text-blue-700 hover:underline" href={post.linkUrl} target="_blank" rel="noreferrer">Learn more <ArrowUpRight size={14} /></a>}</div></article>)}</div></section> : null;
 
   const eventRow = (e: ClubEvent) => (
     <EventRow
@@ -379,7 +379,7 @@ export function ClubDetail({
             { value: "recruitment", label: "Recruitment" },
             { value: "about", label: "About" },
             { value: "events", label: "Events" },
-            { value: "posts", label: `Posts${posts.length ? ` · ${posts.length}` : ""}` },
+            { value: "posts", label: `Updates${posts.length ? ` · ${posts.length}` : ""}` },
           ]}
         />
         <div role="tabpanel" id={`panel-${mobileTab}`} aria-labelledby={`tab-${mobileTab}`} className="mt-6 space-y-10">
@@ -391,7 +391,7 @@ export function ClubDetail({
           )}
           {mobileTab === "about" && <>{aboutSection}{aside}</>}
           {mobileTab === "events" && (eventsSection ?? <p className="text-[14px] text-ink-3">No events listed yet.</p>)}
-          {mobileTab === "posts" && (postsSection ?? <p className="text-[14px] text-ink-3">No posts yet.</p>)}
+          {mobileTab === "posts" && (postsSection ?? <p className="text-[14px] text-ink-3">No updates yet.</p>)}
         </div>
         <div className="mt-10">{similarSection}</div>
       </div>

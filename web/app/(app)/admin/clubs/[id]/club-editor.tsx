@@ -29,7 +29,7 @@ const SECTIONS = [
   ["links", "Links"],
   ["cycles", "Recruitment cycles"],
   ["events", "Events"],
-  ["posts", "Posts"],
+  ["posts", "Updates"],
 ] as const;
 
 function Section({ id, title, children, onSave, saving, error }: { id: string; title: string; children: ReactNode; onSave?: () => void; saving?: boolean; error?: string | null }) {
@@ -424,26 +424,26 @@ export function ClubEditor({ data, majors, suggestion }: { data: Data; majors: s
                 </div>
               </Section>
 
-              <Section id="posts" title="Posts and updates">
-                <p className="text-[14px] text-ink-3">Published posts appear on this club profile and in the calendar Posts view for applicants tracking this club.</p>
-                {data!.posts.length === 0 ? <p className="text-[14px] text-ink-3">No posts yet.</p> : (
+              <Section id="posts" title="Updates">
+                <p className="text-[14px] text-ink-3">Published updates appear on this club profile and in the Updates view for applicants tracking this club.</p>
+                {data!.posts.length === 0 ? <p className="text-[14px] text-ink-3">No updates yet.</p> : (
                   <ul className="ledger">
                     {data!.posts.map((post) => <li key={post.id} className="flex items-center gap-3 px-4 py-3">
                       <button type="button" onClick={() => { setPostDraft(post); setPostForm({ title: post.title, body: post.body, imageUrl: post.imageUrl ?? "", linkUrl: post.linkUrl ?? "", isPublished: post.isPublished }); }} className="min-w-0 flex-1 text-left">
                         <span className="block truncate font-bold">{post.title}</span><span className="meta text-ink-3">{post.isPublished ? "Published" : "Draft"}</span>
                       </button>
-                      <IconButton label="Delete post" size="sm" onClick={async () => { if (window.confirm("Delete this post?")) { const res = await deleteClubPost(post.id, c.id); if (!res.ok) toast({ message: res.error, tone: "error" }); else router.refresh(); } }}><Trash2 size={14} strokeWidth={1.75} /></IconButton>
+                      <IconButton label="Delete update" size="sm" onClick={async () => { if (window.confirm("Delete this update?")) { const res = await deleteClubPost(post.id, c.id); if (!res.ok) toast({ message: res.error, tone: "error" }); else router.refresh(); } }}><Trash2 size={14} strokeWidth={1.75} /></IconButton>
                     </li>)}
                   </ul>
                 )}
-                <div><Button variant="secondary" size="sm" icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />} onClick={() => { setPostDraft("new"); setPostForm({ title: "", body: "", imageUrl: "", linkUrl: "", isPublished: false }); }}>New post</Button></div>
+                <div><Button variant="secondary" size="sm" icon={<Plus size={14} strokeWidth={1.75} aria-hidden="true" />} onClick={() => { setPostDraft("new"); setPostForm({ title: "", body: "", imageUrl: "", linkUrl: "", isPublished: false }); }}>New update</Button></div>
                 {postDraft && <div className="grid gap-4 rounded-md border border-rule bg-surface-sunken p-4">
                   <Field label="Title">{({ id: fid }) => <Input id={fid} maxLength={120} value={postForm.title} onChange={(e) => setPostForm({ ...postForm, title: e.target.value })} />}</Field>
                   <Field label="Post" hint="Up to 4,000 characters.">{({ id: fid }) => <Textarea id={fid} rows={6} maxLength={4000} value={postForm.body} onChange={(e) => setPostForm({ ...postForm, body: e.target.value })} />}</Field>
                   <Field label="Image URL (optional)">{({ id: fid }) => <Input id={fid} type="url" placeholder="https://" value={postForm.imageUrl} onChange={(e) => setPostForm({ ...postForm, imageUrl: e.target.value })} />}</Field>
                   <Field label="Link (optional)">{({ id: fid }) => <Input id={fid} type="url" placeholder="https://" value={postForm.linkUrl} onChange={(e) => setPostForm({ ...postForm, linkUrl: e.target.value })} />}</Field>
-                  <Checkbox checked={postForm.isPublished} onChange={(checked) => setPostForm({ ...postForm, isPublished: checked })} label="Publish this post" />
-                  <div className="flex gap-2"><Button variant="primary" size="sm" loading={saving === "post"} onClick={async () => { if (!c) return; const res = await run("post", () => saveClubPost({ ...(postDraft === "new" ? {} : { id: postDraft.id }), clubId: c.id, ...postForm })); if (res.ok) { setPostDraft(null); router.refresh(); } }}>Save post</Button><Button variant="ghost" size="sm" onClick={() => setPostDraft(null)}>Cancel</Button></div>
+                  <Checkbox checked={postForm.isPublished} onChange={(checked) => setPostForm({ ...postForm, isPublished: checked })} label="Publish this update" />
+                  <div className="flex gap-2"><Button variant="primary" size="sm" loading={saving === "post"} onClick={async () => { if (!c) return; const res = await run("post", () => saveClubPost({ ...(postDraft === "new" ? {} : { id: postDraft.id }), clubId: c.id, ...postForm })); if (res.ok) { setPostDraft(null); router.refresh(); } }}>Save update</Button><Button variant="ghost" size="sm" onClick={() => setPostDraft(null)}>Cancel</Button></div>
                 </div>}
               </Section>
 
