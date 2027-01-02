@@ -40,6 +40,8 @@ export const PUBLIC_CLUB_ALLOWLIST = new Set([
   "Undergraduate Economics Society",
   "VEST at UCLA",
   "Volunteer Income Tax Assistance (VITA)",
+  // Canonical name written by the VITA onboarding migration.
+  "Volunteer Income Tax Assistance",
   "180 Degrees Consulting",
   "Ascend Consulting Group",
   "Bear Consulting at UCLA",

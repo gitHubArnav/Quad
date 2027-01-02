@@ -101,7 +101,7 @@ export type ClubIndexResult = { ok: true; clubs: ClubSummary[] } | { ok: false; 
 export async function getClubIndex(): Promise<ClubIndexResult> {
   // Bump this when a directory change is made directly in Supabase so users
   // don't keep seeing a previously cached club index after the listing flips.
-  return getCachedClubIndex(2);
+  return getCachedClubIndex(3);
 }
 
 async function getCachedClubIndex(cacheVersion: number): Promise<ClubIndexResult> {
