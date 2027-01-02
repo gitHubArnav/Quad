@@ -46,9 +46,7 @@ export type ReviewClub = { id: string; name: string; applications: ReviewApplica
 
 const stageLabel = (value: string) => STAGES.find(([stage]) => stage === value)?.[1] ?? "Application received";
 const emptyAction = { ok: true as const, data: { previous: [], changedCount: 0, emailFailedCount: 0, emailSentCount: 0 } };
-const defaultTemplate = "Hi {{name}},\n\nYour {{club}} application status is now: {{stage}}.\n\n{{link}}\n\nBest,\n{{club}}";
-
-export function ReviewWorkspace({ clubs, emailConfigured }: { clubs: ReviewClub[]; emailConfigured: boolean }) {
+export function ReviewWorkspace({ clubs }: { clubs: ReviewClub[] }) {
   const router = useRouter();
   const [selectedApplicant, setSelectedApplicant] = useState<ReviewApplication | null>(null);
   const [pendingChange, setPendingChange] = useState<{ ids: string[]; stage: Stage } | null>(null);
@@ -56,12 +54,9 @@ export function ReviewWorkspace({ clubs, emailConfigured }: { clubs: ReviewClub[
   const [revision, setRevision] = useState(0);
   const toast = useToast();
 
-  const updateStages = async (changes: { id: string; reviewStatus: Stage }[], options: { sendEmail?: boolean; emailTemplate?: string; scheduleLink?: string } = {}) => {
+  const updateStages = async (changes: { id: string; reviewStatus: Stage }[]) => {
     const form = new FormData();
     form.set("changes", JSON.stringify(changes));
-    form.set("sendEmail", String(options.sendEmail ?? false));
-    form.set("emailTemplate", options.emailTemplate ?? "");
-    form.set("scheduleLink", options.scheduleLink ?? "");
     const result = await updateClubApplicationStages(emptyAction, form);
     if (!result.ok) {
       toast({ message: result.error, tone: "error" });
@@ -97,14 +92,13 @@ export function ReviewWorkspace({ clubs, emailConfigured }: { clubs: ReviewClub[
         open={Boolean(pendingChange)}
         applications={pendingChange ? clubs.flatMap((club) => club.applications).filter((app) => pendingChange.ids.includes(app.id)) : []}
         stage={pendingChange?.stage ?? "applied"}
-        emailConfigured={emailConfigured}
         busy={busy}
         onClose={() => setPendingChange(null)}
-        onConfirm={async (options) => {
+        onConfirm={async () => {
           if (!pendingChange || busy) return;
           setBusy(true);
           try {
-            await updateStages(pendingChange.ids.map((id) => ({ id, reviewStatus: pendingChange.stage })), options);
+            await updateStages(pendingChange.ids.map((id) => ({ id, reviewStatus: pendingChange.stage })));
           } finally {
             setBusy(false);
           }
@@ -227,42 +221,18 @@ function StagePill({ label, count, selected, onClick }: { label: string; count: 
   return <button type="button" aria-pressed={selected} onClick={onClick} className={`shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium ${selected ? "border-blue-500 bg-blue-100 text-blue-900 dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-100" : "border-rule text-ink-3 hover:border-ink-3 hover:text-ink"}`}>{label} <span className="ml-1 tabular-nums opacity-75">{count}</span></button>;
 }
 
-function StageConfirmation({ open, applications, stage, emailConfigured, busy, onClose, onConfirm }: {
-  open: boolean; applications: ReviewApplication[]; stage: Stage; emailConfigured: boolean; busy: boolean; onClose: () => void;
-  onConfirm: (options: { sendEmail: boolean; emailTemplate: string; scheduleLink: string }) => void;
+function StageConfirmation({ open, applications, stage, busy, onClose, onConfirm }: {
+  open: boolean; applications: ReviewApplication[]; stage: Stage; busy: boolean; onClose: () => void;
+  onConfirm: () => void;
 }) {
-  const [sendEmail, setSendEmail] = useState(false);
-  const [emailTemplate, setEmailTemplate] = useState(defaultTemplate);
-  const [scheduleLink, setScheduleLink] = useState("");
-  const sample = applications[0];
-  const preview = (emailTemplate || defaultTemplate).replaceAll("{{name}}", sample?.name || "Applicant").replaceAll("{{club}}", sample?.clubName || "Club").replaceAll("{{stage}}", stageLabel(stage)).replaceAll("{{link}}", scheduleLink ? `Choose a time: ${scheduleLink}` : "");
   return (
     <Dialog open={open} onClose={onClose} title={`Update ${applications.length === 1 ? "application" : `${applications.length} applications`}`} wide>
       <div className="space-y-4 pb-3">
         <p className="text-[14px] text-ink-2">Set stage to <strong>{stageLabel(stage)}</strong>. Applicants&apos; trackers update automatically.</p>
-        {(stage === "coffee_chat" || stage === "interview") && (
-          <label className="block text-[13px] text-ink-2">Scheduling link (optional)
-            <input value={scheduleLink} onChange={(event) => setScheduleLink(event.target.value)} type="url" placeholder="https://calendly.com/…" className="mt-1.5 h-10 w-full rounded-sm border border-rule-strong bg-surface px-3 text-[14px] text-ink" />
-          </label>
-        )}
-        <label className="flex items-center gap-2 text-[14px] text-ink-2">
-          <input type="checkbox" checked={sendEmail} disabled={!emailConfigured} onChange={(event) => setSendEmail(event.target.checked)} className="size-4 accent-blue-500" />
-          Send email notification
-        </label>
-        {!emailConfigured && <p className="text-[12px] text-ink-3">Email notifications are not configured on this server.</p>}
-        {sendEmail && <>
-          <label className="block text-[13px] text-ink-2">Editable email message
-            <textarea value={emailTemplate} onChange={(event) => setEmailTemplate(event.target.value)} className="mt-1.5 min-h-32 w-full rounded-sm border border-rule-strong bg-surface px-3 py-2 text-[13px] leading-5 text-ink" />
-          </label>
-          <div className="rounded-sm border border-rule bg-surface-sunken p-3">
-            <p className="label text-ink-3">PREVIEW · {sample?.email || "Applicant"}{applications.length > 1 ? ` (+${applications.length - 1} more)` : ""}</p>
-            <pre className="mt-2 whitespace-pre-wrap break-words font-ui text-[13px] leading-5 text-ink-2">{preview}</pre>
-          </div>
-        </>}
       </div>
       <div className="flex flex-wrap justify-end gap-2 border-t border-rule px-6 pb-6 pt-4">
         <Button variant="secondary" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" loading={busy} onClick={() => onConfirm({ sendEmail, emailTemplate, scheduleLink })}>Confirm stage update</Button>
+        <Button variant="primary" loading={busy} onClick={onConfirm}>Confirm stage update</Button>
       </div>
     </Dialog>
   );

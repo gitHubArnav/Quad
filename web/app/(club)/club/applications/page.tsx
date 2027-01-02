@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { getClubPortalSession } from "@/lib/data/club-portal";
-import { isEmailConfigured } from "@/lib/env";
 import { ReviewWorkspace, type ReviewApplication, type ReviewClub } from "./review-workspace";
 
 type Row = Record<string, unknown>;
@@ -131,7 +130,7 @@ export default async function ClubApplicationsPage() {
       <p className="eyebrow">CLUB PORTAL</p>
       <h1 className="h1 mt-2">Applications</h1>
       <p className="mt-2 text-ink-3">Review submissions, compare officer feedback, and update decisions. Applicants&apos; trackers update automatically when you change their stage.</p>
-      <ReviewWorkspace clubs={clubs} emailConfigured={isEmailConfigured()} />
+      <ReviewWorkspace clubs={clubs} />
     </main>
   );
 }
