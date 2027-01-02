@@ -149,11 +149,11 @@ export function EventDrawer({
         <p className="meta mt-6 flex items-center gap-1.5 border-t border-rule pt-4 text-ink-3">
           {item.kind === "reminder" ? (
             <>
-              <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" /> Reminders follow your Google setting
+              <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" /> Reminders follow your calendar settings
             </>
           ) : (
             <>
-              <Check size={14} strokeWidth={2} className="text-success-700" aria-hidden="true" /> In your Google Calendar
+              <Check size={14} strokeWidth={2} className="text-success-700" aria-hidden="true" /> In your calendar
             </>
           )}
         </p>

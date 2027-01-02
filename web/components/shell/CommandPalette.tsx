@@ -79,7 +79,7 @@ export function CommandPalette({
     const actions: Row[] = [
       { key: "a-ev", group: "Actions", label: "Add personal event", icon: <Plus size={16} strokeWidth={1.75} />, run: () => go("/calendar?new=1") },
       ...(!googleConnected && googleConfigured
-        ? [{ key: "a-gc", group: "Actions", label: "Connect Google Calendar", icon: <RefreshCw size={16} strokeWidth={1.75} />, run: () => go("/settings#calendar") }]
+        ? [{ key: "a-gc", group: "Actions", label: "Connect calendar", icon: <RefreshCw size={16} strokeWidth={1.75} />, run: () => go("/settings#calendar") }]
         : []),
       {
         key: "a-ics",

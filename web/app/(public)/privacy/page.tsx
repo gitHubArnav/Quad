@@ -67,8 +67,8 @@ export default function PrivacyPage() {
           </tbody>
         </LegalTable>
       </LegalSection>
-      <LegalSection title="6. Google Calendar">
-        <p>If you choose to connect Google Calendar in Settings, Quad creates a separate calendar in your Google account and syncs Quad events and reminders to that calendar. Quad does not read or change your other Google calendars.</p>
+      <LegalSection title="6. Calendar sync">
+        <p>If you choose to connect an external calendar in Settings, Quad creates a separate calendar in that account and syncs Quad events and reminders there. Quad does not read or change your other calendars.</p>
         <p>Quad stores the Google authorization needed to keep that calendar in sync. You can disconnect at any time in Settings. Disconnecting revokes Quad&apos;s access and removes its sync data; you can also choose whether to delete the Quad calendar from Google.</p>
       </LegalSection>
       <LegalSection title="7. Cookies and browser storage">

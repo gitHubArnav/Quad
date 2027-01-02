@@ -19,8 +19,8 @@ const GOOGLE_ERRORS: Record<string, string> = {
   access_denied: "Google access wasn't granted.",
   workspace: "Your UCLA Google account doesn't allow this app. Connect a personal Google account instead.",
   unverified: "This app is still in testing with Google. Ask the Quad team to add your email as a tester.",
-  not_configured: "Google Calendar isn't configured on this server.",
-  error: "Couldn't connect Google Calendar. Try again.",
+  not_configured: "Calendar sync isn't configured on this server.",
+  error: "Couldn't connect your calendar. Try again.",
 };
 
 function hasLegacyData() {
@@ -72,7 +72,7 @@ export function SettingsView({
   useEffect(() => {
     if (toasted.current) return;
     const g = params.get("google");
-    if (g === "connected") toast({ message: "Google Calendar connected" });
+    if (g === "connected") toast({ message: "Calendar connected" });
     if (g === "error") toast({ message: GOOGLE_ERRORS[params.get("reason") ?? "error"] ?? GOOGLE_ERRORS.error, tone: "error" });
     if (g) {
       toasted.current = true;
@@ -114,7 +114,7 @@ export function SettingsView({
     setBusy(null);
     setDisconnectOpen(false);
     if (!res.ok) return toast({ message: "Couldn't disconnect. Try again.", tone: "error" });
-    toast({ message: "Google Calendar disconnected" });
+    toast({ message: "Calendar disconnected" });
     router.refresh();
   };
 
@@ -152,16 +152,16 @@ export function SettingsView({
         <div className="grid gap-6">
           {!google.connected ? (
             <div>
-              <p className="text-[14px] leading-5 text-ink-2">Add club events and reminders to a Quad calendar in your Google account. Quad only manages the calendar it creates.</p>
+              <p className="text-[14px] leading-5 text-ink-2">Add club events and reminders to a separate calendar in your account.</p>
               <div className="mt-3">
                 {capabilities.google ? (
                   <a href="/api/google/connect" className={buttonClass("primary")}>
-                    Connect Google Calendar
+                    Connect calendar
                   </a>
                 ) : (
                   <span className="flex flex-wrap items-center gap-3">
                     <Button variant="primary" disabled>
-                      Connect Google Calendar
+                      Connect calendar
                     </Button>
                     <span className="meta text-ink-3">Not configured on this server.</span>
                   </span>
@@ -173,7 +173,7 @@ export function SettingsView({
             <div>
               {(reauth || google.status === "error") && (
                 <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-danger-100 px-3 py-2 text-[14px] text-danger-700">
-                  {reauth ? "Google access expired. Reconnect to keep syncing." : "Some events couldn't sync. Quad will retry."}
+                  {reauth ? "Calendar access expired. Reconnect to keep syncing." : "Some events couldn't sync. Quad will retry."}
                   {reauth && (
                     <a href="/api/google/connect" className={buttonClass("danger", "sm")}>
                       Reconnect
@@ -194,20 +194,20 @@ export function SettingsView({
                   Disconnect
                 </Button>
               </div>
-              <p className="meta mt-3 text-ink-3">Edits made in Google to Quad events are replaced on the next sync.</p>
+              <p className="meta mt-3 text-ink-3">Edits made in your calendar to Quad events are replaced on the next sync.</p>
             </div>
           )}
 
           <p className="text-[14px] text-ink-3">Events from every club you track are added to your calendar automatically.</p>
           {google.connected && (
             <label className="flex items-center justify-between gap-4 text-[14px] text-ink-2">
-              Include reminders in Google Calendar
-              <Toggle label="Include reminders in Google Calendar" checked={prefs.googleIncludeReminders} onChange={(v) => setPref("googleIncludeReminders", v)} />
+              Include reminders in your calendar
+              <Toggle label="Include reminders in your calendar" checked={prefs.googleIncludeReminders} onChange={(v) => setPref("googleIncludeReminders", v)} />
             </label>
           )}
 
           <div>
-            <Field label="Calendar feed (Apple Calendar, Outlook)">
+            <Field label="Calendar feed">
               {({ id }) => (
                 <div className="flex gap-2">
                   <Input id={id === "feed-url" ? id : "feed-url"} value={feedUrl} readOnly onFocus={(e) => e.currentTarget.select()} className="font-mono text-[12px]" />
@@ -272,8 +272,8 @@ export function SettingsView({
         </Link>
       </p>
 
-      <ConfirmDialog open={disconnectOpen} onClose={() => setDisconnectOpen(false)} title="Disconnect Google Calendar?" confirmLabel="Disconnect" danger loading={busy === "disconnect"} onConfirm={disconnect}>
-        <Checkbox className="mt-1" checked={deleteCal} onChange={setDeleteCal} label="Also delete the Quad calendar from Google" />
+      <ConfirmDialog open={disconnectOpen} onClose={() => setDisconnectOpen(false)} title="Disconnect calendar?" confirmLabel="Disconnect" danger loading={busy === "disconnect"} onConfirm={disconnect}>
+        <Checkbox className="mt-1" checked={deleteCal} onChange={setDeleteCal} label="Also delete the Quad calendar from your account" />
       </ConfirmDialog>
       <ConfirmDialog
         open={rotateOpen}

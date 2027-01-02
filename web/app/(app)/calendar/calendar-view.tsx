@@ -220,7 +220,7 @@ export function CalendarView({
 
   const googleBlock = google.connected ? (
     <p className="meta text-ink-3">
-      Google Calendar · {google.status === "error" ? <span className="text-danger-700">Sync issue</span> : `Synced ${google.lastSyncedAt && now ? relativeTime(google.lastSyncedAt, now) : "—"}`}
+      Calendar sync · {google.status === "error" ? <span className="text-danger-700">Sync issue</span> : `Synced ${google.lastSyncedAt && now ? relativeTime(google.lastSyncedAt, now) : "—"}`}
       <br />
       <button type="button" onClick={syncNow} className="mt-1 text-blue-700 hover:underline">
         Sync now
@@ -228,7 +228,7 @@ export function CalendarView({
     </p>
   ) : google.configured ? (
     <ButtonLink href="/settings#calendar" variant="secondary" size="sm" icon={<RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />}>
-      Connect Google Calendar
+      Connect calendar
     </ButtonLink>
   ) : null;
 

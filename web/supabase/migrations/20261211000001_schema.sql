@@ -262,7 +262,7 @@ create table if not exists feedback (
 );
 
 -- ---------------------------------------------------------------------------
--- Google Calendar integration (service role only)
+-- External calendar integration (service role only)
 -- ---------------------------------------------------------------------------
 create table if not exists google_connections (
   user_id uuid primary key references profiles(id) on delete cascade,

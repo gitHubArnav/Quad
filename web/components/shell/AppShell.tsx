@@ -393,7 +393,7 @@ export function SyncStatusPill({ sync }: { sync: SyncInfo }) {
   return (
     <Link href="/settings#calendar" className="flex items-center gap-1.5 rounded-sm px-2 py-1 text-ink-3 hover:bg-hover-tint">
       <RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />
-      <span className="meta">{sync.lastSyncedAt && now ? `Synced ${relativeTime(sync.lastSyncedAt, now)}` : "Google Calendar"}</span>
+      <span className="meta">{sync.lastSyncedAt && now ? `Synced ${relativeTime(sync.lastSyncedAt, now)}` : "Calendar sync"}</span>
     </Link>
   );
 }

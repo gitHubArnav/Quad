@@ -266,7 +266,7 @@ export function ForYouView({
       )}
       {google.connected ? (
         <p className="meta flex items-center justify-between text-ink-3">
-          <span>Google Calendar synced{google.lastSyncedAt && now ? ` · ${relativeTime(google.lastSyncedAt, now)}` : ""}</span>
+          <span>Calendar synced{google.lastSyncedAt && now ? ` · ${relativeTime(google.lastSyncedAt, now)}` : ""}</span>
           <Link href="/settings#calendar" className="text-blue-700 hover:underline">
             Settings
           </Link>
@@ -286,9 +286,9 @@ export function ForYouView({
             </IconButton>
           </span>
           <h3 id="gcal-cta" className="h3">
-            Sync with Google Calendar
+            Sync calendar
           </h3>
-          <p className="mt-1 text-[14px] leading-5 text-ink-3">Club dates appear in a Quad calendar in your Google account.</p>
+          <p className="mt-1 text-[14px] leading-5 text-ink-3">Club dates appear in a separate calendar in your account.</p>
           <Link href="/settings#calendar" className={buttonClass("secondary", "sm", "mt-3")}>
             Connect
           </Link>
