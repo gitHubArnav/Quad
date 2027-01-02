@@ -224,7 +224,7 @@ function ClubApplicationsCard({ club, onOpen, onRequestStage }: { club: ReviewCl
 function submittedSuffix(total: number) { return total === 1 ? " submission" : " submissions"; }
 
 function StagePill({ label, count, selected, onClick }: { label: string; count: number; selected: boolean; onClick: () => void }) {
-  return <button type="button" aria-pressed={selected} onClick={onClick} className={`shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium ${selected ? "border-blue-400 bg-blue-500/15 text-blue-100" : "border-rule text-ink-3 hover:border-ink-3 hover:text-ink"}`}>{label} <span className="ml-1 tabular-nums opacity-75">{count}</span></button>;
+  return <button type="button" aria-pressed={selected} onClick={onClick} className={`shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium ${selected ? "border-blue-500 bg-blue-100 text-blue-900 dark:border-blue-400 dark:bg-blue-500/15 dark:text-blue-100" : "border-rule text-ink-3 hover:border-ink-3 hover:text-ink"}`}>{label} <span className="ml-1 tabular-nums opacity-75">{count}</span></button>;
 }
 
 function StageConfirmation({ open, applications, stage, emailConfigured, busy, onClose, onConfirm }: {
