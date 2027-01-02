@@ -19,16 +19,30 @@ export function ResumeUpload() {
     start(async () => {
       const db = createClient();
       if (!db) { setMessage("Upload is unavailable."); return; }
-      const { data: { user } } = await db.auth.getUser();
-      if (!user) { setMessage("Sign in to upload a resume."); return; }
-      const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
-      const contentType = extension === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-      const { error } = await db.storage.from("student-documents").upload(path, file, { contentType });
-      if (error) { setMessage("Couldn’t upload this resume. Try again."); return; }
-      const registration = new FormData(); registration.set("path", path); registration.set("name", String(form.get("name") || file.name));
-      const result = await registerResumeDocument(registration);
-      if (!result.ok) { await db.storage.from("student-documents").remove([path]); setMessage(result.error); return; }
-      element.reset(); setFileName(""); setMessage("Resume saved."); router.refresh();
+      let path: string | null = null;
+      let uploaded = false;
+      try {
+        const { data: { user } } = await db.auth.getUser();
+        if (!user) { setMessage("Sign in to upload a resume."); return; }
+        path = `${user.id}/${crypto.randomUUID()}.${extension}`;
+        const contentType = extension === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        const { error } = await db.storage.from("student-documents").upload(path, file, { contentType });
+        if (error) { setMessage("Couldn’t upload this resume. Check that it’s a PDF or DOCX under 10 MB, then try again."); return; }
+        uploaded = true;
+        const registration = new FormData(); registration.set("path", path); registration.set("name", String(form.get("name") || file.name));
+        const result = await registerResumeDocument(registration);
+        if (!result.ok) {
+          await db.storage.from("student-documents").remove([path]);
+          setMessage(result.error);
+          return;
+        }
+        element.reset(); setFileName(""); setMessage("Resume saved."); router.refresh();
+      } catch {
+        if (uploaded && path) {
+          try { await db.storage.from("student-documents").remove([path]); } catch { /* Keep the upload error visible if cleanup also fails. */ }
+        }
+        setMessage("The upload couldn’t finish. Check your connection and try again.");
+      }
     });
   }}>
     <label className="grid gap-1 text-[14px]">Version name<input name="name" maxLength={100} placeholder="e.g. Consulting resume" className="h-10 rounded-sm border border-rule px-3" /></label>

@@ -15,8 +15,12 @@ export default async function DocumentsPage() {
   if (!user) redirect("/login?next=%2Fdocuments");
   const { data: documents, error } = await db.from("student_resume_documents").select("id, name, storage_path, is_default, created_at").eq("user_id", user.id).order("created_at", { ascending: false });
   const items = await Promise.all((documents ?? []).map(async (doc) => {
-    const { data } = await db.storage.from("student-documents").createSignedUrl(String(doc.storage_path), 3600);
-    return { id: String(doc.id), name: String(doc.name), isDefault: Boolean(doc.is_default), url: data?.signedUrl ?? null };
+    try {
+      const { data } = await db.storage.from("student-documents").createSignedUrl(String(doc.storage_path), 3600);
+      return { id: String(doc.id), name: String(doc.name), isDefault: Boolean(doc.is_default), url: data?.signedUrl ?? null };
+    } catch {
+      return { id: String(doc.id), name: String(doc.name), isDefault: Boolean(doc.is_default), url: null };
+    }
   }));
   return <PageContainer className="max-w-3xl"><PageHeader title="Documents" meta="Keep resume versions ready for your next application." />
     <div className="mt-6 rounded-md border border-rule bg-surface p-5"><h2 className="h3">Upload a resume</h2><div className="mt-3"><ResumeUpload /></div></div>
