@@ -81,8 +81,8 @@ export async function saveInterviewSlot(form: FormData): Promise<ActionResult> {
     if (!uuid.test(applicationId)) return fail("Choose an applicant.");
     const { data: app } = await portal.supabase.from("club_applications").select("id").eq("id", applicationId).eq("club_id", clubId).eq("status", "submitted").maybeSingle();
     if (!app) return fail("Application unavailable.");
-    const rpc = (portal.supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }> }).rpc;
-    const { data, error } = await rpc("save_club_interview_booking", { p_club_id: clubId, p_application_id: applicationId, p_kind: kind, p_slot_id: null });
+    const client = portal.supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }> };
+    const { data, error } = await client.rpc("save_club_interview_booking", { p_club_id: clubId, p_application_id: applicationId, p_kind: kind, p_slot_id: null });
     if (error || data !== "invited") return fail(error?.message?.includes("already assigned") ? "This applicant already has an assigned time. Remove or change that time first." : "Couldn’t send the booking invitation. Refresh and try again.");
   } else {
     if (!["slot", "assign"].includes(mode) || !Number.isFinite(starts) || !Number.isFinite(ends) || ends <= starts) return fail("Choose a valid start and end time.");
@@ -100,8 +100,8 @@ export async function saveInterviewSlot(form: FormData): Promise<ActionResult> {
     const staffing = await portal.supabase.from("club_interview_staffing").insert({ slot_id: slot.id, officer_ids: officerIds, notes: text(form, "privateNotes", 2000) });
     if (staffing.error) { await portal.supabase.from("club_interview_slots").delete().eq("id", slot.id); return fail("Couldn’t save interview staffing."); }
     if (mode === "assign") {
-      const rpc = (portal.supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }> }).rpc;
-      const { data, error } = await rpc("save_club_interview_booking", { p_club_id: clubId, p_application_id: applicationId, p_kind: kind, p_slot_id: slot.id });
+      const client = portal.supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }> };
+      const { data, error } = await client.rpc("save_club_interview_booking", { p_club_id: clubId, p_application_id: applicationId, p_kind: kind, p_slot_id: slot.id });
       if (error || data !== "assigned") {
         await portal.supabase.from("club_interview_slots").delete().eq("id", slot.id);
         return fail(error?.message?.includes("already assigned") ? "That time is already assigned to another applicant. Choose another time." : "Couldn’t assign this time. Refresh and try again.");
