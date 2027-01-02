@@ -235,7 +235,7 @@ export async function getClubBySlug(slug: string): Promise<ClubPageData | null> 
   const supabase = createPublicClient();
   if (!supabase) return null;
   const { data: row } = await supabase.from("clubs").select("*").eq("slug", slug).maybeSingle();
-  if (!row || row.is_listed !== true || row.name === "Quad Team") return null;
+  if (!row || row.is_listed !== true) return null;
   cacheTag(`club:${row.id}`);
   const [cycles, events, posts] = await Promise.all([getClubCycles(row.id), getClubEvents(row.id), getClubPosts(row.id)]);
   // The legacy directory stores public recruitment events without a cycle ID.

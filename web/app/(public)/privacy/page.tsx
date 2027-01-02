@@ -28,6 +28,7 @@ export default function PrivacyPage() {
         <p><strong>When you apply through Quad:</strong></p>
         <p>Your answers to the club&apos;s questions and your resume (PDF).</p>
         <p>The club then adds decisions such as coffee chat, interview, accepted, waitlisted or rejected.</p>
+        <p>We also keep the club&apos;s application status updates so they appear in your Applicant Portal and Tracker.</p>
         <p><strong>When you contact us:</strong></p>
         <p>Feedback and corrections you send about clubs.</p>
         <p><strong>Club officers:</strong></p>
@@ -40,6 +41,8 @@ export default function PrivacyPage() {
           <li>To recommend clubs. Matches use a simple score that compares your interests, majors, goals and time with each club&apos;s category and tags, and each match shows why it appeared.</li>
           <li>To show your tracker, calendar and reminders, and to send reminder emails if you turn them on.</li>
           <li>To send your application to the club you choose.</li>
+          <li>To email you when a club changes the stage of your submitted application.</li>
+          <li>To email you when a club publishes an update, if you have a submitted application with that club.</li>
           <li>To fix problems, answer feedback and keep Quad secure.</li>
         </LegalList>
         <p>We do not sell your information, we do not show ads, and we do not use your data for advertising.</p>
@@ -62,7 +65,7 @@ export default function PrivacyPage() {
           <tbody>
             <tr><td className="border-b border-rule px-3 py-2">Database and file storage provider</td><td className="border-b border-rule px-3 py-2">Database, file storage, sign-in</td><td className="border-b border-rule px-3 py-2">Everything stored in your account</td></tr>
             <tr><td className="border-b border-rule px-3 py-2">Hosting provider</td><td className="border-b border-rule px-3 py-2">Hosting and scheduled jobs</td><td className="border-b border-rule px-3 py-2">Requests to the site, including IP addresses in server logs</td></tr>
-            <tr><td className="px-3 py-2">Resend</td><td className="px-3 py-2">Sends sign-in code emails, and reminder emails if you turn them on</td><td className="px-3 py-2">Your email address, sign-in codes and reminder text</td></tr>
+            <tr><td className="px-3 py-2">Resend</td><td className="px-3 py-2">Sends sign-in codes, optional reminders, application status notifications and club update emails</td><td className="px-3 py-2">Your email address and the related sign-in code, reminder, application status or club update content</td></tr>
           </tbody>
         </LegalTable>
       </LegalSection>
