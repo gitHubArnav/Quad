@@ -4,10 +4,8 @@ import { PageContainer } from "@/components/quad/PageHeader";
 import { createClient } from "@/lib/supabase/server";
 import { getClubIndex } from "@/lib/data/clubs";
 import { getRecommendations } from "@/lib/data/recs";
-import { getCalendar, getReminders, getTrackerEntries, getUserClubs, getViewer } from "@/lib/data/user";
-import { nextDeadline } from "@/lib/recruitment";
+import { getCalendar, getReminders, getTrackerEntries, getViewer } from "@/lib/data/user";
 import { addDays, dayKey } from "@/lib/dates";
-import type { CalendarItem } from "@/lib/types";
 import { ForYouSkeleton, ForYouView } from "./for-you-view";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -28,11 +26,10 @@ async function ForYouData() {
   if (!viewer?.profile) return null;
   const now = new Date();
   const in14 = new Date(now.getTime() + 14 * 86_400_000);
-  const [recs, index, entries, userClubs, reminders, calendar, applicationSummary] = await Promise.all([
+  const [recs, index, entries, reminders, calendar, applicationSummary] = await Promise.all([
     getRecommendations(viewer.profile, now),
     getClubIndex(),
     getTrackerEntries(),
-    getUserClubs(),
     getReminders(),
     getCalendar(now, in14).catch(() => null),
     getApplicationSummary(viewer.userId),
@@ -40,24 +37,13 @@ async function ForYouData() {
   const clubs = index.ok ? index.clubs : [];
   const byId = new Map(clubs.map((c) => [c.id, c]));
 
-  // Next up: calendar items (incl. tracked deadlines and reminders) + saved-not-tracked deadlines within 7 days.
-  const trackedIds = new Set(entries.map((e) => e.clubId));
-  const savedDeadlines: CalendarItem[] = [];
-  const in7 = new Date(now.getTime() + 7 * 86_400_000);
-  for (const uc of userClubs) {
-    if (!uc.saved || trackedIds.has(uc.clubId)) continue;
-    const c = byId.get(uc.clubId);
-    if (!c) continue;
-    const d = nextDeadline(c.cycles, now);
-    if (d && new Date(d) <= in7) {
-      const cyc = c.cycles.find((x) => x.deadlineAt === d)!;
-      savedDeadlines.push({
-        key: `deadline-${cyc.id}`, kind: "deadline", sourceId: cyc.id, type: "deadline", title: `${c.name} application`, startsAt: d, endsAt: null,
-        allDay: false, location: null, url: null, description: null, clubId: c.id, clubName: c.name, clubSlug: c.slug, note: "Saved · not tracking",
-      });
-    }
-  }
-  const nextUp = calendar === null ? null : [...calendar, ...savedDeadlines].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 3);
+  // Keep the dashboard's Next up list focused on upcoming application openings.
+  const nextUp = calendar === null
+    ? null
+    : calendar
+        .filter((item) => item.kind === "club_event" && item.type === "recruitment_event" && item.title === "Applications open")
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+        .slice(0, 3);
 
   const applications = entries.map((e) => ({ entry: e, club: byId.get(e.clubId) })).filter((x) => x.club) as { entry: (typeof entries)[number]; club: (typeof clubs)[number] }[];
 
