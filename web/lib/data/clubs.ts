@@ -118,14 +118,19 @@ export async function getClubIndex(): Promise<ClubIndexResult> {
     // Retry with only stable directory fields so optional metadata never takes
     // Explore, the tracker, or the applicant portal offline.
     console.warn("getClubIndex: retrying minimal club fields", clubsRes.error.message);
-    const fallback = await supabase.from("clubs").select(LEGACY_DIRECTORY_FIELDS).order("name");
+    const fallback = await supabase.from("clubs").select(`${LEGACY_DIRECTORY_FIELDS}, applications_open_override`).order("name");
     if (fallback.error) {
-      const minimal = await supabase.from("clubs").select("id, name").order("name");
-      if (minimal.error) {
-        console.error("getClubIndex", minimal.error.message);
-        return { ok: false, reason: "error" };
+      const legacyFallback = await supabase.from("clubs").select(LEGACY_DIRECTORY_FIELDS).order("name");
+      if (legacyFallback.error) {
+        const minimal = await supabase.from("clubs").select("id, name").order("name");
+        if (minimal.error) {
+          console.error("getClubIndex", minimal.error.message);
+          return { ok: false, reason: "error" };
+        }
+        directoryRows = minimal.data as Row[] | null;
+      } else {
+        directoryRows = legacyFallback.data as Row[] | null;
       }
-      directoryRows = minimal.data as Row[] | null;
     } else directoryRows = fallback.data as Row[] | null;
   }
   const cyclesByClub = new Map<string, CycleSummary[]>();

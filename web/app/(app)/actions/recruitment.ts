@@ -13,6 +13,8 @@ const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const text = (form: FormData, key: string, max = 500) => String(form.get(key) ?? "").trim().slice(0, max);
 const refreshRecruitment = () => {
   for (const path of ["/club", "/club/scheduling", "/club/applications", "/club/applications/questions", "/applications", "/tracker", "/profile", "/explore", "/for-you"]) revalidatePath(path);
+  revalidatePath("/clubs/[slug]", "page");
+  revalidatePath("/clubs/[slug]/apply", "page");
 };
 
 /** Let an assigned club officer override the date-based application window. */

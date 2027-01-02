@@ -15,6 +15,8 @@ import { WithdrawApplicationForm } from "./withdraw-application-form";
 import { getStudentClubPosts } from "@/lib/data/clubs";
 import { ClubUpdates } from "@/components/posts/ClubUpdates";
 import { StudentScheduling } from "@/components/applications/StudentScheduling";
+import { getRecruitmentStatus } from "@/lib/recruitment";
+import { usesQuadApplicantPortal } from "@/lib/application-clubs";
 
 export const metadata: Metadata = { title: "Applicant Portal" };
 
@@ -116,11 +118,15 @@ export default async function ApplicantPortalPage() {
             {trackedClubIds.map((id) => {
               const club = clubsById.get(id);
               if (!club) return null;
+              const applicationStatus = getRecruitmentStatus(club.cycles, new Date(now), club.applicationsOpenOverride ?? null);
+              const quadPortal = usesQuadApplicantPortal(club.name);
+              const hasForm = (promptCounts.get(id) ?? 0) > 0;
+              const canApply = quadPortal && hasForm && applicationStatus.kind === "open_now";
               return (
                 <article key={id} className="flex min-w-0 items-center gap-3 rounded-md border border-rule bg-surface p-4">
                   <ClubAvatar name={club.name} category={club.category} logoUrl={club.logoUrl} size={48} />
-                  <div className="min-w-0 flex-1"><p className="eyebrow">{club.category}</p><h3 className="truncate text-[17px] font-semibold text-ink">{club.name}</h3></div>
-                  <Link href={`/clubs/${club.slug}`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">View club</Link>
+                  <div className="min-w-0 flex-1"><p className="eyebrow">{club.category}</p><h3 className="truncate text-[17px] font-semibold text-ink">{club.name}</h3>{quadPortal && <p className={`meta mt-1 ${applicationStatus.kind === "open_now" ? "font-semibold text-green-800" : "text-ink-3"}`}>{hasForm ? applicationStatus.label : "Application form not set up yet"}</p>}</div>
+                  <Link href={canApply ? `/clubs/${club.slug}/apply` : `/clubs/${club.slug}`} className="shrink-0 text-[14px] font-semibold text-blue-700 hover:underline">{canApply ? "Apply on Quad" : "View club"}</Link>
                 </article>
               );
             })}
