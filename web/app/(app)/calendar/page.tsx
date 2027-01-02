@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/quad/PageHeader";
-import { getGoogleStatus } from "@/lib/data/shell";
 import { getCalendar, getPersonalEvents, getViewer } from "@/lib/data/user";
-import { env, isGoogleConfigured } from "@/lib/env";
+import { env } from "@/lib/env";
 import { currentTime } from "@/lib/dates";
 import { CalendarSkeleton, CalendarView } from "./calendar-view";
 
@@ -15,17 +14,15 @@ async function CalendarData() {
   const now = currentTime();
   const from = new Date(now - 120 * 86_400_000);
   const to = new Date(now + 365 * 86_400_000);
-  const [items, personal, google] = await Promise.all([
+  const [items, personal] = await Promise.all([
     getCalendar(from, to).catch(() => null),
     getPersonalEvents(),
-    viewer ? getGoogleStatus(viewer.userId) : null,
   ]);
   return (
     <CalendarView
       items={items}
       personal={personal}
       feedUrl={viewer?.profile ? `${env.siteUrl}/api/calendar/feed/${viewer.profile.icsToken}.ics` : null}
-      google={{ configured: isGoogleConfigured(), connected: Boolean(google?.connected), status: google?.status ?? null, lastSyncedAt: google?.lastSyncedAt ?? null }}
     />
   );
 }

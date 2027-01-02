@@ -1,6 +1,5 @@
 "use client";
 import {
-  AlertCircle,
   CalendarDays,
   CircleHelp,
   Newspaper,
@@ -11,7 +10,6 @@ import {
   KanbanSquare,
   LifeBuoy,
   LogOut,
-  RefreshCw,
   Search,
   Settings,
   Shield,
@@ -28,8 +26,6 @@ import { Avatar, Kbd } from "@/components/ui/Bits";
 import { Menu } from "@/components/ui/Menu";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { cn } from "@/lib/cn";
-import { relativeTime } from "@/lib/dates";
-import { useNow } from "@/components/ui/useNow";
 import { signOut } from "@/app/(app)/actions/profile";
 import { useUserState } from "@/components/quad/UserState";
 import { CommandPalette } from "./CommandPalette";
@@ -38,8 +34,6 @@ import type { PaletteClub } from "./ClubIndex";
 import { ClubWorkspace } from "@/components/club/ClubWorkspace";
 
 export type ShellCounts = { saved: number; tracker: number; upcoming48h: number; overdueReminder: boolean };
-export type SyncInfo = { connected: boolean; status: "active" | "error" | "revoked" | null; lastSyncedAt: string | null };
-
 type ShellApi = { inShell: boolean; openPalette: (mode?: "default" | "track", onTrack?: (c: PaletteClub) => void) => void; openHelp: () => void };
 const ShellCtx = createContext<ShellApi>({ inShell: false, openPalette: () => undefined, openHelp: () => undefined });
 export const useShell = () => useContext(ShellCtx);
@@ -75,14 +69,10 @@ export function AppShell({
   children,
   user,
   counts,
-  sync,
-  googleConfigured,
 }: {
   children: ReactNode;
   user: { name: string | null; email: string; avatarUrl: string | null; isAdmin: boolean };
   counts: ShellCounts;
-  sync: SyncInfo;
-  googleConfigured: boolean;
 }) {
   const path = usePathname();
   const search = useSearchParams();
@@ -187,7 +177,7 @@ export function AppShell({
         <Sidebar counts={liveCounts} user={user} isMac={isMac} onSearch={() => openPalette()} onHelp={() => setHelp(true)} from={search.get("from")} />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div ref={sentinel} className="h-px" aria-hidden="true" />
-          <TopBar scrolled={scrolled} sync={sync} onSearch={() => openPalette()} user={user} />
+          <TopBar scrolled={scrolled} onSearch={() => openPalette()} user={user} />
           <main id="main" data-quad-page={path.startsWith("/clubs/") && path.endsWith("/apply") ? "apply" : path.split("/")[1]} className="min-w-0 flex-1 pb-[calc(72px+env(safe-area-inset-bottom))] md:pb-0">
             {children}
           </main>
@@ -199,8 +189,6 @@ export function AppShell({
         mode={palette.mode}
         onTrackClub={palette.onTrack}
         onClose={() => setPalette((p) => ({ ...p, open: false }))}
-        googleConnected={sync.connected}
-        googleConfigured={googleConfigured}
       />
       <HelpDialog open={help} onClose={() => setHelp(false)} />
     </ShellCtx.Provider>
@@ -379,26 +367,7 @@ const PAGE_TITLES: Record<string, string> = {
 /** Breadcrumb for nested pages; portal target for pages to set their own crumb. */
 export const BreadcrumbCtx = createContext<{ set: (c: ReactNode) => void }>({ set: () => undefined });
 
-export function SyncStatusPill({ sync }: { sync: SyncInfo }) {
-  const now = useNow();
-  if (!sync.connected) return null;
-  if (sync.status === "error") {
-    return (
-      <Link href="/settings#calendar" className="flex items-center gap-1.5 rounded-sm px-2 py-1 text-[13px] font-medium text-danger-700 hover:bg-danger-100">
-        <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" />
-        Sync issue
-      </Link>
-    );
-  }
-  return (
-    <Link href="/settings#calendar" className="flex items-center gap-1.5 rounded-sm px-2 py-1 text-ink-3 hover:bg-hover-tint">
-      <RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />
-      <span className="meta">{sync.lastSyncedAt && now ? `Synced ${relativeTime(sync.lastSyncedAt, now)}` : "Calendar sync"}</span>
-    </Link>
-  );
-}
-
-function TopBar({ scrolled, sync, onSearch, user }: { scrolled: boolean; sync: SyncInfo; onSearch: () => void; user: { name: string | null; email: string; avatarUrl: string | null; isAdmin: boolean } }) {
+function TopBar({ scrolled, onSearch, user }: { scrolled: boolean; onSearch: () => void; user: { name: string | null; email: string; avatarUrl: string | null; isAdmin: boolean } }) {
   const path = usePathname();
   const search = useSearchParams();
   const router = useRouter();
@@ -427,9 +396,6 @@ function TopBar({ scrolled, sync, onSearch, user }: { scrolled: boolean; sync: S
             </ol>
           </nav>
         )}
-      </div>
-      <div className="hidden md:block">
-        <SyncStatusPill sync={sync} />
       </div>
       <div className="flex items-center gap-1 md:hidden">
         <button type="button" onClick={onSearch} aria-label="Search" className="inline-flex size-11 items-center justify-center text-ink-3">

@@ -4,9 +4,7 @@ import { PageContainer } from "@/components/quad/PageHeader";
 import { createClient } from "@/lib/supabase/server";
 import { getClubIndex } from "@/lib/data/clubs";
 import { getRecommendations } from "@/lib/data/recs";
-import { getGoogleStatus } from "@/lib/data/shell";
 import { getCalendar, getReminders, getTrackerEntries, getUserClubs, getViewer } from "@/lib/data/user";
-import { isGoogleConfigured } from "@/lib/env";
 import { nextDeadline } from "@/lib/recruitment";
 import { addDays, dayKey } from "@/lib/dates";
 import type { CalendarItem } from "@/lib/types";
@@ -30,14 +28,13 @@ async function ForYouData() {
   if (!viewer?.profile) return null;
   const now = new Date();
   const in14 = new Date(now.getTime() + 14 * 86_400_000);
-  const [recs, index, entries, userClubs, reminders, calendar, google, applicationSummary] = await Promise.all([
+  const [recs, index, entries, userClubs, reminders, calendar, applicationSummary] = await Promise.all([
     getRecommendations(viewer.profile, now),
     getClubIndex(),
     getTrackerEntries(),
     getUserClubs(),
     getReminders(),
     getCalendar(now, in14).catch(() => null),
-    getGoogleStatus(viewer.userId),
     getApplicationSummary(viewer.userId),
   ]);
   const clubs = index.ok ? index.clubs : [];
@@ -64,9 +61,6 @@ async function ForYouData() {
 
   const applications = entries.map((e) => ({ entry: e, club: byId.get(e.clubId) })).filter((x) => x.club) as { entry: (typeof entries)[number]; club: (typeof clubs)[number] }[];
 
-  const hideUntil = typeof viewer.profile.preferences.hideGoogleCtaUntil === "string" ? viewer.profile.preferences.hideGoogleCtaUntil : null;
-  const showGoogleCta = isGoogleConfigured() && !google.connected && userClubs.some((c) => c.saved) && (!hideUntil || new Date(hideUntil) < now);
-
   const weekEnd = new Date(now.getTime() + 7 * 86_400_000);
   const tomorrow = addDays(dayKey(now), 1);
   const deadlinesThisWeek = (calendar ?? []).filter((i) => i.kind === "deadline" && new Date(i.startsAt) <= weekEnd).length;
@@ -82,7 +76,6 @@ async function ForYouData() {
       applications={applications}
       applicationSummary={applicationSummary}
       reminders={reminders}
-      google={{ connected: google.connected, lastSyncedAt: google.lastSyncedAt, showCta: showGoogleCta }}
       counts={{ deadlinesThisWeek, interviewsSoon, active }}
     />
   );

@@ -1,7 +1,7 @@
 "use server";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
-import { fail, ok, requireUser, scheduleCalendarSync } from "@/lib/actions";
+import { fail, ok, requireUser } from "@/lib/actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revokeToken } from "@/lib/google/oauth";
 import { decrypt } from "@/lib/google/crypto";
@@ -40,7 +40,6 @@ export async function updateProfileSection(input: ProfileInput): Promise<ActionR
   const { error } = await s.supabase.from("profiles").update(toColumns(parsed.data)).eq("id", s.user.id);
   if (error) return fail(error.message);
   updateTag(`recs:${s.user.id}`);
-  if (parsed.data.autoAddTrackedEvents !== undefined || parsed.data.googleIncludeReminders !== undefined) scheduleCalendarSync(s.user.id);
   refresh();
   return ok(null);
 }
@@ -73,7 +72,7 @@ export async function completeOnboardingStep(input: z.input<typeof onboardingSte
 }
 
 /** Store a UI dismissal in profiles.preferences (e.g. hide the Google CTA for 30 days). */
-export async function setPreference(key: "hideGoogleCtaUntil" | "legacyBannerDismissed", value: string | boolean): Promise<ActionResult> {
+export async function setPreference(key: "legacyBannerDismissed", value: string | boolean): Promise<ActionResult> {
   const s = await requireUser();
   if ("error" in s) return fail(s.error);
   const { data } = await s.supabase.from("profiles").select("preferences").eq("id", s.user.id).maybeSingle();

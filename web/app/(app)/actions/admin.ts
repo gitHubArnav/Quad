@@ -1,10 +1,7 @@
 "use server";
 import { refresh, updateTag } from "next/cache";
-import { after } from "next/server";
 import { z } from "zod";
 import { fail, ok, requireUser } from "@/lib/actions";
-import { isGoogleConfigured } from "@/lib/env";
-import { markClubDirtyForAllUsers } from "@/lib/google/sync";
 import {
   adminCycleSchema,
   adminEventSchema,
@@ -30,7 +27,6 @@ function afterClubChange(clubId: string, slug?: string) {
   updateTag("clubs");
   updateTag(`club:${clubId}`);
   if (slug) updateTag(`club-slug:${slug}`);
-  if (isGoogleConfigured()) after(() => markClubDirtyForAllUsers(clubId));
   refresh();
 }
 

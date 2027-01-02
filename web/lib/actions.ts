@@ -1,9 +1,5 @@
-import "server-only";
-import { after } from "next/server";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { isGoogleConfigured } from "@/lib/env";
-import { syncAfterMutation } from "@/lib/google/sync";
 import type { ActionResult } from "@/lib/types";
 
 export type Session = { supabase: SupabaseClient; user: User };
@@ -23,10 +19,4 @@ export function fail<T = null>(error: string): ActionResult<T> {
 
 export function ok<T>(data: T): ActionResult<T> {
   return { ok: true, data };
-}
-
-/** Live Google sync: mark dirty + sync after the response is sent (Part 11.6). */
-export function scheduleCalendarSync(userId: string) {
-  if (!isGoogleConfigured()) return;
-  after(() => syncAfterMutation(userId));
 }

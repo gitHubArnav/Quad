@@ -1,11 +1,11 @@
 "use client";
-import { BellRing, CalendarDays, ChevronLeft, ChevronRight, MoreHorizontal, Plus, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { BellRing, CalendarDays, ChevronLeft, ChevronRight, MoreHorizontal, Plus, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/quad/PageHeader";
 import { EVENT_COLORS, EVENT_LABELS, EventRow } from "@/components/quad/EventRow";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Bits";
 import { Checkbox } from "@/components/ui/Field";
 import { Dialog } from "@/components/ui/Dialog";
@@ -25,7 +25,6 @@ import {
   formatWeekRange,
   monthGrid,
   parseDayKey,
-  relativeTime,
   startOfWeekMonday,
   weekdayOfKey,
   zonedParts,
@@ -83,12 +82,10 @@ export function CalendarView({
   items,
   personal,
   feedUrl,
-  google,
 }: {
   items: CalendarItem[] | null;
   personal: PersonalEvent[];
   feedUrl: string | null;
-  google: { configured: boolean; connected: boolean; status: string | null; lastSyncedAt: string | null };
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -193,13 +190,6 @@ export function CalendarView({
     setDialog({ open: true, draft: { startsAt: start.toISOString(), endsAt: end?.toISOString() ?? null, allDay: hour === undefined } as EventDraft });
   };
 
-  const syncNow = async () => {
-    const res = await fetch("/api/google/sync", { method: "POST" }).then((r) => r.json()).catch(() => null);
-    if (!res) return toast({ message: "Couldn't sync. Try again.", tone: "error" });
-    toast({ message: res.failed ? `Sync finished with ${res.failed} issues` : `Synced ${res.synced} events` });
-    router.refresh();
-  };
-
   const filterList = (
     <div className="grid gap-2">
       {TYPES.map((t) => (
@@ -217,20 +207,6 @@ export function CalendarView({
       ))}
     </div>
   );
-
-  const googleBlock = google.connected ? (
-    <p className="meta text-ink-3">
-      Calendar sync · {google.status === "error" ? <span className="text-danger-700">Sync issue</span> : `Synced ${google.lastSyncedAt && now ? relativeTime(google.lastSyncedAt, now) : "—"}`}
-      <br />
-      <button type="button" onClick={syncNow} className="mt-1 text-blue-700 hover:underline">
-        Sync now
-      </button>
-    </p>
-  ) : google.configured ? (
-    <ButtonLink href="/settings#calendar" variant="secondary" size="sm" icon={<RefreshCw size={14} strokeWidth={1.75} aria-hidden="true" />}>
-      Connect calendar
-    </ButtonLink>
-  ) : null;
 
   const overflow = (
     <Menu
@@ -328,7 +304,6 @@ export function CalendarView({
           <MiniMonth anchor={anchor} todayKey={todayKey} byDay={byDay} onPick={(k) => setParams({ date: k })} />
           <h3 className="eyebrow mb-2 mt-6 text-ink-3">Show</h3>
           {filterList}
-          <div className="mt-6 border-t border-rule pt-4">{googleBlock}</div>
         </aside>
         <div className="min-w-0 flex-1">
           {items === null ? (
@@ -388,7 +363,6 @@ export function CalendarView({
         <EventDrawer
           item={openItem}
           personal={openItem.kind === "personal_event" ? personal.find((p) => p.id === openItem.sourceId) : undefined}
-          googleConnected={google.connected}
           onClose={() => setParams({ event: null }, true)}
           onEdit={(p) => {
             setParams({ event: null }, true);

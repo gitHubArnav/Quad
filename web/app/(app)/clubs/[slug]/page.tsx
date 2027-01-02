@@ -3,7 +3,6 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { getClubBySlug, getClubIndex, getSlugRedirect } from "@/lib/data/clubs";
 import { getCalendarInclusions, getTrackerEntries, getViewer } from "@/lib/data/user";
-import { isGoogleConfigured } from "@/lib/env";
 import { ClubDetail, ClubSkeleton } from "./club-detail";
 import type { ClubSummary } from "@/lib/types";
 
@@ -60,7 +59,6 @@ async function ClubContent({ params }: { params: Promise<{ slug: string }> }) {
       autoAdd={autoAdd}
       signedIn={Boolean(viewer)}
       isAdmin={viewer?.profile?.role === "admin"}
-      googleConfigured={isGoogleConfigured()}
     />
   );
 }

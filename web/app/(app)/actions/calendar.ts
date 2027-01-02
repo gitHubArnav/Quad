@@ -1,7 +1,7 @@
 "use server";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { fail, ok, requireUser, scheduleCalendarSync } from "@/lib/actions";
+import { fail, ok, requireUser } from "@/lib/actions";
 import { firstError, personalEventSchema, uuid } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
 
@@ -13,7 +13,6 @@ async function eventToggle(table: "calendar_inclusions" | "calendar_exclusions",
     ? await s.supabase.from(table).upsert(eventIds.map((id) => ({ user_id: s.user.id, club_event_id: id })), { onConflict: "user_id,club_event_id" })
     : await s.supabase.from(table).delete().eq("user_id", s.user.id).in("club_event_id", eventIds);
   if (error) return fail(error.message);
-  scheduleCalendarSync(s.user.id);
   refresh();
   return ok({ count: eventIds.length });
 }
@@ -79,7 +78,6 @@ export async function createPersonalEvent(input: EventInput): Promise<ActionResu
     });
   }
   await syncTrackerKeyDate(s, parsed.data, data.id);
-  scheduleCalendarSync(s.user.id);
   refresh();
   return ok({ id: data.id });
 }
@@ -102,7 +100,6 @@ export async function updatePersonalEvent(input: EventInput): Promise<ActionResu
     });
   }
   await syncTrackerKeyDate(s, parsed.data, parsed.data.id);
-  scheduleCalendarSync(s.user.id);
   refresh();
   return ok(null);
 }
@@ -113,7 +110,6 @@ export async function deletePersonalEvent(id: string): Promise<ActionResult> {
   if ("error" in s) return fail(s.error);
   const { error } = await s.supabase.from("personal_events").delete().eq("id", id);
   if (error) return fail(error.message);
-  scheduleCalendarSync(s.user.id);
   refresh();
   return ok(null);
 }

@@ -1,7 +1,7 @@
 "use server";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { fail, ok, requireUser, scheduleCalendarSync } from "@/lib/actions";
+import { fail, ok, requireUser } from "@/lib/actions";
 import { usesQuadApplicantPortal } from "@/lib/application-clubs";
 import { firstError, reorderSchema, setStatusSchema, trackSchema, uuid } from "@/lib/validation";
 import type { ActionResult, ResultOutcome, TrackerStatus } from "@/lib/types";
@@ -46,7 +46,6 @@ export async function trackClub(input: { clubId: string }): Promise<ActionResult
     .from("user_clubs")
     .upsert({ user_id: s.user.id, club_id: clubId, saved: true, saved_at: new Date().toISOString() }, { onConflict: "user_id,club_id" });
   if (saveError) return fail(saveError.message);
-  scheduleCalendarSync(s.user.id);
   refresh();
   return ok({ entryId: entry.id });
 }
@@ -75,7 +74,6 @@ export async function untrackClub(entryId: string): Promise<ActionResult> {
   if (submittedApplication) return fail("Submitted applications stay in your tracker. The club controls their stage updates.");
   const { error } = await s.supabase.from("tracker_entries").delete().eq("id", entryId).eq("user_id", s.user.id);
   if (error) return fail(error.message);
-  scheduleCalendarSync(s.user.id);
   refresh();
   return ok(null);
 }

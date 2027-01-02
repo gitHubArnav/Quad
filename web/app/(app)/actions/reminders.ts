@@ -1,7 +1,7 @@
 "use server";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { fail, ok, requireUser, scheduleCalendarSync } from "@/lib/actions";
+import { fail, ok, requireUser } from "@/lib/actions";
 import { firstError, reminderSchema, reminderUpdateSchema, uuid } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
 
@@ -25,7 +25,6 @@ export async function createReminder(input: z.input<typeof reminderSchema>): Pro
     .select("id")
     .single();
   if (error || !data) return fail(error?.message ?? "Couldn't save the reminder.");
-  scheduleCalendarSync(s.user.id);
   refresh();
   return ok({ id: data.id });
 }
@@ -44,7 +43,6 @@ export async function updateReminder(input: z.input<typeof reminderUpdateSchema>
   }
   const { error } = await s.supabase.from("reminders").update(patch).eq("id", parsed.data.id);
   if (error) return fail(error.message);
-  scheduleCalendarSync(s.user.id);
   refresh();
   return ok(null);
 }
@@ -55,7 +53,6 @@ export async function deleteReminder(id: string): Promise<ActionResult> {
   if ("error" in s) return fail(s.error);
   const { error } = await s.supabase.from("reminders").delete().eq("id", id);
   if (error) return fail(error.message);
-  scheduleCalendarSync(s.user.id);
   refresh();
   return ok(null);
 }
@@ -66,7 +63,6 @@ export async function toggleReminderDone(id: string, done: boolean): Promise<Act
   if ("error" in s) return fail(s.error);
   const { error } = await s.supabase.from("reminders").update({ done }).eq("id", id);
   if (error) return fail(error.message);
-  scheduleCalendarSync(s.user.id);
   refresh();
   return ok(null);
 }

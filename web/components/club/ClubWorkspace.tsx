@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, CalendarClock, ChevronUp, ClipboardList, LayoutDashboard, LogOut, Settings, SunMoon, Newspaper, UserRound } from "lucide-react";
+import { BarChart3, CalendarClock, ChevronUp, ClipboardList, LayoutDashboard, LogOut, Settings, SunMoon, Newspaper } from "lucide-react";
 import { signOut } from "@/app/(app)/actions/profile";
 import { QuadLockup, QuadMark } from "@/components/brand/QuadMark";
 import { Avatar } from "@/components/ui/Bits";
@@ -43,9 +43,8 @@ export function ClubWorkspace({ children, email }: { children: ReactNode; email:
             side="top"
             align="start"
             items={[
-              { label: "Profile", onSelect: () => router.push("/club/profile"), icon: <UserRound size={16} strokeWidth={1.75} /> },
               { label: "Appearance", onSelect: () => router.push("/club/appearance"), icon: <SunMoon size={16} strokeWidth={1.75} /> },
-              { label: "Settings", onSelect: () => router.push("/club/settings"), icon: <Settings size={16} strokeWidth={1.75} /> },
+              { label: "Admin access", onSelect: () => router.push("/club/settings"), icon: <Settings size={16} strokeWidth={1.75} /> },
               { type: "divider" },
               { label: "Sign out", icon: <LogOut size={16} strokeWidth={1.75} />, onSelect: async () => { await signOut(); window.location.assign("/"); } },
             ]}

@@ -1,20 +1,6 @@
 import "server-only";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { getCalendar, getReminders, getTrackerEntries, getUserClubs } from "./user";
-import type { SyncInfo, ShellCounts } from "@/components/shell/AppShell";
-
-/** Google connection status for the session user (service role, scoped to the user id). */
-export async function getGoogleStatus(userId: string): Promise<SyncInfo & { email: string | null; lastError: string | null }> {
-  const admin = createAdminClient();
-  if (!admin) return { connected: false, status: null, lastSyncedAt: null, email: null, lastError: null };
-  const { data } = await admin
-    .from("google_connections")
-    .select("status, last_synced_at, google_email, last_error")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (!data) return { connected: false, status: null, lastSyncedAt: null, email: null, lastError: null };
-  return { connected: true, status: data.status, lastSyncedAt: data.last_synced_at, email: data.google_email, lastError: data.last_error };
-}
+import type { ShellCounts } from "@/components/shell/AppShell";
 
 export async function getShellCounts(): Promise<ShellCounts> {
   const now = new Date();

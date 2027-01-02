@@ -1,5 +1,5 @@
 "use client";
-import { AlertCircle, ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -23,13 +23,11 @@ const ADDRESS_RE = /\d+\s+\w+.*(st|street|ave|avenue|blvd|boulevard|dr|drive|rd|
 export function EventDrawer({
   item,
   personal,
-  googleConnected,
   onClose,
   onEdit,
 }: {
   item: CalendarItem;
   personal?: PersonalEvent;
-  googleConnected: boolean;
   onClose: () => void;
   onEdit: (p: PersonalEvent) => void;
 }) {
@@ -144,19 +142,6 @@ export function EventDrawer({
           Event link
           <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
         </a>
-      )}
-      {googleConnected && (
-        <p className="meta mt-6 flex items-center gap-1.5 border-t border-rule pt-4 text-ink-3">
-          {item.kind === "reminder" ? (
-            <>
-              <AlertCircle size={14} strokeWidth={1.75} aria-hidden="true" /> Reminders follow your calendar settings
-            </>
-          ) : (
-            <>
-              <Check size={14} strokeWidth={2} className="text-success-700" aria-hidden="true" /> In your calendar
-            </>
-          )}
-        </p>
       )}
     </Dialog>
   );

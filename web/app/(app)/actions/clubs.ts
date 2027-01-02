@@ -1,7 +1,7 @@
 "use server";
 import { refresh } from "next/cache";
 import { clubIdSchema, firstError } from "@/lib/validation";
-import { fail, ok, requireUser, scheduleCalendarSync } from "@/lib/actions";
+import { fail, ok, requireUser } from "@/lib/actions";
 import type { ActionResult } from "@/lib/types";
 
 async function upsertUserClub(clubId: unknown, values: Record<string, unknown>): Promise<ActionResult> {
@@ -36,7 +36,6 @@ export async function unsaveClub(clubId: string, stopTracking = false): Promise<
     if (applicationError) return fail(applicationError.message);
     if (submittedApplication) return fail("Submitted applications stay in your tracker. The club controls their stage updates.");
     await s.supabase.from("tracker_entries").delete().eq("club_id", clubId).eq("user_id", s.user.id);
-    scheduleCalendarSync(s.user.id);
   }
   return upsertUserClub(clubId, { saved: false, saved_at: null });
 }

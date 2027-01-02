@@ -63,13 +63,11 @@ export default function PrivacyPage() {
             <tr><td className="border-b border-rule px-3 py-2">Database and file storage provider</td><td className="border-b border-rule px-3 py-2">Database, file storage, sign-in</td><td className="border-b border-rule px-3 py-2">Everything stored in your account</td></tr>
             <tr><td className="border-b border-rule px-3 py-2">Hosting provider</td><td className="border-b border-rule px-3 py-2">Hosting and scheduled jobs</td><td className="border-b border-rule px-3 py-2">Requests to the site, including IP addresses in server logs</td></tr>
             <tr><td className="px-3 py-2">Resend</td><td className="px-3 py-2">Sends sign-in code emails, and reminder emails if you turn them on</td><td className="px-3 py-2">Your email address, sign-in codes and reminder text</td></tr>
-            <tr><td className="px-3 py-2">Google</td><td className="px-3 py-2">Creates and syncs the Quad calendar in your Google account, if you connect it</td><td className="px-3 py-2">Your Google account email and the Quad events and reminders you choose to sync</td></tr>
           </tbody>
         </LegalTable>
       </LegalSection>
-      <LegalSection title="6. Calendar sync">
-        <p>If you choose to connect an external calendar in Settings, Quad creates a separate calendar in that account and syncs Quad events and reminders there. Quad does not read or change your other calendars.</p>
-        <p>Quad stores the Google authorization needed to keep that calendar in sync. You can disconnect at any time in Settings. Disconnecting revokes Quad&apos;s access and removes its sync data; you can also choose whether to delete the Quad calendar from Google.</p>
+      <LegalSection title="6. Calendar feeds">
+        <p>Quad provides a private calendar feed and an .ics download of events in Quad. You can add the feed to a calendar app yourself; Quad does not connect to or sync with an external calendar account.</p>
       </LegalSection>
       <LegalSection title="7. Cookies and browser storage">
         <p>Quad uses a small number of first-party cookies and browser storage.</p>

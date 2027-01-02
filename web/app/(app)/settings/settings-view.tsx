@@ -1,27 +1,15 @@
 "use client";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { deleteAccount, rotateIcsToken, signOut, updateProfileSection } from "@/app/(app)/actions/profile";
 import { PageHeader } from "@/components/quad/PageHeader";
 import { SettingsSection } from "@/components/quad/SettingsSection";
-import { Button, ButtonLink, buttonClass } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { ConfirmDialog, Dialog } from "@/components/ui/Dialog";
 import { HoldToConfirmButton } from "@/components/ui/HoldToConfirmButton";
-import { Checkbox, Field, Input, Toggle } from "@/components/ui/Field";
-import { Badge } from "@/components/ui/Status";
+import { Field, Input, Toggle } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
-import { useNow } from "@/components/ui/useNow";
-import { relativeTime } from "@/lib/dates";
 import type { Profile } from "@/lib/types";
 import Link from "next/link";
-
-const GOOGLE_ERRORS: Record<string, string> = {
-  access_denied: "Google access wasn't granted.",
-  workspace: "Your UCLA Google account doesn't allow this app. Connect a personal Google account instead.",
-  unverified: "This app is still in testing with Google. Ask the Quad team to add your email as a tester.",
-  not_configured: "Calendar sync isn't configured on this server.",
-  error: "Couldn't connect your calendar. Try again.",
-};
 
 function hasLegacyData() {
   try {
@@ -34,51 +22,31 @@ function hasLegacyData() {
 export function SettingsView({
   profile,
   email,
-  google,
   feedBase,
   capabilities,
 }: {
   profile: Profile;
   email: string;
-  google: { connected: boolean; status: string | null; lastSyncedAt: string | null; email: string | null; lastError: string | null };
   feedBase: string;
-  capabilities: { google: boolean; email: boolean; deleteAccount: boolean };
+  capabilities: { email: boolean; deleteAccount: boolean };
 }) {
-  const router = useRouter();
-  const params = useSearchParams();
   const toast = useToast();
-  const now = useNow();
   const [token, setToken] = useState(profile.icsToken);
   const [prefs, setPrefs] = useState({
-    googleIncludeReminders: profile.googleIncludeReminders,
     emailReminders: profile.emailReminders,
     dailyDigest: profile.dailyDigest,
   });
-  const [disconnectOpen, setDisconnectOpen] = useState(false);
-  const [deleteCal, setDeleteCal] = useState(true);
   const [rotateOpen, setRotateOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [legacy, setLegacy] = useState(false);
-  const toasted = useRef(false);
   const feedUrl = `${feedBase}${token}.ics`;
 
   useEffect(() => {
     const t = setTimeout(() => setLegacy(hasLegacyData()), 0);
     return () => clearTimeout(t);
   }, []);
-
-  useEffect(() => {
-    if (toasted.current) return;
-    const g = params.get("google");
-    if (g === "connected") toast({ message: "Calendar connected" });
-    if (g === "error") toast({ message: GOOGLE_ERRORS[params.get("reason") ?? "error"] ?? GOOGLE_ERRORS.error, tone: "error" });
-    if (g) {
-      toasted.current = true;
-      window.history.replaceState(null, "", "/settings#calendar");
-    }
-  }, [params, toast]);
 
   const setPref = async (key: keyof typeof prefs, value: boolean) => {
     const before = prefs[key];
@@ -98,27 +66,6 @@ export function SettingsView({
       (document.getElementById("feed-url") as HTMLInputElement | null)?.select();
     }
   };
-
-  const syncNow = async () => {
-    setBusy("sync");
-    const res = await fetch("/api/google/sync", { method: "POST" }).then((r) => r.json()).catch(() => null);
-    setBusy(null);
-    if (!res || res.error) return toast({ message: "Couldn't sync. Try again.", tone: "error" });
-    toast({ message: res.failed ? `Sync finished with ${res.failed} issues` : `Synced ${res.synced} events` });
-    router.refresh();
-  };
-
-  const disconnect = async () => {
-    setBusy("disconnect");
-    const res = await fetch("/api/google/disconnect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deleteCalendar: deleteCal }) });
-    setBusy(null);
-    setDisconnectOpen(false);
-    if (!res.ok) return toast({ message: "Couldn't disconnect. Try again.", tone: "error" });
-    toast({ message: "Calendar disconnected" });
-    router.refresh();
-  };
-
-  const reauth = google.status === "error" && google.lastError === "reauth";
 
   return (
     <>
@@ -150,61 +97,7 @@ export function SettingsView({
 
       <SettingsSection id="calendar" title="Calendar">
         <div className="grid gap-6">
-          {!google.connected ? (
-            <div>
-              <p className="text-[14px] leading-5 text-ink-2">Add club events and reminders to a separate calendar in your account.</p>
-              <div className="mt-3">
-                {capabilities.google ? (
-                  <a href="/api/google/connect" className={buttonClass("primary")}>
-                    Connect calendar
-                  </a>
-                ) : (
-                  <span className="flex flex-wrap items-center gap-3">
-                    <Button variant="primary" disabled>
-                      Connect calendar
-                    </Button>
-                    <span className="meta text-ink-3">Not configured on this server.</span>
-                  </span>
-                )}
-              </div>
-              {/* While the Google consent screen is in Testing mode, only listed test users (max 100) can connect. */}
-            </div>
-          ) : (
-            <div>
-              {(reauth || google.status === "error") && (
-                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-danger-100 px-3 py-2 text-[14px] text-danger-700">
-                  {reauth ? "Calendar access expired. Reconnect to keep syncing." : "Some events couldn't sync. Quad will retry."}
-                  {reauth && (
-                    <a href="/api/google/connect" className={buttonClass("danger", "sm")}>
-                      Reconnect
-                    </a>
-                  )}
-                </div>
-              )}
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-[15px] font-medium text-ink">{google.email}</span>
-                <Badge tone="success">Connected</Badge>
-                <span className="meta text-ink-3">{google.lastSyncedAt && now ? `Last synced ${relativeTime(google.lastSyncedAt, now)}` : "Not synced yet"}</span>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" loading={busy === "sync"} onClick={syncNow}>
-                  Sync now
-                </Button>
-                <Button variant="danger-ghost" size="sm" onClick={() => setDisconnectOpen(true)}>
-                  Disconnect
-                </Button>
-              </div>
-              <p className="meta mt-3 text-ink-3">Edits made in your calendar to Quad events are replaced on the next sync.</p>
-            </div>
-          )}
-
-          <p className="text-[14px] text-ink-3">Events from every club you track are added to your calendar automatically.</p>
-          {google.connected && (
-            <label className="flex items-center justify-between gap-4 text-[14px] text-ink-2">
-              Include reminders in your calendar
-              <Toggle label="Include reminders in your calendar" checked={prefs.googleIncludeReminders} onChange={(v) => setPref("googleIncludeReminders", v)} />
-            </label>
-          )}
+          <p className="text-[14px] leading-5 text-ink-2">Copy the Quad calendar feed into a calendar app, or download the events as an .ics file.</p>
 
           <div>
             <Field label="Calendar feed">
@@ -272,9 +165,6 @@ export function SettingsView({
         </Link>
       </p>
 
-      <ConfirmDialog open={disconnectOpen} onClose={() => setDisconnectOpen(false)} title="Disconnect calendar?" confirmLabel="Disconnect" danger loading={busy === "disconnect"} onConfirm={disconnect}>
-        <Checkbox className="mt-1" checked={deleteCal} onChange={setDeleteCal} label="Also delete the Quad calendar from your account" />
-      </ConfirmDialog>
       <ConfirmDialog
         open={rotateOpen}
         onClose={() => setRotateOpen(false)}

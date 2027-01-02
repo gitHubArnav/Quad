@@ -1,8 +1,6 @@
 "use client";
-import { X } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
-import { setPreference } from "@/app/(app)/actions/profile";
+import { useMemo, useState } from "react";
 import { LegacyHashRedirect } from "@/app/(public)/legacy-hash-redirect";
 import { SectionHeader, SectionLink } from "@/components/quad/ClubBits";
 import { FeedItem } from "@/components/quad/ClubRow";
@@ -15,12 +13,11 @@ import { TrackerCard, nextAction } from "@/components/quad/TrackerCard";
 import { useUserState } from "@/components/quad/UserState";
 import { Button, ButtonLink, buttonClass, Spinner } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/Bits";
-import { IconButton } from "@/components/ui/IconButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { CountdownChip, STAGE_COLORS, STAGE_LABELS, StatusPill } from "@/components/ui/Status";
 import { EmptyState } from "@/components/ui/States";
 import { useNow } from "@/components/ui/useNow";
-import { greeting, relativeTime } from "@/lib/dates";
+import { greeting } from "@/lib/dates";
 import { hasRequiredInterests } from "@/lib/taxonomy";
 import type { Recommendation } from "@/lib/recommendations";
 import type { CalendarItem, ClubSummary, Profile, Reminder, TrackerEntry } from "@/lib/types";
@@ -62,7 +59,6 @@ export function ForYouView({
   applications,
   applicationSummary,
   reminders,
-  google,
   counts,
 }: {
   profile: Profile;
@@ -72,7 +68,6 @@ export function ForYouView({
   applications: { entry: TrackerEntry; club: ClubSummary }[];
   applicationSummary: { drafts: number; submitted: number } | null;
   reminders: Reminder[];
-  google: { connected: boolean; lastSyncedAt: string | null; showCta: boolean };
   counts: { deadlinesThisWeek: number; interviewsSoon: number; active: number };
 }) {
   const state = useUserState();
@@ -81,8 +76,6 @@ export function ForYouView({
   const hasRecruiting = recs.some((r) => r.status.kind === "open_now" || r.status.kind === "opens_soon");
   const [mode, setMode] = useState<Mode>(hasRecruiting ? "recruiting" : "all");
   const [shown, setShown] = useState(8);
-  const [ctaHidden, setCtaHidden] = useState(false);
-  const [, startTransition] = useTransition();
 
   const visibleRecs = useMemo(() => {
     const live = recs.filter((r) => !state.dismissed.has(r.club.id) && !state.tracked.has(r.club.id));
@@ -264,36 +257,6 @@ export function ForYouView({
           </ul>
         </section>
       )}
-      {google.connected ? (
-        <p className="meta flex items-center justify-between text-ink-3">
-          <span>Calendar synced{google.lastSyncedAt && now ? ` · ${relativeTime(google.lastSyncedAt, now)}` : ""}</span>
-          <Link href="/settings#calendar" className="text-blue-700 hover:underline">
-            Settings
-          </Link>
-        </p>
-      ) : google.showCta && !ctaHidden ? (
-        <section className="relative rounded-md border border-rule bg-surface p-4" aria-labelledby="gcal-cta">
-          <span className="absolute right-2 top-2">
-            <IconButton
-              label="Hide for 30 days"
-              size="sm"
-              onClick={() => {
-                setCtaHidden(true);
-                startTransition(async () => void (await setPreference("hideGoogleCtaUntil", new Date(Date.now() + 30 * 86_400_000).toISOString())));
-              }}
-            >
-              <X size={16} strokeWidth={1.75} />
-            </IconButton>
-          </span>
-          <h3 id="gcal-cta" className="h3">
-            Sync calendar
-          </h3>
-          <p className="mt-1 text-[14px] leading-5 text-ink-3">Club dates appear in a separate calendar in your account.</p>
-          <Link href="/settings#calendar" className={buttonClass("secondary", "sm", "mt-3")}>
-            Connect
-          </Link>
-        </section>
-      ) : null}
     </div>
   );
 

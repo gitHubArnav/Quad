@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageContainer } from "@/components/quad/PageHeader";
 import { Skeleton } from "@/components/ui/Bits";
-import { getGoogleStatus } from "@/lib/data/shell";
 import { getViewer } from "@/lib/data/user";
-import { env, isEmailConfigured, isGoogleConfigured, isServiceRoleConfigured } from "@/lib/env";
+import { env, isEmailConfigured, isServiceRoleConfigured } from "@/lib/env";
 import { SettingsView } from "./settings-view";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -12,14 +11,12 @@ export const metadata: Metadata = { title: "Settings" };
 async function SettingsData() {
   const viewer = await getViewer();
   if (!viewer?.profile) return null;
-  const google = await getGoogleStatus(viewer.userId);
   return (
     <SettingsView
       profile={viewer.profile}
       email={viewer.email}
-      google={google}
       feedBase={`${env.siteUrl}/api/calendar/feed/`}
-      capabilities={{ google: isGoogleConfigured(), email: isEmailConfigured(), deleteAccount: isServiceRoleConfigured() }}
+      capabilities={{ email: isEmailConfigured(), deleteAccount: isServiceRoleConfigured() }}
     />
   );
 }

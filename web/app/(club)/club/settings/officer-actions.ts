@@ -1,22 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { getClubPortalSession } from "@/lib/data/club-portal";
 import { EMAIL_RE } from "@/lib/env";
 import type { ActionResult } from "@/lib/types";
 
 async function authorize(clubId: string) {
-  const supabase = await createClient();
-  const admin = createAdminClient();
-  if (!supabase || !admin) return { ok: false as const, error: "Officer access management is not configured on this server." };
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { ok: false as const, error: "Sign in to continue." };
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  const isPlatformAdmin = profile?.role === "admin";
-  const { data: assignment } = await supabase.from("club_admins").select("club_id").eq("club_id", clubId).eq("user_id", user.id).maybeSingle();
-  if (!assignment && !isPlatformAdmin) return { ok: false as const, error: "You are not assigned to manage this club." };
-  return { ok: true as const, supabase, admin, user, isPlatformAdmin };
+  const portal = await getClubPortalSession();
+  if (!portal) return { ok: false as const, error: "Sign in to the club workspace." };
+  if (!portal.clubIds.includes(clubId)) return { ok: false as const, error: "Choose a club assigned to your account." };
+  return { ok: true as const, supabase: portal.supabase, user: portal.user };
 }
 
 export async function addClubOfficer(clubId: string, rawEmail: string): Promise<ActionResult<{ invited: boolean }>> {
@@ -24,33 +17,23 @@ export async function addClubOfficer(clubId: string, rawEmail: string): Promise<
   if (!access.ok) return { ok: false, error: access.error };
   const email = rawEmail.trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return { ok: false, error: "Enter a valid email address." };
-  const { data: club } = await access.admin.from("clubs").select("id").eq("id", clubId).maybeSingle();
-  if (!club) return { ok: false, error: "Choose a club assigned to your account." };
-
-  const { data: profile } = await access.admin.from("profiles").select("id").eq("email", email).maybeSingle();
-  if (profile) {
-    const { error } = await access.admin.from("club_admins").upsert({ club_id: clubId, user_id: profile.id }, { onConflict: "club_id,user_id", ignoreDuplicates: true });
-    if (error) return { ok: false, error: "Could not add that officer. Try again." };
-    await access.admin.from("club_officer_invites").delete().eq("club_id", clubId).eq("email", email);
-    revalidatePath("/club/settings");
-    return { ok: true, data: { invited: false } };
+  const rpc = (access.supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string } | null }> }).rpc;
+  const { data, error } = await rpc("manage_club_officer_access", { p_club_id: clubId, p_action: "add", p_email: email, p_user_id: null });
+  if (error || (data !== "assigned" && data !== "invited")) {
+    if (error && ["PGRST202", "42883"].includes(String(error.code))) return { ok: false, error: "Admin access needs a database update. Ask your Quad administrator to apply the latest migration." };
+    return { ok: false, error: "Could not add that officer. Refresh and try again." };
   }
-
-  const { error } = await access.admin.from("club_officer_invites").upsert({ club_id: clubId, email, invited_by: access.user.id }, { onConflict: "club_id,email" });
-  if (error) return { ok: false, error: "Could not create the officer invite. Apply the club officer access migration and try again." };
   revalidatePath("/club/settings");
-  return { ok: true, data: { invited: true } };
+  return { ok: true, data: { invited: data === "invited" } };
 }
 
 export async function removeClubOfficer(clubId: string, userId: string): Promise<ActionResult<null>> {
   const access = await authorize(clubId);
   if (!access.ok) return { ok: false, error: access.error };
   if (!userId) return { ok: false, error: "Choose an officer to remove." };
-  const { data: assignments, error: listError } = await access.admin.from("club_admins").select("user_id").eq("club_id", clubId);
-  if (listError) return { ok: false, error: "Could not load the club officers." };
-  if (assignments?.length === 1 && String(assignments[0].user_id) === userId) return { ok: false, error: "Add another officer before removing the last club account." };
-  const { error } = await access.admin.from("club_admins").delete().eq("club_id", clubId).eq("user_id", userId);
-  if (error) return { ok: false, error: "Could not remove that officer. Try again." };
+  const rpc = (access.supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string } | null }> }).rpc;
+  const { data, error } = await rpc("manage_club_officer_access", { p_club_id: clubId, p_action: "remove", p_email: null, p_user_id: userId });
+  if (error || data !== "removed") return { ok: false, error: "Could not remove that officer. Make sure another club officer remains, then try again." };
   revalidatePath("/club/settings");
   return { ok: true, data: null };
 }
@@ -58,8 +41,9 @@ export async function removeClubOfficer(clubId: string, userId: string): Promise
 export async function removeClubOfficerInvite(clubId: string, email: string): Promise<ActionResult<null>> {
   const access = await authorize(clubId);
   if (!access.ok) return { ok: false, error: access.error };
-  const { error } = await access.admin.from("club_officer_invites").delete().eq("club_id", clubId).eq("email", email.toLowerCase());
-  if (error) return { ok: false, error: "Could not cancel that invite. Try again." };
+  const rpc = (access.supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string } | null }> }).rpc;
+  const { data, error } = await rpc("manage_club_officer_access", { p_club_id: clubId, p_action: "cancel_invite", p_email: email.toLowerCase(), p_user_id: null });
+  if (error || data !== "cancelled") return { ok: false, error: "Could not cancel that invite. Refresh and try again." };
   revalidatePath("/club/settings");
   return { ok: true, data: null };
 }

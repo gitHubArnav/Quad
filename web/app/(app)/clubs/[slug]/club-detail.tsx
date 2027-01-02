@@ -57,7 +57,6 @@ export function ClubDetail({
   autoAdd: boolean;
   signedIn: boolean;
   isAdmin: boolean;
-  googleConfigured: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();

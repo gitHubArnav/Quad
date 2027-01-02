@@ -15,7 +15,6 @@ export type UserStateValue = {
   saved: Set<string>;
   tracked: Map<string, TrackedInfo>;
   dismissed: Set<string>;
-  googleConnected: boolean;
   save: (club: Pick<ClubSummary, "id" | "name">, opts?: { silent?: boolean }) => void;
   unsave: (club: Pick<ClubSummary, "id" | "name">, opts?: { stopTracking?: boolean }) => void;
   track: (club: Pick<ClubSummary, "id" | "name">) => Promise<string | null>;
@@ -68,7 +67,6 @@ export function UserStateProvider({
   initialSaved,
   initialTracked,
   initialDismissed,
-  googleConnected = false,
   children,
 }: {
   signedIn: boolean;
@@ -76,7 +74,6 @@ export function UserStateProvider({
   initialSaved: string[];
   initialTracked: [string, TrackedInfo][];
   initialDismissed: string[];
-  googleConnected?: boolean;
   children: ReactNode;
 }) {
   const toast = useToast();
@@ -177,8 +174,8 @@ export function UserStateProvider({
   );
 
   const value = useMemo<UserStateValue>(
-    () => ({ signedIn, isAdmin, googleConnected, ...state, save, unsave, track, untrack, dismiss }),
-    [signedIn, isAdmin, googleConnected, state, save, unsave, track, untrack, dismiss],
+    () => ({ signedIn, isAdmin, ...state, save, unsave, track, untrack, dismiss }),
+    [signedIn, isAdmin, state, save, unsave, track, untrack, dismiss],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

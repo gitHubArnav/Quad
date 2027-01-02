@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, CalendarDays, ClipboardList, Compass, Download, KanbanSquare, Plus, RefreshCw, Search, Settings, Sparkle, User, SlidersHorizontal, SunMoon, X } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardList, Compass, Download, KanbanSquare, Plus, Search, Settings, Sparkle, User, SlidersHorizontal, SunMoon, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "@/components/ui/Dialog";
@@ -14,15 +14,11 @@ type Row = { key: string; group: string; label: string; meta?: string; icon?: Re
 export function CommandPalette({
   open,
   onClose,
-  googleConnected,
-  googleConfigured,
   mode = "default",
   onTrackClub,
 }: {
   open: boolean;
   onClose: () => void;
-  googleConnected: boolean;
-  googleConfigured: boolean;
   mode?: "default" | "track";
   onTrackClub?: (club: PaletteClub) => void;
 }) {
@@ -78,9 +74,6 @@ export function CommandPalette({
     ].filter((p) => matchRank(query, [p.label]) >= 0);
     const actions: Row[] = [
       { key: "a-ev", group: "Actions", label: "Add personal event", icon: <Plus size={16} strokeWidth={1.75} />, run: () => go("/calendar?new=1") },
-      ...(!googleConnected && googleConfigured
-        ? [{ key: "a-gc", group: "Actions", label: "Connect calendar", icon: <RefreshCw size={16} strokeWidth={1.75} />, run: () => go("/settings#calendar") }]
-        : []),
       {
         key: "a-ics",
         group: "Actions",
@@ -95,7 +88,7 @@ export function CommandPalette({
     ].filter((a) => matchRank(query, [a.label]) >= 0);
     return [...clubRows, ...pages.slice(0, 8), ...actions.slice(0, 6)];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clubs, query, mode, googleConnected, googleConfigured]);
+  }, [clubs, query, mode]);
 
   const groups = [...new Set(rows.map((r) => r.group))];
   const safeActive = Math.min(active, Math.max(rows.length - 1, 0));
