@@ -152,9 +152,7 @@ export function RecruitmentStatusBadge({ cycles, className, clubName, cardLabel 
     const label = onQuad
       ? open
         ? `On Quad · Apps open${date}`
-        : cycles.length
-          ? "On Quad · Recruitment listed · Apps soon"
-          : "On Quad · Apps soon"
+        : "Not on Quad yet"
       : open
         ? `Off Quad · Recruitment listed · Apps open${date}`
         : "Off Quad · Apply off Quad soon";
