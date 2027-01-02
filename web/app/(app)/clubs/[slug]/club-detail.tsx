@@ -110,8 +110,11 @@ export function ClubDetail({
     ...(cycle?.deadlineAt && !cycleEvents.some((event) => event.type === "deadline")
       ? [{ key: "application-deadline", title: "Application deadline", startsAt: cycle.deadlineAt, endsAt: null, allDay: false, type: "deadline", event: null }] : []),
   ].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-  const upcoming = events.filter((e) => !now || new Date(e.endsAt ?? e.startsAt) >= now);
-  const past = events.filter((e) => now && new Date(e.endsAt ?? e.startsAt) < now);
+  // Recruitment dates are already listed in the Recruitment section above.
+  // Keep the Events section for other public events so dates appear once.
+  const otherEvents = events.filter((event) => !recruitmentTypes.has(event.type));
+  const upcoming = otherEvents.filter((e) => !now || new Date(e.endsAt ?? e.startsAt) >= now);
+  const past = otherEvents.filter((e) => now && new Date(e.endsAt ?? e.startsAt) < now);
 
   const addEvents = (ids: string[], label?: string) => {
     if (!signedIn) {
@@ -325,7 +328,7 @@ export function ClubDetail({
   );
 
   const eventsSection =
-    events.length > 0 ? (
+    otherEvents.length > 0 ? (
       <section aria-labelledby="sec-events" className="border-t border-rule pt-10">
         <SectionHeader id="sec-events" title="Events" />
         {upcoming.length > 0 && <div className="ledger">{upcoming.map(eventRow)}</div>}
