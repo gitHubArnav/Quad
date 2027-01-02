@@ -6,18 +6,26 @@ import { SectionHeader, SectionLink } from "@/components/quad/ClubBits";
 import { FeedItem } from "@/components/quad/ClubRow";
 import { EventRow } from "@/components/quad/EventRow";
 import { PageHeader } from "@/components/quad/PageHeader";
+import { ApplicationOverview } from "@/components/applications/ApplicationOverview";
+import { QuadLockup } from "@/components/brand/QuadMark";
 import { LoadingScreen } from "@/components/quad/LoadingScreen";
+import { TrackerCard, nextAction } from "@/components/quad/TrackerCard";
 import { useUserState } from "@/components/quad/UserState";
-import { buttonClass } from "@/components/ui/Button";
+import { Button, ButtonLink, buttonClass, Spinner } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/Bits";
-import { CountdownChip } from "@/components/ui/Status";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { CountdownChip, STAGE_COLORS, STAGE_LABELS, StatusPill } from "@/components/ui/Status";
+import { EmptyState } from "@/components/ui/States";
 import { useNow } from "@/components/ui/useNow";
-import { formatShortDate, greeting } from "@/lib/dates";
-import { nextDeadline } from "@/lib/recruitment";
+import { greeting } from "@/lib/dates";
 import { hasRequiredInterests } from "@/lib/taxonomy";
 import type { Recommendation } from "@/lib/recommendations";
-import type { CalendarItem, ClubSummary, Profile, TrackerEntry } from "@/lib/types";
+import type { CalendarItem, ClubSummary, Profile, Reminder, TrackerEntry } from "@/lib/types";
+import { Sparkle } from "lucide-react";
 import { firstNameFrom } from "@/app/onboarding/onboarding-flow";
+
+type Mode = "recruiting" | "all";
+const PIPELINE_ORDER = ["interested", "applied", "coffee_chat", "interview", "attended", "member", "accepted", "waitlisted", "rejected", "withdrawn"];
 
 export function profileCompletion(p: Profile): { pct: number; missing: { label: string; href: string }[] } {
   const checks: [boolean, string, string][] = [
@@ -50,6 +58,7 @@ export function ForYouView({
   nextUp,
   applications,
   applicationSummary,
+  reminders,
   counts,
 }: {
   profile: Profile;
@@ -58,34 +67,48 @@ export function ForYouView({
   nextUp: CalendarItem[] | null;
   applications: { entry: TrackerEntry; club: ClubSummary }[];
   applicationSummary: { drafts: number; submitted: number } | null;
-  counts: { deadlinesThisWeek: number; tracked: number };
+  reminders: Reminder[];
+  counts: { deadlinesThisWeek: number; interviewsSoon: number; active: number };
 }) {
   const state = useUserState();
   const now = useNow();
   const name = firstNameFrom(profile.displayName, email);
-  const visibleRecs = useMemo(() => recs
-    .filter((r) => r.club.cycles.some((cycle) => cycle.opensAt || cycle.deadlineAt) && !state.dismissed.has(r.club.id) && !state.tracked.has(r.club.id))
-    .sort((a, b) => b.score - a.score || (a.status.sortDate ?? "9999").localeCompare(b.status.sortDate ?? "9999"))
-    .slice(0, 5), [recs, state.dismissed, state.tracked]);
+  const hasRecruiting = recs.some((r) => r.status.kind === "open_now" || r.status.kind === "opens_soon");
+  const [mode, setMode] = useState<Mode>(hasRecruiting ? "recruiting" : "all");
+  const [shown, setShown] = useState(8);
+
+  const visibleRecs = useMemo(() => {
+    const live = recs.filter((r) => !state.dismissed.has(r.club.id) && !state.tracked.has(r.club.id));
+    if (mode === "recruiting")
+      return live
+        .filter((r) => r.status.kind === "open_now" || r.status.kind === "opens_soon")
+        .sort((a, b) => b.score - a.score || (a.status.sortDate ?? "").localeCompare(b.status.sortDate ?? ""));
+    return live;
+  }, [recs, mode, state.dismissed, state.tracked]);
 
   // Match meters fill once, only for the items in the very first render.
   const [animateIds] = useState(() => new Set(recs.slice(0, 8).map((r) => r.club.id)));
 
   const metaParts = [
-    `${counts.deadlinesThisWeek} ${counts.deadlinesThisWeek === 1 ? "deadline" : "deadlines"} this week`,
-    `${counts.tracked} ${counts.tracked === 1 ? "club" : "clubs"} tracked`,
-  ];
+    counts.deadlinesThisWeek ? `${counts.deadlinesThisWeek} ${counts.deadlinesThisWeek === 1 ? "deadline" : "deadlines"} this week` : null,
+    counts.interviewsSoon ? `${counts.interviewsSoon} ${counts.interviewsSoon === 1 ? "interview" : "interviews"} tomorrow` : null,
+    counts.active ? `${counts.active} active ${counts.active === 1 ? "application" : "applications"}` : null,
+  ].filter(Boolean);
 
   const completion = profileCompletion(profile);
+  const remindersByEntry = new Map<string, Reminder[]>();
+  for (const r of reminders) if (r.entryId) remindersByEntry.set(r.entryId, [...(remindersByEntry.get(r.entryId) ?? []), r]);
+
   const stageCounts = new Map<string, number>();
   for (const { entry } of applications) {
     const k = entry.status === "result" ? (entry.resultOutcome ?? "result") : entry.status;
     stageCounts.set(k, (stageCounts.get(k) ?? 0) + 1);
   }
-  const nearestDeadlines = [...applications]
-    .map((a) => ({ ...a, deadline: now ? nextDeadline(a.club.cycles, now) : null }))
-    .filter((a): a is typeof a & { deadline: string } => Boolean(a.deadline))
-    .sort((a, b) => a.deadline.localeCompare(b.deadline))
+  const totalApps = applications.length;
+  const needsAction = [...applications]
+    .filter((a) => a.entry.status !== "result")
+    .map((a) => ({ ...a, at: nextAction(a.entry, a.club, now).countdownAt }))
+    .sort((a, b) => (a.at ?? "9999").localeCompare(b.at ?? "9999"))
     .slice(0, 3);
 
   const reminderTitle = (i: CalendarItem) => i.title;
@@ -132,48 +155,92 @@ export function ForYouView({
 
   const feedSection = (
     <section aria-labelledby="for-you-feed">
-      <SectionHeader id="for-you-feed" title="Recommended for you" action={<SectionLink href="/explore">Explore clubs</SectionLink>} />
-      {visibleRecs.length === 0 ? (
-        <div className="ledger px-4 py-4 text-[14px] text-ink-3">
-          No recommended clubs have posted recruitment dates yet.{" "}
-          <Link href="/explore" className="font-medium text-blue-700 hover:underline">Explore clubs</Link>
-        </div>
-      ) : (
+      <SectionHeader
+        id="for-you-feed"
+        title="Dashboard"
+        action={
+          <SegmentedControl
+            label="Recommendation filter"
+            value={mode}
+            onChange={(v) => {
+              setMode(v);
+              setShown(8);
+            }}
+            options={[
+              { value: "recruiting", label: "Recruiting" },
+              { value: "all", label: "All" },
+            ]}
+          />
+        }
+      />
+      {recs.length === 0 ? (
         <div className="ledger">
-          {visibleRecs.map((r) => (
-            <FeedItem key={r.club.id} club={r.club} reasons={r.reasons} tier={r.tier} animateMeter={animateIds.has(r.club.id)} onDismiss={() => state.dismiss(r.club)} />
-          ))}
+          <EmptyState icon={Sparkle} title="No matches yet" line="Add a few interests to get matches." actions={<ButtonLink href="/profile#interests" variant="primary">Add interests</ButtonLink>} />
         </div>
+      ) : visibleRecs.length === 0 && mode === "recruiting" ? (
+        <div className="ledger px-4 py-4 text-[14px] text-ink-3">
+          No recruitment dates posted for your matches yet.{" "}
+          <button type="button" onClick={() => setMode("all")} className="font-medium text-blue-700 hover:underline">
+            See all matches
+          </button>
+        </div>
+      ) : visibleRecs.length === 0 ? (
+        <div className="ledger px-4 py-4 text-[14px] text-ink-3">No matches in this view.</div>
+      ) : (
+        <>
+          <div className="ledger">
+            {visibleRecs.slice(0, shown).map((r) => (
+              <FeedItem key={r.club.id} club={r.club} reasons={r.reasons} tier={r.tier} animateMeter={animateIds.has(r.club.id)} onDismiss={() => state.dismiss(r.club)} />
+            ))}
+          </div>
+          {visibleRecs.length > shown && shown < 40 && (
+            <div className="mt-3">
+              <Button variant="ghost" onClick={() => setShown((s) => Math.min(s + 8, 40))}>
+                Show more
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );
 
   const applicationsSection = (
     <section aria-labelledby="apps">
-      <SectionHeader id="apps" title="Your applications" action={<SectionLink href="/tracker">Open tracker</SectionLink>} />
-      <div className="ledger">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-[14px] text-ink-2">
-          <span><strong className="text-ink">Interested {stageCounts.get("interested") ?? 0}</strong></span>
-          <span>Drafts {applicationSummary?.drafts ?? 0}</span>
-          <span>Submitted {applicationSummary?.submitted ?? 0}</span>
-          <Link href="/tracker" className="font-semibold text-blue-700 hover:underline">Open tracker →</Link>
-        </div>
-        {nearestDeadlines.length > 0 && (
-          <div className="border-t border-rule">
-            {nearestDeadlines.map(({ club, deadline, entry }) => (
-              <Link key={club.id} href={`/tracker?entry=${entry.id}`} className="flex items-center justify-between gap-3 border-b border-rule px-4 py-2.5 text-[14px] last:border-b-0 hover:bg-surface-hover">
-                <span className="truncate font-medium text-ink">{club.name}</span>
-                <span className="shrink-0 text-ink-3">Deadline {formatShortDate(deadline)}</span>
+      <SectionHeader id="apps" title="Applications" action={<SectionLink href="/tracker">Open tracker</SectionLink>} />
+      {totalApps === 0 ? (
+        <div className="ledger px-4 py-4 text-[14px] text-ink-2">You&apos;re not tracking any clubs yet.</div>
+      ) : (
+        <>
+          <div className="flex h-2 overflow-hidden rounded-[999px] bg-surface-sunken" role="img" aria-label={`Pipeline: ${[...stageCounts].map(([k, v]) => `${STAGE_LABELS[k]} ${v}`).join(", ")}`}>
+            {PIPELINE_ORDER.filter((s) => stageCounts.get(s)).map((s) => (
+              <span key={s} style={{ width: `${((stageCounts.get(s) ?? 0) / totalApps) * 100}%`, backgroundColor: STAGE_COLORS[s] }} />
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {PIPELINE_ORDER.filter((s) => stageCounts.get(s)).map((s) => (
+              <Link key={s} href={`/tracker?view=table&stage=${s}`} className="rounded-xs focus-visible:outline-2">
+                <StatusPill stage={s}>
+                  {STAGE_LABELS[s]} {stageCounts.get(s)}
+                </StatusPill>
               </Link>
             ))}
           </div>
-        )}
-      </div>
+          {needsAction.length > 0 && (
+            <div className="mt-4 grid gap-2">
+              {needsAction.map(({ entry, club }) => (
+                <TrackerCard key={entry.id} entry={entry} club={club} reminders={remindersByEntry.get(entry.id)} href={`/tracker?entry=${entry.id}`} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </section>
   );
 
   const rail = (
     <div className="grid gap-10">
+      {applicationsSection}
       {completion.pct < 100 && (
         <section aria-labelledby="profile-panel">
           <SectionHeader id="profile-panel" title="Profile" />
@@ -216,7 +283,7 @@ export function ForYouView({
       <div className="grid min-w-0 gap-10 2xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:gap-8">
         <div className="grid min-w-0 gap-10">
           {nextUpSection}
-          {applicationsSection}
+          {applicationSummary && <ApplicationOverview {...applicationSummary} />}
           <div className="2xl:hidden">{rail}</div>
           {feedSection}
         </div>

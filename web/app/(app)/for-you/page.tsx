@@ -4,8 +4,9 @@ import { PageContainer } from "@/components/quad/PageHeader";
 import { createClient } from "@/lib/supabase/server";
 import { getClubIndex } from "@/lib/data/clubs";
 import { getRecommendations } from "@/lib/data/recs";
-import { getCalendar, getTrackerEntries, getUserClubs, getViewer } from "@/lib/data/user";
+import { getCalendar, getReminders, getTrackerEntries, getUserClubs, getViewer } from "@/lib/data/user";
 import { nextDeadline } from "@/lib/recruitment";
+import { addDays, dayKey } from "@/lib/dates";
 import type { CalendarItem } from "@/lib/types";
 import { ForYouSkeleton, ForYouView } from "./for-you-view";
 
@@ -27,11 +28,12 @@ async function ForYouData() {
   if (!viewer?.profile) return null;
   const now = new Date();
   const in14 = new Date(now.getTime() + 14 * 86_400_000);
-  const [recs, index, entries, userClubs, calendar, applicationSummary] = await Promise.all([
+  const [recs, index, entries, userClubs, reminders, calendar, applicationSummary] = await Promise.all([
     getRecommendations(viewer.profile, now),
     getClubIndex(),
     getTrackerEntries(),
     getUserClubs(),
+    getReminders(),
     getCalendar(now, in14).catch(() => null),
     getApplicationSummary(viewer.userId),
   ]);
@@ -55,13 +57,15 @@ async function ForYouData() {
       });
     }
   }
-  const nextUp = calendar === null ? null : [...calendar, ...savedDeadlines].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 3);
+  const nextUp = calendar === null ? null : [...calendar, ...savedDeadlines].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 5);
 
   const applications = entries.map((e) => ({ entry: e, club: byId.get(e.clubId) })).filter((x) => x.club) as { entry: (typeof entries)[number]; club: (typeof clubs)[number] }[];
 
   const weekEnd = new Date(now.getTime() + 7 * 86_400_000);
+  const tomorrow = addDays(dayKey(now), 1);
   const deadlinesThisWeek = (calendar ?? []).filter((i) => i.kind === "deadline" && new Date(i.startsAt) <= weekEnd).length;
-  const tracked = entries.length;
+  const interviewsSoon = (calendar ?? []).filter((i) => i.type === "interview" && dayKey(i.startsAt) === tomorrow).length;
+  const active = entries.filter((e) => e.status !== "result" && e.status !== "member").length;
 
   return (
     <ForYouView
@@ -71,7 +75,8 @@ async function ForYouData() {
       nextUp={nextUp}
       applications={applications}
       applicationSummary={applicationSummary}
-      counts={{ deadlinesThisWeek, tracked }}
+      reminders={reminders}
+      counts={{ deadlinesThisWeek, interviewsSoon, active }}
     />
   );
 }
