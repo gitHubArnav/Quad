@@ -17,25 +17,6 @@ const refreshRecruitment = () => {
   revalidatePath("/clubs/[slug]/apply", "page");
 };
 
-/** Let an assigned club officer override the date-based application window. */
-export async function setApplicationsOpenOverride(form: FormData): Promise<ActionResult> {
-  const portal = await getClubPortalSession();
-  const clubId = text(form, "clubId", 120);
-  const raw = text(form, "applicationsOpenOverride", 10);
-  if (!portal || !portal.clubIds.includes(clubId)) return fail("This club is unavailable.");
-  if (raw !== "true" && raw !== "false" && raw !== "schedule") return fail("Choose whether applications should be open or closed.");
-  const applicationsOpenOverride = raw === "schedule" ? null : raw === "true";
-  const { data, error } = await portal.supabase.rpc("set_club_application_open_override", { p_club_id: clubId, p_open: applicationsOpenOverride });
-  if (error || data !== true) {
-    if (error && ["PGRST202", "42883"].includes(String(error.code))) return fail("Application controls need a database update. Ask your Quad administrator to apply the latest migration.");
-    return fail("Couldn’t update application availability. Refresh and try again.");
-  }
-  updateTag("clubs");
-  updateTag(`club:${clubId}`);
-  refreshRecruitment();
-  return ok(null);
-}
-
 export async function saveRecruitmentTrack(form: FormData): Promise<ActionResult> {
   const portal = await getClubPortalSession();
   const clubId = text(form, "clubId", 120), name = text(form, "name", 80), id = text(form, "id", 40);
