@@ -57,6 +57,7 @@ export function ClubAvatar({ name, category, logoUrl, size = 40, className }: { 
   const resolvedLogoUrl = logoUrl ?? (
     name.trim() === "180 Degrees Consulting" ? "/clubs/180-degrees-consulting.png"
       : name.trim() === "Bruin Microfinance" ? "/clubs/bruin-microfinance.png"
+        : name.trim() === "Ascend at UCLA" ? "/clubs/ascend-at-ucla.png"
         : null
   );
   if (resolvedLogoUrl) {

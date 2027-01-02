@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, type ReactNode } from "react";
 
-export type PaletteClub = { id: string; slug: string; name: string; category: string; tags: string[] };
+export type PaletteClub = { id: string; slug: string; name: string; category: string; tags: string[]; logoUrl?: string | null };
 
 const Ctx = createContext<PaletteClub[]>([]);
 

@@ -11,7 +11,7 @@ import { ShellSkeleton } from "./shell-skeleton";
 
 async function paletteIndex(): Promise<PaletteClub[]> {
   const res = await getClubIndex();
-  return res.ok ? res.clubs.map((c) => ({ id: c.id, slug: c.slug, name: c.name, category: c.category, tags: c.tags })) : [];
+  return res.ok ? res.clubs.map((c) => ({ id: c.id, slug: c.slug, name: c.name, category: c.category, tags: c.tags, logoUrl: c.logoUrl })) : [];
 }
 
 async function Shell({ children }: { children: React.ReactNode }) {

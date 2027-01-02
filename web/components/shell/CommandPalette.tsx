@@ -57,7 +57,7 @@ export function CommandPalette({
         group: "Clubs",
         label: c.name,
         meta: c.category,
-        icon: <ClubAvatar name={c.name} category={c.category} size={24} />,
+        icon: <ClubAvatar name={c.name} category={c.category} logoUrl={c.logoUrl} size={24} />,
         run: () => {
           if (mode === "track" && onTrackClub) {
             onClose();
